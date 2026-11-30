@@ -55,7 +55,7 @@ fun Panel(
 /**
  * A small label on a pill, of [tone], with an [icon] before it, or a [leading] drawing in its place (a coin), and a
  * [trailing] drawing after it (a plus): a setting, a topic, points won. With an [onClick] it is a button, of a touch target's height at the least, and [selected] marks it chosen, which a
- * screen reader is told.
+ * screen reader is told. A [tall] one is as tall as a small round button, to stand beside one in a bar.
  */
 @Composable
 fun Chip(
@@ -67,6 +67,7 @@ fun Chip(
     onClick: (() -> Unit)? = null,
     leading: (@Composable () -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
+    tall: Boolean = false,
 ) {
     val skin = KvizicTheme.skin
     val space = skin.space
@@ -91,7 +92,7 @@ fun Chip(
         Box(
             modifier =
                 Modifier
-                    .height(space.chip.height)
+                    .height(if (tall) space.button.roundSmall else space.chip.height)
                     .raised(part.surface(tone, selected), skin.depth, skin.motion, source),
             contentAlignment = Alignment.Center,
         ) {

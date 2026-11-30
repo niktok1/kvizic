@@ -112,7 +112,7 @@ fun HomeScreen(
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(space.sm),
+                horizontalArrangement = Arrangement.spacedBy(space.lg),
             ) {
                 val profile = state.profile
                 if (profile != null) {
@@ -166,15 +166,20 @@ fun HomeScreen(
                         }
                     }
                 }
-                state.profile?.let { profile ->
-                    Balance(profile.coins, onClick = tapped("home.shop", onClick = actions.shop))
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(space.sm),
+                ) {
+                    state.profile?.let { profile ->
+                        Balance(profile.coins, onClick = tapped("home.shop", onClick = actions.shop))
+                    }
+                    StageIconButton(
+                        KvizicIcons.Gear,
+                        contentDescription = strings.settingsScreen.title,
+                        onClick = tapped("home.settings", onClick = actions.settings),
+                        small = true,
+                    )
                 }
-                StageIconButton(
-                    KvizicIcons.Gear,
-                    contentDescription = strings.settingsScreen.title,
-                    onClick = tapped("home.settings", onClick = actions.settings),
-                    small = true,
-                )
             }
             state.playGamesFailure?.let { failure ->
                 Spacer(Modifier.height(space.md))

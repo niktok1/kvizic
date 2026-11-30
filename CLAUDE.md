@@ -493,7 +493,7 @@ domain a pinned copy of `Country`.
   one button, Android's `intent:` to the game or Google Play. No install referrer: a fresh install types the code.
 - **Home** (the owner, 2026-10-02; its top a game's top bar since 2026-11-30, the owner's pick of three mockups):
   the avatar in its frame with the level on its badge, as a seat shows it (said „Ниво 7“), the name over a bar of
-  how far through the level they are (`LevelBar`) across the column, the coins in a pill whose plus opens Дућан, and a
+  how far through the level they are (`LevelBar`) across the column, the coins in a pill as tall as the gear, whose plus opens Дућан, and a
   gear for Settings. Play Games signs a player in by itself (`LinkPlayGames.automatically`); for a guest it did not, in
   a build with Play Games (`HomeState.offersPlayGames`), the fallback (the owner, 2026-10-03, after a full-width
   button that did not fit): „Сачувај напредак“, a link in the accent on a line of its own under the bar, wrapping

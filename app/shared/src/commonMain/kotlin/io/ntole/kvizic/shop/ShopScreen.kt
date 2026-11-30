@@ -30,6 +30,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import io.ntole.kvizic.analytics.tapped
 import io.ntole.kvizic.analytics.tappedAt
 import io.ntole.kvizic.core.domain.player.Profile
@@ -354,9 +355,8 @@ fun Balance(
 }
 
 @Composable
-private fun ShopPlus() {
+private fun ShopPlus(size: Dp) {
     val skin = KvizicTheme.skin
-    val size = skin.space.icon.small
     Box(
         Modifier.size(size).background(skin.colors.primary, skin.shapes.roundButton),
         contentAlignment = Alignment.Center,
@@ -365,19 +365,25 @@ private fun ShopPlus() {
     }
 }
 
-/** A chip with a ducat before [text]: a balance, or the coins a game paid; with [onClick], a plus after it. */
+/**
+ * A chip with a ducat before [text]: a balance, or the coins a game paid. With [onClick] it is the shop's door: as
+ * tall as a small round button, to stand beside one, its ducat larger and a plus after it.
+ */
 @Composable
 fun CoinChip(
     text: String,
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
 ) {
+    val icons = KvizicTheme.space.icon
+    val icon = if (onClick != null) icons.medium else icons.small
     Chip(
         text,
         modifier,
-        leading = { Ducat(KvizicTheme.space.icon.small) },
+        leading = { Ducat(icon) },
         onClick = onClick,
-        trailing = onClick?.let { { ShopPlus() } },
+        trailing = onClick?.let { { ShopPlus(icon) } },
+        tall = onClick != null,
     )
 }
 
