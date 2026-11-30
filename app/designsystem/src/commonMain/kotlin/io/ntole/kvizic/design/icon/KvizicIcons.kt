@@ -659,6 +659,44 @@ object KvizicIcons {
         }
     }
 
+    /** A shop's front under a striped awning, its door in the middle: the shop, Дућан. */
+    val Store: ImageVector by lazy {
+        icon("Store") {
+            path(fill = SolidColor(Color.Black)) {
+                moveTo(5f, 3.5f)
+                horizontalLineTo(8.5f)
+                lineTo(7.5f, 9f)
+                arcTo(2.25f, 2.25f, 0f, isMoreThanHalf = false, isPositiveArc = true, x1 = 3f, y1 = 9f)
+                close()
+                moveTo(12f, 3.5f)
+                horizontalLineTo(15.5f)
+                lineTo(16.5f, 9f)
+                arcTo(2.25f, 2.25f, 0f, isMoreThanHalf = false, isPositiveArc = true, x1 = 12f, y1 = 9f)
+                close()
+            }
+            outline {
+                moveTo(5f, 3.5f)
+                horizontalLineTo(19f)
+                lineTo(21f, 9f)
+                arcTo(2.25f, 2.25f, 0f, isMoreThanHalf = false, isPositiveArc = true, x1 = 16.5f, y1 = 9f)
+                arcTo(2.25f, 2.25f, 0f, isMoreThanHalf = false, isPositiveArc = true, x1 = 12f, y1 = 9f)
+                arcTo(2.25f, 2.25f, 0f, isMoreThanHalf = false, isPositiveArc = true, x1 = 7.5f, y1 = 9f)
+                arcTo(2.25f, 2.25f, 0f, isMoreThanHalf = false, isPositiveArc = true, x1 = 3f, y1 = 9f)
+                close()
+                moveTo(5f, 12.5f)
+                verticalLineTo(20.5f)
+                moveTo(19f, 12.5f)
+                verticalLineTo(20.5f)
+                moveTo(3f, 20.5f)
+                horizontalLineTo(21f)
+                moveTo(10f, 20.5f)
+                verticalLineTo(15.5f)
+                horizontalLineTo(14f)
+                verticalLineTo(20.5f)
+            }
+        }
+    }
+
     /**
      * The reactions a room may send, in the order the reactions row shows them: bravo, applause, fire, wow,
      * a laugh and oops, as the server's reactions are listed.
