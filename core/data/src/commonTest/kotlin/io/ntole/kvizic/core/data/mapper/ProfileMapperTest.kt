@@ -33,6 +33,10 @@ class ProfileMapperTest {
                         soloRuns = 2,
                         soloBestScore = 740,
                         soloBestHardScore = 410,
+                        soloAnswersGiven = 20,
+                        soloAnswersCorrect = 15,
+                        podiums = 4,
+                        bestRoomScore = 1210,
                     ),
             )
 
@@ -53,6 +57,10 @@ class ProfileMapperTest {
                         bestTopicId = "MUSIC",
                         soloRuns = 2,
                         soloBests = mapOf(LobbyDifficulty.MEDIUM to 740, LobbyDifficulty.HARD to 410),
+                        soloAnswersGiven = 20,
+                        soloAnswersCorrect = 15,
+                        podiums = 4,
+                        bestRoomScore = 1210,
                     ),
             ),
             dto.toDomain(),

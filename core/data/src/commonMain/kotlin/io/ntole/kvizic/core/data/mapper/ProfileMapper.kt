@@ -77,4 +77,8 @@ internal fun PlayerStatsDto.toDomain(): PlayerStats =
                 soloBestScore?.let { LobbyDifficulty.MEDIUM to it },
                 soloBestHardScore?.let { LobbyDifficulty.HARD to it },
             ).toMap(),
+        soloAnswersGiven = soloAnswersGiven,
+        soloAnswersCorrect = soloAnswersCorrect,
+        podiums = podiums,
+        bestRoomScore = bestRoomScore,
     )

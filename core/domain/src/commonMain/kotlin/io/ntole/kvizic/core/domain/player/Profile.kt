@@ -59,7 +59,11 @@ public data class PlayerLevel(
         get() = if (xpForLevel <= 0) 0f else (xpIntoLevel.toFloat() / xpForLevel).coerceIn(0f, 1f)
 }
 
-/** What a player's finished games add up to, as the server counts them. */
+/**
+ * What a player's finished games add up to, as the server counts them: [gamesPlayed] and the answers count rooms
+ * and solo runs together, of which [soloRuns] and the solo answers are the runs'; [gamesWon], [podiums] (the first
+ * three places of four players or more) and [bestRoomScore] count rooms alone.
+ */
 public data class PlayerStats(
     public val gamesPlayed: Int = 0,
     public val gamesWon: Int = 0,
@@ -70,4 +74,15 @@ public data class PlayerStats(
     public val soloRuns: Int = 0,
     /** The best solo run at each level, none at a level not run yet: an easy run never beats a hard one. */
     public val soloBests: Map<LobbyDifficulty, Int> = emptyMap(),
-)
+    public val soloAnswersGiven: Int = 0,
+    public val soloAnswersCorrect: Int = 0,
+    public val podiums: Int = 0,
+    public val bestRoomScore: Int? = null,
+) {
+    /** The games played in a room. */
+    public val roomGames: Int get() = (gamesPlayed - soloRuns).coerceAtLeast(0)
+
+    /** The answers given and right in rooms. */
+    public val roomAnswersGiven: Int get() = (answersGiven - soloAnswersGiven).coerceAtLeast(0)
+    public val roomAnswersCorrect: Int get() = (answersCorrect - soloAnswersCorrect).coerceAtLeast(0)
+}
