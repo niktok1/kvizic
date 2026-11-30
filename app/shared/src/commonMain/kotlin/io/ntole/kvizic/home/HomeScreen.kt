@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
@@ -137,7 +138,16 @@ fun HomeScreen(
                             frame = profile.frameId,
                         )
                         Column(Modifier.weight(1f)) {
-                            KvizicText(shown(profile.displayName), style = type.name, maxLines = 1)
+                            KvizicText(
+                                shown(profile.displayName),
+                                style = type.name,
+                                maxLines = 1,
+                                autoSize =
+                                    TextAutoSize.StepBased(
+                                        type.name.style.fontSize * NAME_LEAST,
+                                        type.name.style.fontSize,
+                                    ),
+                            )
                             Spacer(Modifier.height(space.xs))
                             LevelBar(
                                 level.progress,
@@ -325,3 +335,5 @@ internal fun Notice(
         }
     }
 }
+
+private const val NAME_LEAST = 0.45f

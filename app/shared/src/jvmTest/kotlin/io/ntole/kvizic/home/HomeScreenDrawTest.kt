@@ -363,7 +363,7 @@ class HomeScreenDrawTest {
         val PROFILE =
             Profile(
                 playerId = "p1",
-                displayName = "Брзи Јеж",
+                displayName = "Тајанствена Веверица",
                 nameSource = NameSource.GENERATED,
                 avatarId = "hedgehog",
                 playGamesLinked = false,
