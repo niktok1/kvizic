@@ -68,4 +68,11 @@ public data class PlayerStatsDto(
     public val soloBestVeryEasyScore: Int? = null,
     public val soloBestEasyScore: Int? = null,
     public val soloBestHardScore: Int? = null,
+    /** The answers given and right in solo runs, of [answersGiven] and [answersCorrect]: the rest are a room's. */
+    public val soloAnswersGiven: Int = 0,
+    public val soloAnswersCorrect: Int = 0,
+    /** Room games finished in the first three places, of four players or more. */
+    public val podiums: Int = 0,
+    /** The best score of a room game played to its end, or null before one. */
+    public val bestRoomScore: Int? = null,
 )
