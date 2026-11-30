@@ -262,9 +262,12 @@ The owner, 2026-11-27: titles are earned by achievements, never bought.
   Знање (with V7's nature, art, mythology, body and vehicles, and V9's technology, space, maths, capitals and
   landmarks), Забава (with Храна и пиће, Игре, Стрипови и цртани, and V9's customs and famous people), Спорт
   (with Фудбал and Кошарка). Written by migrations for now; moderator routes come with a topics tab.
-  The settings show the topics picked in a few words („Спорт, Музика +3“), which open the picker: a search by
-  any part of a name in either script with no accents needed, the groups opened and closed by their names,
-  each with a chip for the whole group, counts, and thin topics greyed.
+  The settings show the topics picked in a few words („Спорт, Музика +3“), which open the picker (the owner,
+  2026-11-30, after a page of lines read as plain text): Све теме and a tile for each group, its picture and a bulb
+  for each of its topics, lit as they are picked; a group opened lists its topics as tiles to pick under „Цела
+  група“; no question counts, a thin topic greyed. The bar's magnifier searches any part of a name in either script
+  with no accents needed. Each topic and group has a picture (`TopicIcons`, by its id), and an id this build does
+  not know shows a question mark until a release draws it.
 - **Difficulty** (2026-10-01): three levels, four since 2026-11-27. The author's is a prior worth 40 players; a question plays at
   the level its players measure (`MeasuredDifficulty`): the share right of those it waited for, a silence
   counted as not knowing, above what a guess among its answers gets. Read when a game is picked and by the
@@ -447,8 +450,8 @@ domain a pinned copy of `Country`.
   tile's name or picture says what it is in a bubble over it (`SettingBubble`, on an answer tile's plate), put away
   by a change or a tap on it. The room's name field shows the host's name while it has none, since an unnamed room
   is listed by its host's. Every picture moves in the draw alone; the words are `RoomSettingsStrings`. At 360×640
-  the tiles fit over the done button at the font's own size and the name scrolls. The lobby's chips and the topic
-  picker stay as they were.
+  the tiles fit over the done button at the font's own size and the name scrolls. The lobby's chips stay as they
+  were.
 - **Inviting** (the owner, 2026-10-07): while a seat is free and no countdown runs, „Позови играче“ (a small
   secondary button, the one label the lobby has, over Start) and a tap on a free seat share the room: the link
   `kvizic.ntole.com/j/<code>` and the code (`InviteLink`). On Android the link opens the game (an App Link,

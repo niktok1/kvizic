@@ -10,6 +10,7 @@ import androidx.compose.ui.unit.Density
 import io.ntole.kvizic.core.domain.lobby.LobbySettings
 import io.ntole.kvizic.core.domain.topic.Topic
 import io.ntole.kvizic.core.domain.topic.TopicGroup
+import io.ntole.kvizic.cutTexts
 import io.ntole.kvizic.descriptions
 import io.ntole.kvizic.design.component.Stage
 import io.ntole.kvizic.design.skin.Skins
@@ -29,32 +30,50 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-/**
- * The topics' picker in every skin: its groups with their topics, a group's chip picking all of it or none,
- * Све теме picking none, and the search finding a topic typed in Latin with no accents.
- */
 class TopicPickerDrawTest {
-    private val words = stringsOf(Language.DEFAULT).game
+    private val strings = stringsOf(Language.DEFAULT)
+    private val words = strings.game
 
     @Test
-    fun `the groups list their topics and a group's chip picks all of it or none`() {
+    fun `the groups open to their topics, whose button picks all of the group or none`() {
         Skins.ALL.forEach { skin ->
             var picked by mutableStateOf(listOf<String>())
             val scene = scene(skin, { picked }) { picked = it }
             try {
                 write("topics-${skin.id}", scene.renderSettled())
-                val shown = scene.everyText()
-                listOf("Знање", "Забава", "Географија", "Музика", words.allTopics).forEach {
-                    assertTrue(it in shown, "${skin.id}: \"$it\" is not shown in $shown")
+                val groups = scene.everyText()
+                listOf("Знање", "Забава", words.otherTopics, words.allTopics).forEach {
+                    assertTrue(it in groups, "${skin.id}: \"$it\" is not shown in $groups")
                 }
-                scene.nodes().first { words.wholeGroup in it.texts }.let { scene.tapNode(it) }
+                assertFalse("Географија" in groups, "${skin.id}: a group's topics show before it is opened")
+                scene.tap("Знање")
+                write("topics-${skin.id}-open", scene.renderSettled())
+                assertTrue("Географија" in scene.everyText(), "${skin.id}: ${scene.everyText()}")
+                scene.tap(words.wholeGroup)
                 assertEquals(listOf("GEOGRAPHY", "HISTORY", "SCIENCE"), picked, skin.id)
-                scene.nodes().first { words.wholeGroup in it.texts }.let { scene.tapNode(it) }
+                scene.tap(words.wholeGroup)
                 assertEquals(emptyList(), picked, skin.id)
-                scene.tap("Музика")
-                assertEquals(listOf("MUSIC"), picked, skin.id)
+                scene.tap("Историја")
+                assertEquals(listOf("HISTORY"), picked, skin.id)
+                scene.tap(strings.back)
+                assertFalse("Историја" in scene.everyText(), "${skin.id}: back left the group open")
                 scene.tap(words.allTopics)
                 assertEquals(emptyList(), picked, skin.id)
+            } finally {
+                scene.close()
+            }
+        }
+    }
+
+    @Test
+    fun `the groups and a group's topics stand whole at a large font`() {
+        Skins.ALL.forEach { skin ->
+            val scene = scene(skin, { listOf("HISTORY") }, scale = 1.3f) {}
+            try {
+                scene.renderSettled()
+                assertEquals(emptyList(), scene.cutTexts(), skin.id)
+                scene.tap("Знање")
+                assertEquals(emptyList(), scene.cutTexts(), skin.id)
             } finally {
                 scene.close()
             }
@@ -67,12 +86,15 @@ class TopicPickerDrawTest {
             val scene = scene(skin, { emptyList() }) {}
             try {
                 scene.renderSettled()
+                scene.tap(words.searchTopics)
                 scene.type(0, "knjizev")
                 val shown = scene.everyText()
                 assertTrue("Језик и књижевност" in shown, "${skin.id}: $shown")
                 assertFalse("Географија" in shown, "${skin.id}: a topic the search does not find is shown")
                 scene.type(0, "zzz")
                 assertTrue(words.noTopicFound in scene.everyText(), skin.id)
+                scene.tap(strings.back)
+                assertTrue("Знање" in scene.everyText(), "${skin.id}: back did not leave the search")
             } finally {
                 scene.close()
             }
@@ -82,7 +104,6 @@ class TopicPickerDrawTest {
     @Test
     fun `the picker opened from the settings takes their place under one bar, and back closes it`() {
         Skins.ALL.forEach { skin ->
-            val strings = stringsOf(Language.DEFAULT)
             var backs = 0
             val scene =
                 ImageComposeScene(width = 360, height = 720, density = Density(1f)) {
@@ -124,20 +145,16 @@ class TopicPickerDrawTest {
     private fun scene(
         skin: io.ntole.kvizic.design.skin.Skin,
         picked: () -> List<String>,
+        scale: Float = 1f,
         onChange: (List<String>) -> Unit,
     ): ImageComposeScene =
-        ImageComposeScene(width = 360, height = 720, density = Density(1f)) {
+        ImageComposeScene(width = 360, height = 640, density = Density(1f, scale)) {
             GameTheme(Language.DEFAULT, skin) {
                 Stage(Modifier.fillMaxSize()) {
                     TopicPicker(picked(), PICKED_FROM, GROUPS, questionCount = 10, onChange = onChange, onDone = {})
                 }
             }
         }
-
-    private fun ImageComposeScene.tapNode(node: androidx.compose.ui.semantics.SemanticsNode) {
-        node.config[androidx.compose.ui.semantics.SemanticsActions.OnClick].action?.invoke()
-        renderSettled()
-    }
 
     private fun write(
         name: String,

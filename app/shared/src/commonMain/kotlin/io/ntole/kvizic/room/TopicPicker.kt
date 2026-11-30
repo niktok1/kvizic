@@ -1,18 +1,17 @@
 package io.ntole.kvizic.room
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -20,35 +19,36 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import io.ntole.kvizic.analytics.tapped
 import io.ntole.kvizic.core.domain.language.SerbianScript
 import io.ntole.kvizic.core.domain.topic.Topic
 import io.ntole.kvizic.core.domain.topic.TopicGroup
-import io.ntole.kvizic.design.component.Chip
-import io.ntole.kvizic.design.component.KvizicIcon
+import io.ntole.kvizic.design.component.ButtonKind
+import io.ntole.kvizic.design.component.ButtonSize
+import io.ntole.kvizic.design.component.GroupTile
 import io.ntole.kvizic.design.component.KvizicText
 import io.ntole.kvizic.design.component.StageButton
+import io.ntole.kvizic.design.component.StageIconButton
 import io.ntole.kvizic.design.component.TextInput
+import io.ntole.kvizic.design.component.TopicDisc
+import io.ntole.kvizic.design.component.TopicTile
 import io.ntole.kvizic.design.icon.KvizicIcons
+import io.ntole.kvizic.design.icon.TopicIcons
 import io.ntole.kvizic.design.skin.KvizicTheme
-import io.ntole.kvizic.design.sound.Cue
-import io.ntole.kvizic.design.sound.cued
 import io.ntole.kvizic.language.Language
 import io.ntole.kvizic.language.LocalLanguage
 import io.ntole.kvizic.language.LocalStrings
 import io.ntole.kvizic.navigation.BackTopBar
+import io.ntole.kvizic.navigation.SystemBack
 
 /**
- * The topics a room plays, picked from every topic the server lists, so hundreds stay easy to find: a search
- * that finds a topic by any part of its name, whatever the script, case or accents typed; Све теме, which
- * is none picked; and the groups, each opened or closed with a tap on its name, with a chip that picks
- * every topic in it, or none once all are. A topic with fewer questions than a game of [questionCount]
- * takes is greyed, since another topic tops it up. [picked] is what is picked, which [onChange] changes;
- * [onDone] goes back to the settings.
+ * The topics a room plays, picked from every topic the server lists, so hundreds stay easy to find. First Све теме,
+ * which is none picked, and the groups, each a tile with its picture and a bulb for each of its topics, lit as they
+ * are picked; a group opened lists its topics as tiles to pick, under a button that picks every topic in it, or none
+ * once all are. A topic with fewer questions than a game of [questionCount] takes is greyed, since another topic tops
+ * it up. The bar's magnifier searches every topic by any part of its name, whatever the script, case or accents
+ * typed. [picked] is what is picked, which [onChange] changes; [onDone] goes back to the settings, as back does from
+ * the groups; from a group or the search, back goes to the groups.
  */
 @Composable
 internal fun TopicPicker(
@@ -62,190 +62,183 @@ internal fun TopicPicker(
     val words = LocalStrings.current.game
     val language = LocalLanguage.current
     val space = KvizicTheme.space
-    val type = KvizicTheme.type
-    val colors = KvizicTheme.colors
     var query by rememberSaveable { mutableStateOf("") }
-    // Opened groups: all of them while there are few topics, none but the picked ones' once there are many.
-    var opened by rememberSaveable {
-        mutableStateOf(
-            if (topics.size <= OPEN_ALL_UP_TO) {
-                (groups.map { it.id } + OTHER).toSet()
-            } else {
-                topics.filter { it.id in picked }.map { it.groupId ?: OTHER }.toSet()
+    var searching by rememberSaveable { mutableStateOf(false) }
+    var opened by rememberSaveable { mutableStateOf<String?>(null) }
+    val sections = sectionsOf(topics, groups, words.otherTopics, language)
+    val open = sections.indexOfFirst { it.id == opened }.takeIf { it >= 0 }
+    val toGroups = {
+        searching = false
+        query = ""
+        opened = null
+    }
+    SystemBack(enabled = searching || open != null, onBack = toGroups)
+    val tile: @Composable (Topic, Int) -> Unit = { topic, tone ->
+        val isPicked = topic.id in picked
+        TopicTile(
+            name = topicName(topic, language),
+            icon = TopicIcons.of(topic.id),
+            tone = tone,
+            picked = isPicked,
+            onToggle =
+                tapped("topics.topic", mapOf("topic" to topic.id)) {
+                    onChange(if (isPicked) picked - topic.id else picked + topic.id)
+                },
+            thin = topic.questionCount < questionCount,
+            note = words.fewQuestions.takeIf { topic.questionCount < questionCount },
+        )
+    }
+    Column(Modifier.fillMaxSize()) {
+        BackTopBar(
+            onBack = if (searching || open != null) toGroups else onDone,
+            title = words.topics,
+            actions = {
+                if (!searching) {
+                    StageIconButton(
+                        KvizicIcons.Search,
+                        words.searchTopics,
+                        onClick =
+                            tapped("topics.search") {
+                                searching = true
+                                opened = null
+                            },
+                        small = true,
+                    )
+                }
             },
         )
-    }
-    val sections = sectionsOf(topics, groups, words.otherTopics, language)
-    val key = searchKey(query)
-    val found = sections.mapNotNull { section -> section.matching(key, language) }
-    PageUnderBar(title = words.topics, onBack = onDone) {
-        TextInput(
-            value = query,
-            onValueChange = { query = it },
-            label = words.searchTopics,
-            modifier = Modifier.fillMaxWidth(),
-        )
-        Spacer(Modifier.height(space.sm))
-        LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(space.xxs)) {
-            if (key.isEmpty()) {
-                item(key = "all") {
-                    TopicLine(
-                        name = words.allTopics,
-                        picked = picked.isEmpty(),
-                        onToggle = tapped("topics.all") { onChange(emptyList()) },
-                    )
-                }
-            }
-            if (found.isEmpty()) {
-                item(key = "none") {
-                    KvizicText(
-                        words.noTopicFound,
-                        Modifier.padding(vertical = space.md),
-                        style = type.body,
-                        color = colors.onPageMuted,
-                    )
-                }
-            }
-            found.forEach { section ->
-                val open = key.isNotEmpty() || section.id in opened
-                item(key = "group-${section.id}") {
-                    GroupHeader(
-                        section,
-                        picked = section.topics.count { it.id in picked },
-                        open = open,
-                        onOpen =
-                            tapped("topics.group", mapOf("group" to section.id)) {
-                                opened = if (section.id in opened) opened - section.id else opened + section.id
-                            },
-                        onWhole =
-                            tapped("topics.whole_group", mapOf("group" to section.id)) {
-                                val ids = section.topics.map { it.id }
-                                onChange(
-                                    if (picked.containsAll(ids)) picked - ids.toSet() else (picked + ids).distinct(),
-                                )
-                            },
-                    )
-                }
-                if (open) {
-                    items(section.topics, key = { "topic-${it.id}" }) { topic ->
-                        val isPicked = topic.id in picked
-                        TopicLine(
-                            name = topicName(topic, language),
-                            picked = isPicked,
-                            onToggle =
-                                tapped("topics.topic", mapOf("topic" to topic.id)) {
-                                    onChange(if (isPicked) picked - topic.id else picked + topic.id)
-                                },
-                            count = words.questionCount.of(topic.questionCount, language),
-                            thin = topic.questionCount < questionCount,
-                            indent = true,
-                        )
+        Box(Modifier.weight(1f)) {
+            Page {
+                when {
+                    searching -> {
+                        Found(query, { query = it }, sections, language, tile)
+                    }
+
+                    open != null -> {
+                        Opened(sections[open], open, picked, onChange, tile)
+                    }
+
+                    else -> {
+                        Groups(sections, picked, onChange) {
+                            searching = false
+                            opened = it
+                        }
                     }
                 }
-            }
-        }
-        Spacer(Modifier.height(space.md))
-        StageButton(
-            if (picked.isEmpty()) words.done else "${words.done} · ${words.topicCount.of(picked.size, language)}",
-            onClick = tapped("topics.done", onClick = onDone),
-            modifier = Modifier.fillMaxWidth(),
-        )
-    }
-}
-
-/** A group's line: its name, how many of its topics are picked, its chip for the whole group, and whether open. */
-@Composable
-private fun GroupHeader(
-    section: Section,
-    picked: Int,
-    open: Boolean,
-    onOpen: () -> Unit,
-    onWhole: () -> Unit,
-) {
-    val words = LocalStrings.current.game
-    val space = KvizicTheme.space
-    val type = KvizicTheme.type
-    val colors = KvizicTheme.colors
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .heightIn(min = space.touchTarget)
-            .padding(top = space.sm),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(space.sm),
-    ) {
-        Row(
-            Modifier
-                .weight(1f)
-                .heightIn(min = space.touchTarget)
-                .clickable(role = Role.Button, onClick = cued(Cue.TAP_SOFT, onOpen))
-                .semantics { stateDescription = "$picked / ${section.topics.size}" },
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(space.sm),
-        ) {
-            KvizicIcon(
-                KvizicIcons.ChevronRight,
-                contentDescription = null,
-                tint = colors.onPageMuted,
-                size = space.icon.small,
-                modifier = Modifier.graphicsLayer { rotationZ = if (open) OPEN_TURN else 0f },
-            )
-            KvizicText(section.name, style = type.bodyStrong, maxLines = 1)
-            KvizicText(
-                "$picked / ${section.topics.size}",
-                style = type.caption,
-                color = if (picked > 0) colors.onPageAccent else colors.onPageMuted,
-            )
-        }
-        Chip(words.wholeGroup, selected = picked == section.topics.size && picked > 0, onClick = onWhole)
-    }
-}
-
-/** A line to pick: its name, how many questions it holds, greyed when [thin], and a tick while [picked]. */
-@Composable
-private fun TopicLine(
-    name: String,
-    picked: Boolean,
-    onToggle: () -> Unit,
-    count: String? = null,
-    thin: Boolean = false,
-    indent: Boolean = false,
-) {
-    val words = LocalStrings.current.game
-    val space = KvizicTheme.space
-    val type = KvizicTheme.type
-    val colors = KvizicTheme.colors
-    val toggle = cued(if (picked) Cue.TOGGLE_OFF else Cue.TOGGLE_ON) { onToggle() }
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .heightIn(min = space.touchTarget)
-            .toggleable(value = picked, role = Role.Checkbox, onValueChange = { toggle() })
-            .then(if (indent) Modifier.padding(start = space.lg) else Modifier),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(space.sm),
-    ) {
-        Column(Modifier.weight(1f)) {
-            KvizicText(name, style = type.body, color = if (thin) colors.onPageMuted else colors.onPage, maxLines = 1)
-            if (count != null) {
-                KvizicText(
-                    if (thin) "$count · ${words.fewQuestions}" else count,
-                    style = type.caption,
-                    color = colors.onPageMuted,
-                    maxLines = 1,
+                Spacer(Modifier.height(space.md))
+                StageButton(
+                    if (picked.isEmpty()) {
+                        words.done
+                    } else {
+                        "${words.done} · ${words.topicCount.of(
+                            picked.size,
+                            language,
+                        )}"
+                    },
+                    onClick = tapped("topics.done", onClick = onDone),
+                    modifier = Modifier.fillMaxWidth(),
                 )
             }
         }
-        if (picked) {
-            KvizicIcon(
-                KvizicIcons.Check,
-                contentDescription = null,
-                tint = colors.onPageAccent,
-                size = space.icon.small,
+    }
+}
+
+@Composable
+private fun ColumnScope.Groups(
+    sections: List<Section>,
+    picked: List<String>,
+    onChange: (List<String>) -> Unit,
+    onOpen: (String) -> Unit,
+) {
+    val words = LocalStrings.current.game
+    val space = KvizicTheme.space
+    LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(space.sm)) {
+        item(key = "all") {
+            StageButton(
+                words.allTopics,
+                onClick = tapped("topics.all") { onChange(emptyList()) },
+                modifier = Modifier.fillMaxWidth(),
+                kind = if (picked.isEmpty()) ButtonKind.PRIMARY else ButtonKind.DARK,
+                size = ButtonSize.SMALL,
             )
-        } else {
-            Spacer(Modifier.width(space.icon.small))
         }
+        sections.forEachIndexed { tone, section ->
+            item(key = "group-${section.id}") {
+                val count = section.topics.count { it.id in picked }
+                GroupTile(
+                    name = section.name,
+                    icon = TopicIcons.ofGroup(section.id),
+                    tone = tone,
+                    picked = count,
+                    count = section.topics.size,
+                    said = "$count / ${section.topics.size}",
+                    onOpen = tapped("topics.group", mapOf("group" to section.id)) { onOpen(section.id) },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ColumnScope.Opened(
+    section: Section,
+    tone: Int,
+    picked: List<String>,
+    onChange: (List<String>) -> Unit,
+    tile: @Composable (Topic, Int) -> Unit,
+) {
+    val words = LocalStrings.current.game
+    val space = KvizicTheme.space
+    val ids = section.topics.map { it.id }
+    val whole = picked.containsAll(ids)
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(space.sm)) {
+        TopicDisc(TopicIcons.ofGroup(section.id), tone, space.touchTarget)
+        KvizicText(section.name, Modifier.weight(1f), style = KvizicTheme.type.headline, maxLines = 1)
+    }
+    Spacer(Modifier.height(space.sm))
+    StageButton(
+        words.wholeGroup,
+        onClick =
+            tapped("topics.whole_group", mapOf("group" to section.id)) {
+                onChange(if (whole) picked - ids.toSet() else (picked + ids).distinct())
+            },
+        modifier = Modifier.fillMaxWidth(),
+        kind = if (whole) ButtonKind.PRIMARY else ButtonKind.SECONDARY,
+        size = ButtonSize.SMALL,
+        icon = KvizicIcons.Check,
+    )
+    Spacer(Modifier.height(space.sm))
+    LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(space.xs)) {
+        items(section.topics, key = { it.id }) { tile(it, tone) }
+    }
+}
+
+@Composable
+private fun ColumnScope.Found(
+    query: String,
+    onQuery: (String) -> Unit,
+    sections: List<Section>,
+    language: Language,
+    tile: @Composable (Topic, Int) -> Unit,
+) {
+    val words = LocalStrings.current.game
+    val space = KvizicTheme.space
+    val key = searchKey(query)
+    val found = sections.mapIndexedNotNull { tone, section -> section.matching(key, language)?.let { tone to it } }
+    TextInput(value = query, onValueChange = onQuery, label = words.searchTopics, modifier = Modifier.fillMaxWidth())
+    Spacer(Modifier.height(space.sm))
+    LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(space.xs)) {
+        if (found.isEmpty()) {
+            item(key = "none") {
+                KvizicText(
+                    words.noTopicFound,
+                    Modifier.padding(vertical = space.md),
+                    style = KvizicTheme.type.body,
+                    color = KvizicTheme.colors.onPageMuted,
+                )
+            }
+        }
+        found.forEach { (tone, section) -> items(section.topics, key = { it.id }) { tile(it, tone) } }
     }
 }
 
@@ -341,12 +334,6 @@ internal fun topicsSummary(
 
 /** The id the topics in no group are listed under. */
 private const val OTHER = "_other"
-
-/** Up to how many topics every group starts open. */
-private const val OPEN_ALL_UP_TO = 20
-
-/** How far an open group's chevron turns, to point down. */
-private const val OPEN_TURN = 90f
 
 /** How many topics' names a summary gives before it counts the rest. */
 private const val SUMMARY_NAMES = 2

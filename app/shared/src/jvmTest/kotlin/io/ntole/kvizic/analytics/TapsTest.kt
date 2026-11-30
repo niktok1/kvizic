@@ -56,6 +56,7 @@ import io.ntole.kvizic.room.RoomNote
 import io.ntole.kvizic.room.RoomScreen
 import io.ntole.kvizic.room.SettingsScreen
 import io.ntole.kvizic.room.TOPICS
+import io.ntole.kvizic.room.TopicPicker
 import io.ntole.kvizic.room.YOU
 import io.ntole.kvizic.room.answering
 import io.ntole.kvizic.room.inLobby
@@ -343,15 +344,27 @@ class TapsTest {
                 "settings.done",
                 // The topics' picker, which the topics' button opens in the settings' place.
                 "top_bar.back",
+                "topics.search",
+                "topics.all",
+                "topics.group",
+                "topics.done",
+            ),
+            elementsTapped {
+                SettingsScreen(LobbySettings(), TOPICS, onChange = {}, doneLabel = "OK", onDone = {}, groups = GROUPS)
+            },
+        )
+        // A group opened lists its topics under the button that picks them all.
+        assertEquals(
+            setOf(
+                "top_bar.back",
+                "topics.search",
                 "topics.all",
                 "topics.group",
                 "topics.whole_group",
                 "topics.topic",
                 "topics.done",
             ),
-            elementsTapped {
-                SettingsScreen(LobbySettings(), TOPICS, onChange = {}, doneLabel = "OK", onDone = {}, groups = GROUPS)
-            },
+            elementsTapped { TopicPicker(emptyList(), TOPICS, GROUPS, 10, onChange = {}, onDone = {}) },
         )
     }
 
