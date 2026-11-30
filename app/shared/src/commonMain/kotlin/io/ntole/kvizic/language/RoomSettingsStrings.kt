@@ -2,7 +2,7 @@ package io.ntole.kvizic.language
 
 /**
  * The words of a room's settings tiles, as [Strings.roomSettings]: the name of the one the game's words have no
- * short name for, what each tile's bubble says, and what an unnamed room goes by. `{0}` is the value in the game's own words (`10 питања`,
+ * short name for and what each tile's bubble says. `{0}` is the value in the game's own words (`10 питања`,
  * `15 с`, `8`).
  */
 data class RoomSettingsStrings(
@@ -22,8 +22,6 @@ data class RoomSettingsStrings(
     /** What a screen reader says of a step key's halves, after the setting's name. */
     val less: String,
     val more: String,
-    /** Under the room's name, while it has none: the room goes by its host's name. */
-    val unnamed: String,
 ) {
     internal fun map(transform: (String) -> String): RoomSettingsStrings =
         RoomSettingsStrings(
@@ -41,7 +39,6 @@ data class RoomSettingsStrings(
             penaltyOffSaid = transform(penaltyOffSaid),
             less = transform(less),
             more = transform(more),
-            unnamed = transform(unnamed),
         )
 }
 
@@ -61,7 +58,6 @@ internal val SerbianCyrillicRoomSettingsStrings: RoomSettingsStrings =
         penaltyOffSaid = "Погрешан одговор не одузима поене",
         less = "мање",
         more = "више",
-        unnamed = "Без назива, соба се зове по теби",
     )
 
 internal val EnglishRoomSettingsStrings: RoomSettingsStrings =
@@ -80,7 +76,6 @@ internal val EnglishRoomSettingsStrings: RoomSettingsStrings =
         penaltyOffSaid = "A wrong answer costs nothing",
         less = "less",
         more = "more",
-        unnamed = "With no name, the room goes by yours",
     )
 
 internal val CroatianRoomSettingsStrings: RoomSettingsStrings =
@@ -99,7 +94,6 @@ internal val CroatianRoomSettingsStrings: RoomSettingsStrings =
         penaltyOffSaid = "Netočan odgovor ne oduzima bodove",
         less = "manje",
         more = "više",
-        unnamed = "Bez naziva, soba se zove po tebi",
     )
 
 internal val BosnianRoomSettingsStrings: RoomSettingsStrings =
@@ -118,7 +112,6 @@ internal val BosnianRoomSettingsStrings: RoomSettingsStrings =
         penaltyOffSaid = "Netačan odgovor ne oduzima bodove",
         less = "manje",
         more = "više",
-        unnamed = "Bez naziva, soba se zove po tebi",
     )
 
 internal val SlovenianRoomSettingsStrings: RoomSettingsStrings =
@@ -137,7 +130,6 @@ internal val SlovenianRoomSettingsStrings: RoomSettingsStrings =
         penaltyOffSaid = "Napačen odgovor ne odšteje točk",
         less = "manj",
         more = "več",
-        unnamed = "Brez imena se soba imenuje po tebi",
     )
 
 internal val MacedonianRoomSettingsStrings: RoomSettingsStrings =
@@ -156,5 +148,4 @@ internal val MacedonianRoomSettingsStrings: RoomSettingsStrings =
         penaltyOffSaid = "Погрешен одговор не одзема поени",
         less = "помалку",
         more = "повеќе",
-        unnamed = "Без име, собата се вика по тебе",
     )

@@ -96,9 +96,8 @@ class SettingsScreenDrawTest : RoomStills() {
             try {
                 scene.renderSettled()
                 assertTrue("Марко" in scene.everyText(), "${skin.id}: ${scene.everyText()}")
-                assertTrue(SAID.unnamed in scene.everyText(), skin.id)
                 scene.type(0, "Петак")
-                assertFalse(SAID.unnamed in scene.everyText(), "${skin.id}: a named room still goes by its host")
+                assertEquals("Петак", settings.name, skin.id)
             } finally {
                 scene.close()
             }

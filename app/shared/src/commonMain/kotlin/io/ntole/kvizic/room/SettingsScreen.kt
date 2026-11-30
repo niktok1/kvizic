@@ -157,11 +157,6 @@ fun SettingsScreen(
                 },
                 label = words.roomName,
                 placeholder = hostName?.let { shown(it) } ?: words.roomNameHint,
-                supporting =
-                    LocalStrings.current.roomSettings.unnamed.takeIf {
-                        hostName != null &&
-                            settings.name == null
-                    },
             )
         }
         Spacer(Modifier.height(space.md))
