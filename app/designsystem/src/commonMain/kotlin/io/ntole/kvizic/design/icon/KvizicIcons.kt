@@ -611,7 +611,7 @@ object KvizicIcons {
      */
     val REACTIONS: List<ImageVector> by lazy { listOf(ThumbUp, Clap, Flame, Wow, Laugh, Oops, Bell) }
 
-    private fun icon(
+    internal fun icon(
         name: String,
         draw: ImageVector.Builder.() -> Unit,
     ): ImageVector =
@@ -626,7 +626,7 @@ object KvizicIcons {
             .build()
 
     /** One stroke of the icons' width, with round ends and corners. */
-    private fun ImageVector.Builder.outline(
+    internal fun ImageVector.Builder.outline(
         width: Float = STROKE,
         draw: PathBuilder.() -> Unit,
     ) {
@@ -640,7 +640,7 @@ object KvizicIcons {
     }
 
     /** A circle of [radius] about ([x], [y]), in two half turns. */
-    private fun PathBuilder.circle(
+    internal fun PathBuilder.circle(
         x: Float,
         y: Float,
         radius: Float,
