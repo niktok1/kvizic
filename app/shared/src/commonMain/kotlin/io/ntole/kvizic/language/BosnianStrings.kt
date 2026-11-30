@@ -269,6 +269,7 @@ val BosnianStrings: Strings =
         howToPlay = BosnianHowToPlayStrings,
         pass = BosnianPassStrings,
         roomSettings = BosnianRoomSettingsStrings,
+        packs = BosnianPackStrings,
         results = BosnianResultsStrings,
         game = BosnianGameStrings,
         economy = BosnianEconomyStrings,

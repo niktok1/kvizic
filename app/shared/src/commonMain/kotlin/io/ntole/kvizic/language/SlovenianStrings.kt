@@ -276,6 +276,7 @@ val SlovenianStrings: Strings =
         howToPlay = SlovenianHowToPlayStrings,
         pass = SlovenianPassStrings,
         roomSettings = SlovenianRoomSettingsStrings,
+        packs = SlovenianPackStrings,
         results = SlovenianResultsStrings,
         game = SlovenianGameStrings,
         economy = SlovenianEconomyStrings,

@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -25,9 +27,11 @@ import io.ntole.kvizic.core.domain.topic.Topic
 import io.ntole.kvizic.core.domain.topic.TopicGroup
 import io.ntole.kvizic.design.component.ButtonKind
 import io.ntole.kvizic.design.component.ButtonSize
+import io.ntole.kvizic.design.component.Ducat
 import io.ntole.kvizic.design.component.GroupTile
 import io.ntole.kvizic.design.component.KvizicText
 import io.ntole.kvizic.design.component.StageButton
+import io.ntole.kvizic.design.component.StageDialog
 import io.ntole.kvizic.design.component.StageIconButton
 import io.ntole.kvizic.design.component.TextInput
 import io.ntole.kvizic.design.component.TopicDisc
@@ -35,11 +39,31 @@ import io.ntole.kvizic.design.component.TopicTile
 import io.ntole.kvizic.design.icon.KvizicIcons
 import io.ntole.kvizic.design.icon.TopicIcons
 import io.ntole.kvizic.design.skin.KvizicTheme
+import io.ntole.kvizic.home.HomeFailure
 import io.ntole.kvizic.language.Language
 import io.ntole.kvizic.language.LocalLanguage
 import io.ntole.kvizic.language.LocalStrings
+import io.ntole.kvizic.language.failureText
+import io.ntole.kvizic.language.fill
 import io.ntole.kvizic.navigation.BackTopBar
 import io.ntole.kvizic.navigation.SystemBack
+import io.ntole.kvizic.shop.ShopAction
+
+/**
+ * The player's side of the packs of questions a picker lists: those they [owned]; what buying the one [offer]ed
+ * costs them ([buy], none until the shop is read); whether a buy is [busy], and why the last one [failure]d.
+ * [confirm] buys the pack offered, and [dismissFailure] takes the failure down.
+ */
+@Immutable
+class PackOffer(
+    val owned: Set<String> = emptySet(),
+    val buy: ShopAction.Buy? = null,
+    val busy: Boolean = false,
+    val failure: HomeFailure? = null,
+    val offer: (String) -> Unit = {},
+    val confirm: () -> Unit = {},
+    val dismissFailure: () -> Unit = {},
+)
 
 /**
  * The topics a room plays, picked from every topic the server lists, so hundreds stay easy to find. First Све теме,
@@ -48,7 +72,9 @@ import io.ntole.kvizic.navigation.SystemBack
  * once all are. A topic with fewer questions than a game of [questionCount] takes is greyed, since another topic tops
  * it up. The bar's magnifier searches every topic by any part of its name, whatever the script, case or accents
  * typed. [picked] is what is picked, which [onChange] changes; [onDone] goes back to the settings, as back does from
- * the groups; from a group or the search, back goes to the groups.
+ * the groups; from a group or the search, back goes to the groups. The packs of questions come last, under Пакети: one
+ * the player has in [packs], or one picked already, as a room handed on keeps it, is a topic like any other; one they
+ * have not shows its price and opens a card that sells it, the pack picked once it is bought.
  */
 @Composable
 internal fun TopicPicker(
@@ -58,14 +84,22 @@ internal fun TopicPicker(
     questionCount: Int,
     onChange: (List<String>) -> Unit,
     onDone: () -> Unit,
+    packs: PackOffer = PackOffer(),
 ) {
-    val words = LocalStrings.current.game
+    val strings = LocalStrings.current
+    val words = strings.game
     val language = LocalLanguage.current
     val space = KvizicTheme.space
     var query by rememberSaveable { mutableStateOf("") }
     var searching by rememberSaveable { mutableStateOf(false) }
     var opened by rememberSaveable { mutableStateOf<String?>(null) }
-    val sections = sectionsOf(topics, groups, words.otherTopics, language)
+    var offered by rememberSaveable { mutableStateOf<String?>(null) }
+    val sections = sectionsOf(topics, groups, words.otherTopics, strings.packs.packs, language)
+    LaunchedEffect(offered, packs.owned) {
+        val bought = offered?.takeIf { it in packs.owned } ?: return@LaunchedEffect
+        offered = null
+        if (bought !in picked) onChange(picked + bought)
+    }
     val open = sections.indexOfFirst { it.id == opened }.takeIf { it >= 0 }
     val toGroups = {
         searching = false
@@ -75,17 +109,33 @@ internal fun TopicPicker(
     SystemBack(enabled = searching || open != null, onBack = toGroups)
     val tile: @Composable (Topic, Int) -> Unit = { topic, tone ->
         val isPicked = topic.id in picked
+        val price = topic.price?.takeIf { topic.id !in packs.owned && !isPicked }
+        val thin = price == null && topic.questionCount < questionCount
         TopicTile(
             name = topicName(topic, language),
             icon = TopicIcons.of(topic.id),
             tone = tone,
-            picked = isPicked,
+            picked = isPicked && price == null,
             onToggle =
-                tapped("topics.topic", mapOf("topic" to topic.id)) {
-                    onChange(if (isPicked) picked - topic.id else picked + topic.id)
+                if (price != null) {
+                    tapped("topics.pack", mapOf("pack" to topic.id)) {
+                        packs.offer(topic.id)
+                        offered = topic.id
+                    }
+                } else {
+                    tapped("topics.topic", mapOf("topic" to topic.id)) {
+                        onChange(if (isPicked) picked - topic.id else picked + topic.id)
+                    }
                 },
-            thin = topic.questionCount < questionCount,
-            note = words.fewQuestions.takeIf { topic.questionCount < questionCount },
+            thin = thin,
+            note =
+                price?.let {
+                    "${words.questionCount.of(
+                        topic.questionCount,
+                        language,
+                    )} · ${strings.economy.coins.of(it, language)}"
+                } ?: words.fewQuestions.takeIf { thin },
+            locked = price != null,
         )
     }
     Column(Modifier.fillMaxSize()) {
@@ -115,7 +165,7 @@ internal fun TopicPicker(
                     }
 
                     open != null -> {
-                        Opened(sections[open], open, picked, onChange, tile)
+                        Opened(sections[open], open, picked, onChange, tile, whole = sections[open].id != PACKS)
                     }
 
                     else -> {
@@ -140,6 +190,47 @@ internal fun TopicPicker(
                 )
             }
         }
+    }
+    topics.firstOrNull { it.id == offered && it.price != null }?.let { pack ->
+        PackCard(pack, packs) {
+            offered = null
+            packs.dismissFailure()
+        }
+    }
+}
+
+/** The card that sells [pack]: what is in it, why to buy it, and its price, or how many coins the player lacks. */
+@Composable
+internal fun PackCard(
+    pack: Topic,
+    offer: PackOffer,
+    onDismiss: () -> Unit,
+) {
+    val strings = LocalStrings.current
+    val language = LocalLanguage.current
+    val economy = strings.economy
+    val buy = offer.buy
+    val failure = offer.failure
+    val said =
+        listOfNotNull(
+            "${strings.game.questionCount.of(pack.questionCount, language)}. ${strings.packs.forRoom}",
+            buy?.takeIf { it.missing > 0 }?.let { economy.missing.fill(economy.coins.of(it.missing, language)) },
+            failure?.let { strings.failureText(it.error, it.retryAfter) },
+        ).joinToString("\n")
+    StageDialog(onDismiss = onDismiss, title = topicName(pack, language), text = said) {
+        StageButton(
+            strings.packs.later,
+            onClick = tapped("topics.pack_later", onClick = onDismiss),
+            kind = ButtonKind.SECONDARY,
+            size = ButtonSize.SMALL,
+        )
+        StageButton(
+            (buy?.price ?: pack.price ?: 0).toString(),
+            onClick = tapped("topics.pack_buy", mapOf("pack" to pack.id), onClick = offer.confirm),
+            size = ButtonSize.SMALL,
+            enabled = buy != null && buy.missing == 0 && !offer.busy,
+            trailing = { Ducat(KvizicTheme.space.icon.medium) },
+        )
     }
 }
 
@@ -186,28 +277,31 @@ private fun ColumnScope.Opened(
     picked: List<String>,
     onChange: (List<String>) -> Unit,
     tile: @Composable (Topic, Int) -> Unit,
+    whole: Boolean,
 ) {
     val words = LocalStrings.current.game
     val space = KvizicTheme.space
     val ids = section.topics.map { it.id }
-    val whole = picked.containsAll(ids)
+    val all = picked.containsAll(ids)
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(space.sm)) {
         TopicDisc(TopicIcons.ofGroup(section.id), tone, space.touchTarget)
         KvizicText(section.name, Modifier.weight(1f), style = KvizicTheme.type.headline, maxLines = 1)
     }
     Spacer(Modifier.height(space.sm))
-    StageButton(
-        words.wholeGroup,
-        onClick =
-            tapped("topics.whole_group", mapOf("group" to section.id)) {
-                onChange(if (whole) picked - ids.toSet() else (picked + ids).distinct())
-            },
-        modifier = Modifier.fillMaxWidth(),
-        kind = if (whole) ButtonKind.PRIMARY else ButtonKind.SECONDARY,
-        size = ButtonSize.SMALL,
-        icon = KvizicIcons.Check,
-    )
-    Spacer(Modifier.height(space.sm))
+    if (whole) {
+        StageButton(
+            words.wholeGroup,
+            onClick =
+                tapped("topics.whole_group", mapOf("group" to section.id)) {
+                    onChange(if (all) picked - ids.toSet() else (picked + ids).distinct())
+                },
+            modifier = Modifier.fillMaxWidth(),
+            kind = if (all) ButtonKind.PRIMARY else ButtonKind.SECONDARY,
+            size = ButtonSize.SMALL,
+            icon = KvizicIcons.Check,
+        )
+        Spacer(Modifier.height(space.sm))
+    }
     LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(space.xs)) {
         items(section.topics, key = { it.id }) { tile(it, tone) }
     }
@@ -259,20 +353,25 @@ private data class Section(
     }
 }
 
-/** Every group in its order with its topics in theirs, and the topics in no group last, under [otherName]. */
+/**
+ * Every group in its order with its topics in theirs, the topics in no group under [otherName], and last the packs
+ * of questions under [packsName].
+ */
 private fun sectionsOf(
     topics: List<Topic>,
     groups: List<TopicGroup>,
     otherName: String,
+    packsName: String,
     language: Language,
 ): List<Section> {
     val known = groups.map { it.id }.toSet()
+    val (packs, plain) = topics.partition { it.price != null }
     val grouped =
         groups.map { group ->
-            Section(group.id, groupName(group, language), topics.filter { it.groupId == group.id })
+            Section(group.id, groupName(group, language), plain.filter { it.groupId == group.id })
         }
-    val other = Section(OTHER, otherName, topics.filter { it.groupId == null || it.groupId !in known })
-    return (grouped + other).filter { it.topics.isNotEmpty() }
+    val other = Section(OTHER, otherName, plain.filter { it.groupId == null || it.groupId !in known })
+    return (grouped + other + Section(PACKS, packsName, packs)).filter { it.topics.isNotEmpty() }
 }
 
 /** A group's name in [language], as a topic's is (`nameIn`). */
@@ -334,6 +433,9 @@ internal fun topicsSummary(
 
 /** The id the topics in no group are listed under. */
 private const val OTHER = "_other"
+
+/** The id the packs of questions are listed under, which is also their picture's. */
+private const val PACKS = "PACKS"
 
 /** How many topics' names a summary gives before it counts the rest. */
 private const val SUMMARY_NAMES = 2

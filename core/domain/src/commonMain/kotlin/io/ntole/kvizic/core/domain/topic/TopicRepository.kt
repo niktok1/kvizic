@@ -10,7 +10,7 @@ import kotlinx.coroutines.flow.StateFlow
  * same for everybody.
  */
 public interface TopicRepository {
-    /** The topics as [refresh] last read them, in the server's order; empty until a read works. */
+    /** The topics as [refresh] last read them, in the server's order, the packs on sale last; empty until a read works. */
     public val topics: StateFlow<List<Topic>>
 
     /** The groups as [refresh] last read them, in the server's order; empty until a read works, or from a server before groups. */

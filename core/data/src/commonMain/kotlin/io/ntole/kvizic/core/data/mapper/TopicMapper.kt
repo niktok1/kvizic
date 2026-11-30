@@ -6,7 +6,7 @@ import io.ntole.kvizic.core.topic.TopicDto
 import io.ntole.kvizic.core.topic.TopicGroupDto
 
 /** DTO to domain translation for a topic: the only place a `TopicDto` and a `Topic` meet. */
-internal fun TopicDto.toDomain(): Topic =
+internal fun TopicDto.toDomain(pack: Boolean = false): Topic =
     Topic(
         id = id,
         nameSr = nameSr,
@@ -14,6 +14,7 @@ internal fun TopicDto.toDomain(): Topic =
         questionCount = questionCount,
         groupId = groupId,
         names = names,
+        price = price.takeIf { pack },
     )
 
 internal fun TopicGroupDto.toDomain(): TopicGroup = TopicGroup(id = id, nameSr = nameSr, nameEn = nameEn, names = names)

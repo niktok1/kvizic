@@ -54,6 +54,8 @@ data class Strings(
     val pass: PassStrings,
     /** The words of a room's settings tiles. */
     val roomSettings: RoomSettingsStrings,
+    /** The words of the packs of questions. */
+    val packs: PackStrings,
     /** The words of a game's results. */
     val results: ResultsStrings,
     /** The game's own words, from Home to the results. */
@@ -88,6 +90,7 @@ data class Strings(
             howToPlay = howToPlay.map(transform),
             pass = pass.map(transform),
             roomSettings = roomSettings.map(transform),
+            packs = packs.map(transform),
             results = results.map(transform),
             game = game.map(transform),
             economy = economy.map(transform),
@@ -116,6 +119,7 @@ val SerbianCyrillicStrings: Strings =
         howToPlay = SerbianCyrillicHowToPlayStrings,
         pass = SerbianCyrillicPassStrings,
         roomSettings = SerbianCyrillicRoomSettingsStrings,
+        packs = SerbianCyrillicPackStrings,
         results = SerbianCyrillicResultsStrings,
         game = SerbianCyrillicGameStrings,
         economy = SerbianCyrillicEconomyStrings,
@@ -145,6 +149,7 @@ val EnglishStrings: Strings =
         howToPlay = EnglishHowToPlayStrings,
         pass = EnglishPassStrings,
         roomSettings = EnglishRoomSettingsStrings,
+        packs = EnglishPackStrings,
         results = EnglishResultsStrings,
         game = EnglishGameStrings,
         economy = EnglishEconomyStrings,

@@ -272,6 +272,7 @@ val MacedonianStrings: Strings =
         howToPlay = MacedonianHowToPlayStrings,
         pass = MacedonianPassStrings,
         roomSettings = MacedonianRoomSettingsStrings,
+        packs = MacedonianPackStrings,
         results = MacedonianResultsStrings,
         game = MacedonianGameStrings,
         economy = MacedonianEconomyStrings,

@@ -31,6 +31,7 @@ import io.ntole.kvizic.core.domain.player.PlayerStats
 import io.ntole.kvizic.core.domain.player.Profile
 import io.ntole.kvizic.core.domain.player.ShopItem
 import io.ntole.kvizic.core.domain.player.ShopItemKind
+import io.ntole.kvizic.core.domain.topic.Topic
 import io.ntole.kvizic.core.domain.topic.TopicGroup
 import io.ntole.kvizic.descriptions
 import io.ntole.kvizic.design.sound.Cue
@@ -49,6 +50,8 @@ import io.ntole.kvizic.room.Entry
 import io.ntole.kvizic.room.EntryWay
 import io.ntole.kvizic.room.JoinScreen
 import io.ntole.kvizic.room.MEMBERS
+import io.ntole.kvizic.room.PackCard
+import io.ntole.kvizic.room.PackOffer
 import io.ntole.kvizic.room.PublicRoomsScreen
 import io.ntole.kvizic.room.RESULTS
 import io.ntole.kvizic.room.RoomActions
@@ -64,6 +67,7 @@ import io.ntole.kvizic.room.lobby
 import io.ntole.kvizic.room.revealing
 import io.ntole.kvizic.settings.AppSettingsScreen
 import io.ntole.kvizic.settle
+import io.ntole.kvizic.shop.ShopAction
 import io.ntole.kvizic.shop.ShopActions
 import io.ntole.kvizic.shop.ShopScreen
 import io.ntole.kvizic.shop.ShopState
@@ -365,6 +369,15 @@ class TapsTest {
                 "topics.done",
             ),
             elementsTapped { TopicPicker(emptyList(), TOPICS, GROUPS, 10, onChange = {}, onDone = {}) },
+        )
+        val pack = Topic("PACK_FRIENDS", "Пријатељи", "Friends", 300, price = 450)
+        assertEquals(
+            setOf("top_bar.back", "topics.search", "topics.all", "topics.group", "topics.pack", "topics.done"),
+            elementsTapped { TopicPicker(emptyList(), listOf(pack), emptyList(), 10, onChange = {}, onDone = {}) },
+        )
+        assertEquals(
+            setOf("topics.pack_later", "topics.pack_buy"),
+            elementsTapped { PackCard(pack, PackOffer(buy = ShopAction.Buy(price = 450, missing = 0))) {} },
         )
     }
 

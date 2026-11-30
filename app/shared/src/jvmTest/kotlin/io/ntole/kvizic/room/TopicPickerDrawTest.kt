@@ -19,6 +19,7 @@ import io.ntole.kvizic.language.Language
 import io.ntole.kvizic.language.stringsOf
 import io.ntole.kvizic.nodes
 import io.ntole.kvizic.renderSettled
+import io.ntole.kvizic.shop.ShopAction
 import io.ntole.kvizic.tap
 import io.ntole.kvizic.texts
 import io.ntole.kvizic.theme.GameTheme
@@ -74,6 +75,76 @@ class TopicPickerDrawTest {
                 assertEquals(emptyList(), scene.cutTexts(), skin.id)
                 scene.tap("Знање")
                 assertEquals(emptyList(), scene.cutTexts(), skin.id)
+                scene.tap(strings.back)
+                scene.tap(strings.packs.packs)
+                assertEquals(emptyList(), scene.cutTexts(), skin.id)
+                scene.tap("Пријатељи")
+                assertEquals(emptyList(), scene.cutTexts(), skin.id)
+            } finally {
+                scene.close()
+            }
+        }
+    }
+
+    @Test
+    fun `a pack the player has not shows its price, and its card buys it and picks it`() {
+        Skins.ALL.forEach { skin ->
+            var picked by mutableStateOf(listOf<String>())
+            var owned by mutableStateOf(emptySet<String>())
+            var offered: String? = null
+            val scene =
+                ImageComposeScene(width = 360, height = 640, density = Density(1f)) {
+                    GameTheme(Language.DEFAULT, skin) {
+                        Stage(Modifier.fillMaxSize()) {
+                            TopicPicker(
+                                picked,
+                                PICKED_FROM,
+                                GROUPS,
+                                questionCount = 10,
+                                onChange = { picked = it },
+                                onDone = {},
+                                packs =
+                                    PackOffer(
+                                        owned = owned,
+                                        buy = ShopAction.Buy(price = 450, missing = 0),
+                                        offer = { offered = it },
+                                        confirm = { owned = owned + "PACK_FRIENDS" },
+                                    ),
+                            )
+                        }
+                    }
+                }
+            try {
+                scene.renderSettled()
+                scene.tap(strings.packs.packs)
+                write("topics-${skin.id}-packs", scene.renderSettled())
+                assertTrue("300 питања · 450 дуката" in scene.everyText(), "${skin.id}: ${scene.everyText()}")
+                assertFalse(words.wholeGroup in scene.everyText(), "${skin.id}: packs are picked one by one")
+                scene.tap("Пријатељи")
+                write("topics-${skin.id}-pack-card", scene.renderSettled())
+                assertEquals("PACK_FRIENDS", offered, skin.id)
+                assertTrue(scene.everyText().any { strings.packs.forRoom in it }, "${skin.id}: ${scene.everyText()}")
+                scene.tap("450")
+                scene.renderSettled()
+                assertEquals(listOf("PACK_FRIENDS"), picked, "${skin.id}: a pack bought is picked")
+            } finally {
+                scene.close()
+            }
+        }
+    }
+
+    @Test
+    fun `a pack the room keeps from its last host is picked, and once left it locks again`() {
+        Skins.ALL.forEach { skin ->
+            var picked by mutableStateOf(listOf("PACK_FRIENDS"))
+            val scene = scene(skin, { picked }) { picked = it }
+            try {
+                scene.renderSettled()
+                scene.tap(strings.packs.packs)
+                assertFalse("300 питања · 450 дуката" in scene.everyText(), "${skin.id}: ${scene.everyText()}")
+                scene.tap("Пријатељи")
+                assertEquals(emptyList(), picked, skin.id)
+                assertTrue("300 питања · 450 дуката" in scene.everyText(), "${skin.id}: ${scene.everyText()}")
             } finally {
                 scene.close()
             }
@@ -178,6 +249,7 @@ class TopicPickerDrawTest {
                 Topic("SCIENCE", "Наука и технологија", "Science", 4, groupId = "KNOWLEDGE"),
                 Topic("MUSIC", "Музика", "Music", 25, groupId = "ENTERTAINMENT"),
                 Topic("LANGUAGE", "Језик и књижевност", "Language", 12),
+                Topic("PACK_FRIENDS", "Пријатељи", "Friends", 300, price = 450),
             )
     }
 }

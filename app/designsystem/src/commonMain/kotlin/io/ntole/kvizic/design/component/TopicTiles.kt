@@ -113,7 +113,7 @@ fun GroupTile(
 /**
  * A topic as a tile to pick: its [icon] on its group's disc, the [tone]th colour, its [name] and [note] under it,
  * greyed while [thin]; lit with a tick while [picked]. [onToggle] picks it or leaves it, which a screen reader hears
- * as a box ticked or not.
+ * as a box ticked or not. A [locked] one, a pack not owned, shows a lock and is a button that [onToggle] offers.
  */
 @Composable
 fun TopicTile(
@@ -125,6 +125,7 @@ fun TopicTile(
     modifier: Modifier = Modifier,
     thin: Boolean = false,
     note: String? = null,
+    locked: Boolean = false,
 ) {
     val skin = KvizicTheme.skin
     val space = skin.space
@@ -150,14 +151,25 @@ fun TopicTile(
             .heightIn(min = space.touchTarget + space.sm)
             .graphicsLayer { alpha = if (thin) THIN else 1f }
             .raised(look, skin.depth, skin.motion, presses)
-            .toggleable(
-                value = picked,
-                interactionSource = presses,
-                indication = null,
-                role = Role.Checkbox,
-                onValueChange = {
-                    cues.play(if (it) Cue.TOGGLE_ON else Cue.TOGGLE_OFF)
-                    onToggle()
+            .then(
+                if (locked) {
+                    Modifier.clickable(
+                        interactionSource = presses,
+                        indication = null,
+                        role = Role.Button,
+                        onClick = cued(Cue.TAP_SOFT, onToggle),
+                    )
+                } else {
+                    Modifier.toggleable(
+                        value = picked,
+                        interactionSource = presses,
+                        indication = null,
+                        role = Role.Checkbox,
+                        onValueChange = {
+                            cues.play(if (it) Cue.TOGGLE_ON else Cue.TOGGLE_OFF)
+                            onToggle()
+                        },
+                    )
                 },
             ).padding(horizontal = space.md, vertical = space.xs),
         verticalAlignment = Alignment.CenterVertically,
@@ -168,9 +180,9 @@ fun TopicTile(
             KvizicText(name, style = KvizicTheme.type.bodyStrong, maxLines = 2, colorInDraw = words)
             if (note != null) KvizicText(note, style = KvizicTheme.type.caption, maxLines = 1, colorInDraw = words)
         }
-        if (picked) {
+        if (picked || locked) {
             KvizicIcon(
-                KvizicIcons.Check,
+                if (locked) KvizicIcons.Lock else KvizicIcons.Check,
                 contentDescription = null,
                 size = space.icon.small,
                 tintInDraw = words,

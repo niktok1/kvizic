@@ -10,6 +10,7 @@ package io.ntole.kvizic.core.domain.topic
  * questions it has, so a picker can grey out a thin topic. [groupId] is the [TopicGroup] a picker lists it
  * under, or none, after every group. [names] is its name in the content languages, by tag
  * (`ContentLanguages`), `en` too; a server before them sends none, and [nameSr] is the Serbian one then.
+ * [price] is set for a pack of questions, sold for that many coins: a room plays it only when its host owns it.
  */
 public data class Topic(
     public val id: String,
@@ -18,6 +19,7 @@ public data class Topic(
     public val questionCount: Int,
     public val groupId: String? = null,
     public val names: Map<String, String> = emptyMap(),
+    public val price: Int? = null,
 )
 
 /**

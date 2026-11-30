@@ -26,7 +26,7 @@ public class DefaultTopicRepository(
 
     override suspend fun refresh(): List<Topic> {
         val list = runApi { api.all() }
-        val listed = list.topics.map { it.toDomain() }
+        val listed = list.topics.map { it.toDomain() } + list.packs.map { it.toDomain(pack = true) }
         readGroups.value = list.groups.map { it.toDomain() }
         read.value = listed
         return listed

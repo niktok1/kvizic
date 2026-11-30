@@ -46,7 +46,7 @@ internal fun ShopItemDto.toDomain(): ShopItem =
                 WireShopItemKind.FRAME -> ShopItemKind.FRAME
                 WireShopItemKind.TITLE -> ShopItemKind.TITLE
                 WireShopItemKind.CROWN -> ShopItemKind.CROWN
-                WireShopItemKind.UNKNOWN -> ShopItemKind.OTHER
+                WireShopItemKind.PACK, WireShopItemKind.UNKNOWN -> ShopItemKind.OTHER
             },
         price = price,
         names = names,

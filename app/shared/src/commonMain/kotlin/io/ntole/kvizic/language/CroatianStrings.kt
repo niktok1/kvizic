@@ -269,6 +269,7 @@ val CroatianStrings: Strings =
         howToPlay = CroatianHowToPlayStrings,
         pass = CroatianPassStrings,
         roomSettings = CroatianRoomSettingsStrings,
+        packs = CroatianPackStrings,
         results = CroatianResultsStrings,
         game = CroatianGameStrings,
         economy = CroatianEconomyStrings,

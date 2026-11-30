@@ -67,6 +67,7 @@ import io.ntole.kvizic.region.CountryViewModel
 import io.ntole.kvizic.room.Entry
 import io.ntole.kvizic.room.EntryWay
 import io.ntole.kvizic.room.JoinScreen
+import io.ntole.kvizic.room.PackOffer
 import io.ntole.kvizic.room.PublicRoomsScreen
 import io.ntole.kvizic.room.PublicRoomsViewModel
 import io.ntole.kvizic.room.RoomActions
@@ -82,6 +83,7 @@ import io.ntole.kvizic.share.InviteLink
 import io.ntole.kvizic.share.LocalShareSheet
 import io.ntole.kvizic.share.rememberShareSheet
 import io.ntole.kvizic.shop.Balance
+import io.ntole.kvizic.shop.ShopAction
 import io.ntole.kvizic.shop.ShopActions
 import io.ntole.kvizic.shop.ShopScreen
 import io.ntole.kvizic.shop.ShopViewModel
@@ -420,6 +422,7 @@ private fun NewRoom(
         groups = rememberTopicGroups(),
         onChange = { settings = it },
         hostName = home.profile?.displayName,
+        packs = rememberPackOffer(),
         doneLabel =
             with(LocalStrings.current.game) {
                 if (entry ==
@@ -502,6 +505,7 @@ private fun RoomSettings(
         topics = topics,
         groups = rememberTopicGroups(),
         onChange = { settings = it },
+        packs = rememberPackOffer(),
         doneLabel = LocalStrings.current.game.save,
         onDone = {
             room.updateSettings(settings)
@@ -514,6 +518,26 @@ private fun RoomSettings(
             state.lobby.host
                 ?.let { state.lobby.member(it) }
                 ?.name,
+    )
+}
+
+@Composable
+private fun rememberPackOffer(): PackOffer {
+    val shop = koinViewModel<ShopViewModel>(key = "packs")
+    val state by shop.state.collectAsStateWithLifecycle()
+    LaunchedEffect(shop) { shop.shown() }
+    return PackOffer(
+        owned =
+            state.profile
+                ?.items
+                .orEmpty()
+                .toSet(),
+        buy = state.action as? ShopAction.Buy,
+        busy = state.busy,
+        failure = state.failure,
+        offer = shop::select,
+        confirm = shop::act,
+        dismissFailure = shop::dismissFailure,
     )
 }
 

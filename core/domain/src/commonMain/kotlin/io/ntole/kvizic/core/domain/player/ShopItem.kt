@@ -18,6 +18,6 @@ public enum class ShopItemKind {
     TITLE,
     CROWN,
 
-    /** A kind this build cannot show, which a newer server may sell. */
+    /** A kind the shop does not show: a pack of questions, sold in the topic picker, or one a newer server sells. */
     OTHER,
 }

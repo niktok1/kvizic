@@ -241,6 +241,35 @@ The owner, 2026-11-27: titles are earned by achievements, never bought.
   device keeps what it told under `kvizic.titles_told`. Words are `TitleStrings`. Analytics: putting a title on
   stays `item_equipped`.
 
+## 7c. Packs of questions
+
+The owner, 2026-11-30: paid fan packs only for now, none opened by a level, the 24 topics and Све free for everyone.
+
+- **A pack** is a topic of its own, `PACK_` and a name, deep on one book, film, series or league, 300 questions or
+  more, filed under the pack alone. V17 adds the first, `PACK_FRIENDS` („Пријатељи“). The list and the prices are
+  the server's (`Shop.PACKS`, about 1.5 coins for each question a pack is written to hold; `SHOP_PRICES` sets any):
+  a pack is a shop item of the kind `PACK`, bought into `player_items` as any item.
+- **The host's packs are the room's**: a host picks a pack they own, everyone in the room plays it, and anyone may
+  join. A room keeps a pack it plays when its host leaves, until the new host takes it out (`lockedPacks`). The
+  server checks every pick (`settingsProblem`'s `locked`): a seat carries the packs its player owns, and a buy
+  made while seated reaches the room (`LobbyCommand.PackBought`).
+- **A pack's questions are asked only in a game that picked it** (`DbQuestionSource`'s `packs`): never in Све, in
+  another topic one is filed under, or as a top-up. Quick play's own rooms and solo never play one, though Quick
+  play may seat a player in a public room that does.
+- **The list**: `GET /v1/topics` sends the packs apart (`TopicListDto.packs`, each with its `price`), and only those
+  with 100 approved questions or more (`PACK_LEAST`), so an older picker never offers one and none is sold before it
+  is written. Дућан shows no pack; an older build reads the kind as unknown and hides it too, and in a room playing a
+  pack shows the pack's id on its chip.
+- **The client**: the topic picker's last tile, Пакети, opens the packs. One the player owns is a topic like any
+  other; one they do not shows its questions and price under a lock and opens a card that sells it („Сви у твојој
+  соби га играју“), the pack picked once bought (`PackCard`, the shop's `ShopViewModel` buying). Words are
+  `PackStrings`. Analytics: buying stays `item_bought`.
+- **Content**: topics that hold 300 accurate common questions are Пријатељи, Шерлок Холмс и Агата Кристи, НБА
+  (history only) and Хари Потер (once each edition's names are settled per language); Мајнкрафт and Алан Форд hold
+  about 150. Nothing rated for adults, no live game whose facts change each season. A pack's name is plain text,
+  never a logo or a picture from the work, and the production session checks Play's intellectual-property policy
+  before a pack named after a franchise ships.
+
 ## 8. Questions
 
 - **Limits** (`KvizicApi.Limits`, decided 2026-10-01): a question at most **120** characters, an answer

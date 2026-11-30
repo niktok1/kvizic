@@ -43,6 +43,8 @@ object TopicIcons {
             "BASKETBALL" -> basketball
             "KNOWLEDGE" -> bulb
             "ENTERTAINMENT" -> popper
+            "PACKS" -> cards
+            "PACK_FRIENDS" -> mug
             else -> Unknown
         }
 
@@ -592,6 +594,46 @@ object TopicIcons {
                 horizontalLineTo(16f)
                 moveTo(9.5f, 18f)
                 horizontalLineTo(14.5f)
+            }
+        }
+    }
+
+    private val cards by lazy {
+        icon("Cards") {
+            outline {
+                moveTo(4f, 7.5f)
+                lineTo(10.5f, 5.5f)
+                lineTo(13.5f, 17f)
+                lineTo(7f, 19f)
+                close()
+                moveTo(11f, 4f)
+                horizontalLineTo(18f)
+                verticalLineTo(16f)
+                horizontalLineTo(15f)
+                moveTo(11f, 4f)
+                verticalLineTo(6f)
+            }
+        }
+    }
+
+    private val mug by lazy {
+        icon("Mug") {
+            outline {
+                moveTo(5f, 9f)
+                horizontalLineTo(16f)
+                verticalLineTo(15f)
+                curveTo(16f, 17.8f, 14f, 20f, 11f, 20f)
+                horizontalLineTo(10f)
+                curveTo(7f, 20f, 5f, 17.8f, 5f, 15f)
+                close()
+                moveTo(16f, 10.5f)
+                horizontalLineTo(17.5f)
+                curveTo(19.5f, 10.5f, 19.5f, 15f, 17.5f, 15f)
+                horizontalLineTo(16f)
+                moveTo(8.5f, 3.5f)
+                curveTo(7.5f, 4.8f, 9.5f, 5.7f, 8.5f, 7f)
+                moveTo(12.5f, 3.5f)
+                curveTo(11.5f, 4.8f, 13.5f, 5.7f, 12.5f, 7f)
             }
         }
     }

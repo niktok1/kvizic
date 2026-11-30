@@ -55,7 +55,8 @@ import io.ntole.kvizic.navigation.SystemBack
  * [onChange] changes; [onDone] makes the room or
  * saves the change, its button [doneLabel].
  *
- * The topics open the [TopicPicker] in the settings' place, searched and grouped by [groups]; back closes it.
+ * The topics open the [TopicPicker] in the settings' place, searched and grouped by [groups], the player's [packs]
+ * of questions with them; back closes it.
  *
  * The screen draws its own top bar, [title] and the way back, [onBack], so the picker's bar stands in its
  * place rather than under it; [notice] stands under the bar, over the settings. With no [onBack], no bar.
@@ -75,6 +76,7 @@ fun SettingsScreen(
     onBack: (() -> Unit)? = null,
     notice: @Composable () -> Unit = {},
     hostName: String? = null,
+    packs: PackOffer = PackOffer(),
 ) {
     var picking by rememberSaveable { mutableStateOf(false) }
     SystemBack(enabled = picking) { picking = false }
@@ -86,6 +88,7 @@ fun SettingsScreen(
             questionCount = settings.questionCount,
             onChange = { onChange(settings.copy(topics = it)) },
             onDone = { picking = false },
+            packs = packs,
         )
         return
     }
@@ -98,7 +101,14 @@ fun SettingsScreen(
             explained = null
             onChange(changed)
         }
-    val pool = if (settings.topics.isEmpty()) topics else topics.filter { it.id in settings.topics }
+    val pool =
+        if (settings.topics.isEmpty()) {
+            topics.filter {
+                it.price == null
+            }
+        } else {
+            topics.filter { it.id in settings.topics }
+        }
     PageUnderBar(title = title, onBack = onBack, above = notice) {
         Column(
             modifier.weight(1f).verticalScroll(rememberScrollState()),
