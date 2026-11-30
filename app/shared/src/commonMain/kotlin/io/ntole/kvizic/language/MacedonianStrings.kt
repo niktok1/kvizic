@@ -277,4 +277,5 @@ val MacedonianStrings: Strings =
         game = MacedonianGameStrings,
         economy = MacedonianEconomyStrings,
         titles = MacedonianTitleStrings,
+        profile = MacedonianProfileStrings,
     )

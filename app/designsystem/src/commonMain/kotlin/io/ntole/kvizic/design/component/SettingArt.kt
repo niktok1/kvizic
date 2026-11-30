@@ -32,6 +32,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import io.ntole.kvizic.design.icon.KvizicIcons
 import io.ntole.kvizic.design.skin.KvizicTheme
 import io.ntole.kvizic.design.sound.Cue
@@ -135,20 +136,21 @@ private class Seen(
 }
 
 /**
- * How hard the questions are, of [levels], as a gauge: a needle on a half dial, its steps lit up to [level], the
- * last in the colour of a loss; the needle sweeps and the steps light as the level changes.
+ * How hard the questions are, of [levels], as a gauge [across] wide: a needle on a half dial, its steps lit up to
+ * [level], the last in the colour of a loss; the needle sweeps and the steps light as the level changes.
  */
 @Composable
 fun GaugeArt(
     level: Int,
     levels: Int,
+    across: Dp = KvizicTheme.space.timer.small,
 ) {
     val skin = KvizicTheme.skin
     val space = skin.space
     val colors = skin.colors
     val at = settling(level.toFloat())
     Spacer(
-        Modifier.size(space.timer.small).drawBehind {
+        Modifier.size(across).drawBehind {
             val band = size.width * GAUGE_BAND
             val radius = size.width / 2 - band
             val centre = Offset(size.width / 2, size.height * GAUGE_MIDDLE)

@@ -398,7 +398,7 @@ private fun ShopItem.isDrawn(): Boolean =
 
 /** The name of the item [id] of [kind], the plain one's for [ShopState.PLAIN]. */
 @Composable
-private fun nameOf(
+internal fun nameOf(
     id: String,
     kind: ShopItemKind,
 ): String {

@@ -64,6 +64,8 @@ data class Strings(
     val economy: EconomyStrings,
     /** The words of the titles earned by achievements. */
     val titles: TitleStrings,
+    /** The profile's words. */
+    val profile: ProfileStrings,
 ) {
     /**
      * These strings with [transform] applied to every one of them, which is how Serbian Latin is made. A
@@ -95,6 +97,7 @@ data class Strings(
             game = game.map(transform),
             economy = economy.map(transform),
             titles = titles.map(transform),
+            profile = profile.map(transform),
         )
 }
 
@@ -124,6 +127,7 @@ val SerbianCyrillicStrings: Strings =
         game = SerbianCyrillicGameStrings,
         economy = SerbianCyrillicEconomyStrings,
         titles = SerbianCyrillicTitleStrings,
+        profile = SerbianCyrillicProfileStrings,
     )
 
 /** Made from [SerbianCyrillicStrings], never written by hand, so the two cannot say different things. */
@@ -154,6 +158,7 @@ val EnglishStrings: Strings =
         game = EnglishGameStrings,
         economy = EnglishEconomyStrings,
         titles = EnglishTitleStrings,
+        profile = EnglishProfileStrings,
     )
 
 /** The strings [language] is written in. */

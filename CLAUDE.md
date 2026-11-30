@@ -491,6 +491,15 @@ domain a pinned copy of `Country`.
   player in a room or taking a seat stays where they are (`RoomViewModel.joinByLink`), and a room that cannot be
   joined is said on Home (`EntryWay.LINK`). Without the game the site's `j/index.html` shows the code and
   one button, Android's `intent:` to the game or Google Play. No install referrer: a fresh install types the code.
+- **The profile** (the owner, 2026-11-30): a strip with the player's animal wearing its frame and crown, the level
+  on it, the name, the title and best topic on chips, and the level's bar; a split-flap board with a column for rooms
+  and one for solo (games, the share right, wins, podium finishes, the best room score, then the best solo run at each
+  level under its gauge), each line one sentence to a screen reader; the Locker („Ормар“), four slots (animal, frame,
+  crown, title) each opening a panel of what the player has of it, a tap putting it on, with a way to the Shop; the
+  achievements on a shelf, earned first, the one tapped (at first the next to earn) told under it. No sections that
+  collapse. **The Shop sells, the Locker dresses**: every kind is put on from the profile, and the Shop still puts on
+  what was just bought. A podium is the first three places of four players or more; the counters by mode are V18's,
+  worked out from the games kept.
 - **Home** (the owner, 2026-10-02; its top a game's top bar since 2026-11-30, the owner's pick of three mockups):
   the avatar in its frame with the level on its badge, as a seat shows it (said „Ниво 7“), the name over a bar of
   how far through the level they are (`LevelBar`) across the column, the coins in a pill as tall as the gear, whose plus opens Дућан, and a

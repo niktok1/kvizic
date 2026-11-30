@@ -31,24 +31,30 @@ import io.ntole.kvizic.design.sound.Cue
 import io.ntole.kvizic.design.sound.LocalCues
 import io.ntole.kvizic.design.sound.cued
 
-/** [icon] on a disc [size] across, in the colour of the answer at [tone]: its group's colour. */
+/** [icon] on a disc [size] across, in the colour of the answer at [tone]: its group's colour; unlit while not [lit]. */
 @Composable
 fun TopicDisc(
     icon: ImageVector,
     tone: Int,
     size: Dp,
     modifier: Modifier = Modifier,
+    lit: Boolean = true,
 ) {
     val colors = KvizicTheme.colors
     val line = KvizicTheme.space.strokeThin
     Box(
         modifier.size(size).drawBehind {
-            drawCircle(colors.letter(tone))
+            drawCircle(if (lit) colors.letter(tone) else colors.letterUnlit)
             drawCircle(colors.outline, style = Stroke(line.toPx()))
         },
         contentAlignment = Alignment.Center,
     ) {
-        KvizicIcon(icon, contentDescription = null, tint = colors.onLetter, size = size * ICON_SHARE)
+        KvizicIcon(
+            icon,
+            contentDescription = null,
+            tint = if (lit) colors.onLetter else colors.onLetterUnlit,
+            size = size * ICON_SHARE,
+        )
     }
 }
 

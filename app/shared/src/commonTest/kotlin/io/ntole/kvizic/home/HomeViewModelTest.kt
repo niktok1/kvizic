@@ -14,6 +14,7 @@ import io.ntole.kvizic.core.domain.player.PlayerStats
 import io.ntole.kvizic.core.domain.player.Profile
 import io.ntole.kvizic.core.domain.player.SetAvatar
 import io.ntole.kvizic.core.domain.player.ShopItem
+import io.ntole.kvizic.core.domain.player.ShopItemKind
 import io.ntole.kvizic.core.domain.player.Shopping
 import io.ntole.kvizic.core.domain.playgames.LinkPlayGames
 import io.ntole.kvizic.core.domain.playgames.PlayGames
@@ -386,7 +387,7 @@ class HomeViewModelTest {
             testScheduler.advanceUntilIdle()
             assertNull(later.state.value.newTitle, "told once")
 
-            later.wearTitle("title.lucky")
+            later.wear(ShopItemKind.TITLE, "title.lucky")
             testScheduler.advanceUntilIdle()
             assertEquals(
                 "title.lucky",

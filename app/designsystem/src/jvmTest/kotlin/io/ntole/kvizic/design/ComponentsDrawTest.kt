@@ -308,6 +308,10 @@ class ComponentsDrawTest {
                 "Flame" to KvizicIcons.Flame,
                 "ThumbUp" to KvizicIcons.ThumbUp,
                 "Skip" to KvizicIcons.Skip,
+                "Store" to KvizicIcons.Store,
+                "People" to KvizicIcons.People,
+                "Trophy" to KvizicIcons.Trophy,
+                "Podium" to KvizicIcons.Podium,
             )
 
         val EXPECTED =

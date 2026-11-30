@@ -281,4 +281,5 @@ val SlovenianStrings: Strings =
         game = SlovenianGameStrings,
         economy = SlovenianEconomyStrings,
         titles = SlovenianTitleStrings,
+        profile = SlovenianProfileStrings,
     )

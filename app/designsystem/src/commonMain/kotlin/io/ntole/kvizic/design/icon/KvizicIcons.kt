@@ -175,6 +175,71 @@ object KvizicIcons {
         }
     }
 
+    /** Two people, one behind the other: games in a room, beside solo's one [Person]. */
+    val People: ImageVector by lazy {
+        icon("People") {
+            outline {
+                circle(x = 9f, y = 9f, radius = 3f)
+                moveTo(3f, 20f)
+                curveTo(3f, 16.5f, 5.5f, 14.5f, 9f, 14.5f)
+                curveTo(12.5f, 14.5f, 15f, 16.5f, 15f, 20f)
+                circle(x = 16.5f, y = 7.5f, radius = 2.5f)
+                moveTo(16f, 12.5f)
+                curveTo(19f, 12.5f, 21f, 14.8f, 21f, 18f)
+            }
+        }
+    }
+
+    /** A cup with two handles on a stand: games won. */
+    val Trophy: ImageVector by lazy {
+        icon("Trophy") {
+            path(fill = SolidColor(Color.Black)) {
+                moveTo(8f, 18f)
+                horizontalLineTo(16f)
+                verticalLineTo(20.5f)
+                horizontalLineTo(8f)
+                close()
+            }
+            outline {
+                moveTo(7f, 4f)
+                horizontalLineTo(17f)
+                verticalLineTo(9f)
+                curveTo(17f, 12f, 14.8f, 14f, 12f, 14f)
+                curveTo(9.2f, 14f, 7f, 12f, 7f, 9f)
+                close()
+                moveTo(7f, 6f)
+                horizontalLineTo(4.5f)
+                curveTo(4.5f, 9f, 5.5f, 10.5f, 7.5f, 11f)
+                moveTo(17f, 6f)
+                horizontalLineTo(19.5f)
+                curveTo(19.5f, 9f, 18.5f, 10.5f, 16.5f, 11f)
+                moveTo(12f, 14f)
+                verticalLineTo(18f)
+            }
+        }
+    }
+
+    /** Three steps, the middle one tallest: a finish in the first three places. */
+    val Podium: ImageVector by lazy {
+        icon("Podium") {
+            outline {
+                moveTo(3f, 20.5f)
+                verticalLineTo(13f)
+                horizontalLineTo(9f)
+                verticalLineTo(7.5f)
+                horizontalLineTo(15f)
+                verticalLineTo(15f)
+                horizontalLineTo(21f)
+                verticalLineTo(20.5f)
+                close()
+                moveTo(9f, 13f)
+                verticalLineTo(20.5f)
+                moveTo(15f, 15f)
+                verticalLineTo(20.5f)
+            }
+        }
+    }
+
     /** Three sliders: a room's settings. */
     val Sliders: ImageVector by lazy {
         icon("Sliders") {

@@ -9,10 +9,12 @@ import io.ntole.kvizic.core.domain.error.KvizicException
 import io.ntole.kvizic.core.domain.player.GetProfile
 import io.ntole.kvizic.core.domain.player.Profile
 import io.ntole.kvizic.core.domain.player.SetAvatar
+import io.ntole.kvizic.core.domain.player.ShopItemKind
 import io.ntole.kvizic.core.domain.player.Shopping
 import io.ntole.kvizic.core.domain.playgames.LinkPlayGames
 import io.ntole.kvizic.core.domain.session.CurrentSession
 import io.ntole.kvizic.core.network.TokenStorage
+import io.ntole.kvizic.shop.worn
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
@@ -34,7 +36,7 @@ import kotlin.time.Duration.Companion.seconds
  * by a fresh guest ([CurrentSession.sessions]), and any Play Games sign-in ([LinkPlayGames.signedIn]),
  * which renames a player it links without changing who they are. A failed read is reported to [analytics]
  * as shown. A guest may sign in with Play Games from here ([linkPlayGames]), which the sign-in's read then
- * shows as linked. The player puts on a title they earned, or takes it off ([wearTitle]), and Home tells of each
+ * shows as linked. The player puts on what they have, or takes it off ([wear]), and Home tells of each
  * title once, as it first reads it earned ([HomeState.newTitle]), keeping in [storage] which it told.
  */
 class HomeViewModel(
@@ -181,25 +183,38 @@ class HomeViewModel(
             }
         }
 
-    /** Puts on [titleId], a title the player earned, or takes theirs off for none: one request at a time. */
-    fun wearTitle(titleId: String?) {
+    /**
+     * Puts on [id], of [kind], which the player has: an animal as [changeAvatar] does, a frame, a crown or a title
+     * earned at once, or takes the frame, crown or title off for none, one request at a time.
+     */
+    fun wear(
+        kind: ShopItemKind,
+        id: String?,
+    ) {
+        if (kind == ShopItemKind.AVATAR) return id?.let(::changeAvatar) ?: Unit
         val state = mutableState.value
         val profile = state.profile ?: return
-        if (state.wearingTitle || profile.titleId == titleId) return
-        mutableState.update { it.copy(wearingTitle = true, titleFailure = null) }
+        if (state.wearing || profile.worn(kind) == id) return
+        mutableState.update { it.copy(wearing = true, wearFailure = null) }
         viewModelScope.launch {
             try {
-                val after = shopping.wear(profile.frameId, titleId, profile.crownId)
-                titleId?.let { analytics.track(AnalyticsEvent.ITEM_EQUIPPED, mapOf(AnalyticsProperty.ITEM to it)) }
+                val after =
+                    shopping.wear(
+                        frameId = if (kind == ShopItemKind.FRAME) id else profile.frameId,
+                        titleId = if (kind == ShopItemKind.TITLE) id else profile.titleId,
+                        crownId = if (kind == ShopItemKind.CROWN) id else profile.crownId,
+                    )
+                id?.let { analytics.track(AnalyticsEvent.ITEM_EQUIPPED, mapOf(AnalyticsProperty.ITEM to it)) }
                 mutableState.update { it.copy(profile = after) }
             } catch (failure: KvizicException) {
+                val action = if (kind == ShopItemKind.TITLE) TITLE_ACTION else ITEM_ACTION
                 analytics.track(
                     AnalyticsEvent.ERROR_SHOWN,
-                    mapOf(AnalyticsProperty.CODE to failure.error.name, AnalyticsProperty.ACTION to TITLE_ACTION),
+                    mapOf(AnalyticsProperty.CODE to failure.error.name, AnalyticsProperty.ACTION to action),
                 )
-                mutableState.update { it.copy(titleFailure = HomeFailure(failure.error, failure.retryAfter)) }
+                mutableState.update { it.copy(wearFailure = HomeFailure(failure.error, failure.retryAfter)) }
             } finally {
-                mutableState.update { it.copy(wearingTitle = false) }
+                mutableState.update { it.copy(wearing = false) }
             }
         }
     }
@@ -275,6 +290,7 @@ class HomeViewModel(
         const val AVATAR_ACTION = "avatar"
         const val PLAY_GAMES_ACTION = "play_games"
         const val TITLE_ACTION = "title"
+        const val ITEM_ACTION = "shop_item"
 
         /** Beside How to play's key (`HowToPlayViewModel.KEY`), and none of the sessions'. */
         const val TITLES_KEY = "kvizic.titles_told"

@@ -35,6 +35,7 @@ import io.ntole.kvizic.about.Deletion
 import io.ntole.kvizic.analytics.LocalAnalytics
 import io.ntole.kvizic.analytics.UsageTracker
 import io.ntole.kvizic.analytics.rememberConfigurationChanging
+import io.ntole.kvizic.analytics.tapped
 import io.ntole.kvizic.core.domain.error.KvizicException
 import io.ntole.kvizic.core.domain.lobby.LobbyDifficulty
 import io.ntole.kvizic.core.domain.lobby.LobbySessionState
@@ -203,8 +204,7 @@ private fun Screens(usage: UsageTracker) {
             }
 
             Screen.Profile -> {
-                BackTopBar(onBack = { navigator.back() }, title = LocalStrings.current.game.profile)
-                Below { Profile() }
+                Profile(onBack = { navigator.back() }, onShop = { navigator.open(Screen.Shop) })
             }
 
             Screen.Shop -> {
@@ -339,21 +339,34 @@ private fun shopActions(viewModel: ShopViewModel): ShopActions =
         dismissFailure = viewModel::dismissFailure,
     )
 
-/** The player's profile, read as Home reads it, and their avatar picked, sent at once when it is left. */
+/**
+ * The player's profile, read as Home reads it, with their coins in its bar, which open the shop; their avatar picked
+ * is sent at once when it is left.
+ */
 @Composable
-private fun Profile() {
+private fun ColumnScope.Profile(
+    onBack: () -> Unit,
+    onShop: () -> Unit,
+) {
     val viewModel = koinViewModel<HomeViewModel>()
     val state by viewModel.state.collectAsStateWithLifecycle()
     val topics by rememberTopics()
     LaunchedEffect(viewModel) { viewModel.shown() }
     LifecycleStartEffect(viewModel) { onStopOrDispose { viewModel.keepAvatar() } }
-    ProfileScreen(
-        state,
-        topics,
-        onPick = viewModel::changeAvatar,
-        onPlayGames = viewModel::linkPlayGames,
-        onWearTitle = viewModel::wearTitle,
+    BackTopBar(
+        onBack = onBack,
+        title = LocalStrings.current.game.profile,
+        actions = { state.profile?.let { Balance(it.coins, onClick = tapped("profile.balance", onClick = onShop)) } },
     )
+    Below {
+        ProfileScreen(
+            state,
+            topics,
+            onWear = viewModel::wear,
+            onShop = onShop,
+            onPlayGames = viewModel::linkPlayGames,
+        )
+    }
 }
 
 /** A room's code typed, and joined once all six digits are in. */

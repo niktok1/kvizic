@@ -25,9 +25,9 @@ data class HomeState(
     val playGamesFailure: HomeFailure? = null,
     /** A title the player earned that Home tells of, until it is taken down. */
     val newTitle: Achievement? = null,
-    /** Whether a title put on or taken off is in flight, and why the last failed. */
-    val wearingTitle: Boolean = false,
-    val titleFailure: HomeFailure? = null,
+    /** Whether a frame, crown or title put on or taken off is in flight, and why the last failed. */
+    val wearing: Boolean = false,
+    val wearFailure: HomeFailure? = null,
 ) {
     /** Whether Home offers the player to sign in with Play Games: a guest's profile read, in a build that has it. */
     val offersPlayGames: Boolean get() = playGamesAvailable && profile?.playGamesLinked == false

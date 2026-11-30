@@ -385,17 +385,17 @@ class TapsTest {
     @Test
     fun `every tap on the profile is reported`() {
         assertEquals(
-            setOf("profile.title", "profile.avatar"),
+            setOf("profile.slot", "profile.item", "profile.close", "profile.achievement"),
             elementsTapped {
                 val linked = PROFILE.copy(playGamesLinked = true, achievements = listOf(EARNED))
-                ProfileScreen(HomeState(profile = linked), TOPICS, onPick = {})
+                ProfileScreen(HomeState(profile = linked), TOPICS)
             },
         )
         // A guest's card connects Play Games.
         assertEquals(
-            setOf("profile.avatar", "profile.play_games"),
+            setOf("profile.slot", "profile.item", "profile.close", "profile.shop", "profile.play_games"),
             elementsTapped {
-                ProfileScreen(HomeState(profile = PROFILE, playGamesAvailable = true), TOPICS, onPick = {})
+                ProfileScreen(HomeState(profile = PROFILE, playGamesAvailable = true), TOPICS)
             },
         )
     }

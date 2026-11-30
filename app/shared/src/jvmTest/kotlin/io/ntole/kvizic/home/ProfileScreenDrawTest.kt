@@ -11,6 +11,7 @@ import io.ntole.kvizic.core.domain.player.NameSource
 import io.ntole.kvizic.core.domain.player.PlayerLevel
 import io.ntole.kvizic.core.domain.player.PlayerStats
 import io.ntole.kvizic.core.domain.player.Profile
+import io.ntole.kvizic.core.domain.player.ShopItemKind
 import io.ntole.kvizic.core.region.ContentLanguages
 import io.ntole.kvizic.cutTexts
 import io.ntole.kvizic.descriptions
@@ -20,12 +21,14 @@ import io.ntole.kvizic.design.avatar.FrameArt
 import io.ntole.kvizic.design.component.Stage
 import io.ntole.kvizic.everyText
 import io.ntole.kvizic.language.Language
+import io.ntole.kvizic.language.avatarName
 import io.ntole.kvizic.language.fill
 import io.ntole.kvizic.language.stringsOf
 import io.ntole.kvizic.renderSettled
 import io.ntole.kvizic.room.TOPICS
 import io.ntole.kvizic.tap
 import io.ntole.kvizic.testThread
+import io.ntole.kvizic.texts
 import io.ntole.kvizic.theme.GameTheme
 import org.jetbrains.skia.Image
 import java.io.File
@@ -34,65 +37,101 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-/** The profile drawn off screen in each language: the player's stats, and every avatar to pick by its animal's name. */
+/** The profile drawn off screen in each language, on a phone and at a large font: rooms and solo apart, the slots, the achievements. */
 class ProfileScreenDrawTest {
     @Test
-    fun `the profile shows the player's stats and names every avatar`() {
+    fun `the profile shows rooms and solo apart, says each line, and cuts no word`() {
         Language.entries.forEach { language ->
-            val words = stringsOf(language).game
-            assertEquals(
-                AvatarArt.DRAWN.size - AvatarArt.SHOP.size,
-                words.avatarNames.size,
-                "$language: an animal's name for each avatar",
-            )
-            val economy = stringsOf(language).economy
-            assertEquals(
-                AvatarArt.SHOP.size,
-                economy.animalNames.size,
-                "$language: a name for each animal the shop sells",
-            )
-            assertEquals(FrameArt.DRAWN.size, economy.tiers.size, "$language: a name for each frame")
-            assertEquals(CrownArt.DRAWN.size, economy.tiers.size, "$language: a name for each crown")
-            val scene = scene(language)
-            try {
-                write("profile-${language.name.lowercase()}") { scene.renderSettled() }
-                val shown = scene.everyText()
-                listOf(
-                    words.games.of(12, language),
-                    words.wins.of(3, language),
-                    words.level.fill(7),
-                    "40 / 130",
-                    words.correctShare.fill(66),
-                    words.soloBest.fill("${words.medium} 940 · ${words.hard} 410"),
-                    words.bestTopic.fill(if (language == Language.ENGLISH) "Geography" else stringsTopic(language)),
-                    words.pickAvatar,
-                ).forEach { assertTrue(it in shown, "$language: \"$it\" is not in $shown") }
-                words.avatarNames.forEach { assertTrue(it in scene.descriptions(), "$language: $it") }
-                assertTrue(words.xpProgress.fill(40, 130) in scene.descriptions(), "$language: the level's bar is said")
-            } finally {
-                scene.close()
+            val strings = stringsOf(language)
+            val game = strings.game
+            val words = strings.profile
+            assertEquals(AvatarArt.DRAWN.size - AvatarArt.SHOP.size, game.avatarNames.size, "$language: avatar names")
+            assertEquals(AvatarArt.SHOP.size, strings.economy.animalNames.size, "$language: shop animal names")
+            assertEquals(FrameArt.DRAWN.size, strings.economy.tiers.size, "$language: a name for each frame")
+            assertEquals(CrownArt.DRAWN.size, strings.economy.tiers.size, "$language: a name for each crown")
+            listOf(Density(1f), Density(1f, 1.3f)).forEach { density ->
+                val where = "$language at ${density.fontScale}"
+                val scene = scene(language, density = density)
+                try {
+                    write("profile-${language.name.lowercase()}-${density.fontScale}") { scene.renderSettled() }
+                    val shown = scene.everyText()
+                    val read = scene.texts()
+                    listOf(words.rooms, words.solo, words.games, words.right, words.wins, words.podiums, words.best)
+                        .forEach { assertFalse(it in read, "$where: \"$it\" is read apart from its line") }
+                    listOf(words.locker, words.achievements, "40 / 130", "7 / 25").forEach {
+                        assertTrue(it in shown, "$where: \"$it\" is not in $shown")
+                    }
+                    val said = scene.descriptions()
+                    listOf(
+                        "${words.games}: ${words.inRooms.fill("8")}, ${words.inSolo.fill("4")}",
+                        "${words.right}: ${words.inRooms.fill("62%")}, ${words.inSolo.fill("75%")}",
+                        "${words.wins}: ${words.inRooms.fill("3")}",
+                        "${words.podiums}: ${words.inRooms.fill("5")}",
+                        "${words.best}: ${words.inRooms.fill("1210")}",
+                        game.soloBest.fill("${game.medium} 940, ${game.hard} 410"),
+                        game.xpProgress.fill(40, 130),
+                        game.bestTopic.fill(if (language == Language.ENGLISH) "Geography" else topic(language)),
+                        "${words.frame}: ${strings.economy.tiers[3]}",
+                    ).forEach { assertTrue(it in said, "$where: \"$it\" is not said in $said") }
+                    assertEquals(emptyList(), scene.cutTexts(), where)
+                } finally {
+                    scene.close()
+                }
             }
         }
     }
 
     @Test
-    fun `an avatar tapped is asked for by its id`() {
-        val words = stringsOf(Language.DEFAULT).game
-        val picked = mutableListOf<String>()
-        val scene = scene(Language.DEFAULT, onPick = { picked += it })
+    fun `a slot opens what the player has of it, and a pick is worn`() {
+        val strings = stringsOf(Language.DEFAULT)
+        val words = strings.profile
+        val economy = strings.economy
+        val worn = mutableListOf<Pair<ShopItemKind, String?>>()
+        val scene = scene(Language.DEFAULT, onWear = { kind, id -> worn += kind to id })
         try {
-            scene.tap(words.avatarNames[AvatarArt.DRAWN.indexOf(AvatarArt.FROG)])
+            scene.tap("${words.frame}: ${economy.tiers[3]}")
+            write("profile-frames") { scene.renderSettled() }
+            assertTrue(economy.plainFrame in scene.everyText(), "the plain frame is offered")
+            assertFalse(economy.tiers[0] in scene.everyText(), "a frame not bought is not offered")
+            scene.tap(economy.plainFrame)
+            scene.tap(strings.reactions.close)
+            scene.tap("${words.animal}: ${strings.avatarName("hedgehog")}")
+            strings.game.avatarNames.forEach { assertTrue(it in scene.descriptions(), "$it is offered") }
+            assertTrue(strings.avatarName(AvatarArt.SHOP[0]) in scene.descriptions(), "an animal bought is offered")
+            scene.tap(strings.avatarName(AvatarArt.FROG))
+            scene.tap(strings.reactions.close)
+            scene.tap("${words.title}: Срећна рука")
+            scene.tap(words.noTitle)
         } finally {
             scene.close()
         }
-        assertEquals(listOf(AvatarArt.FROG), picked)
+        assertEquals(
+            listOf(ShopItemKind.FRAME to null, ShopItemKind.AVATAR to AvatarArt.FROG, ShopItemKind.TITLE to null),
+            worn,
+        )
+    }
+
+    @Test
+    fun `each achievement says what earns it and how far the player is`() {
+        val strings = stringsOf(Language.DEFAULT)
+        val scene = scene(Language.DEFAULT)
+        try {
+            val said = scene.descriptions()
+            val star = "Звезда: 10 победа, ${strings.profile.earned}"
+            assertTrue("Брзи прст: Најбржи тачан одговор 25 пута, ${strings.titles.progress.fill(7, 25)}" in said)
+            assertTrue(star in said, "$star is not in $said")
+            assertTrue("Најбржи тачан одговор 25 пута" in scene.everyText(), "the next title to earn is told")
+            scene.tap(star)
+            assertTrue("10 победа" in scene.everyText(), "the one tapped is told")
+        } finally {
+            scene.close()
+        }
     }
 
     @Test
     fun `a guest's card connects Play Games and says why it could not`() {
         Language.entries.forEach { language ->
-            val strings = stringsOf(language)
-            val words = strings.game
+            val words = stringsOf(language).game
             var taps = 0
             val guest =
                 HomeState(
@@ -117,36 +156,8 @@ class ProfileScreenDrawTest {
         }
     }
 
-    @Test
-    fun `the titles say what earns each and how far the player is, and one earned is put on`() {
-        Language.entries.forEach { language ->
-            val strings = stringsOf(language)
-            val worn = mutableListOf<String?>()
-            val scene = scene(language, state = HomeState(profile = TITLED), onWearTitle = { worn += it })
-            try {
-                write("profile-titles-${language.name.lowercase()}") { scene.renderSettled() }
-                val shown = scene.everyText()
-                listOf(strings.titles.heading, "7 / 25", strings.economy.wear, strings.economy.takeOff).forEach {
-                    assertTrue(it in shown, "$language: \"$it\" is not in $shown")
-                }
-                assertTrue(strings.titles.progress.fill(7, 25) in scene.descriptions(), "$language: the bar is said")
-                assertEquals(emptyList(), scene.cutTexts(), "$language")
-                scene.tap(strings.economy.wear)
-            } finally {
-                scene.close()
-            }
-            assertEquals(listOf<String?>("title.star"), worn, "$language")
-        }
-    }
+    private fun topic(language: Language): String = if (language.isCyrillic) "Географија" else "Geografija"
 
-    /** The test's best topic as the server names it, the Serbian, in [language]'s script. */
-    private fun stringsTopic(language: Language): String = if (language.isCyrillic) "Географија" else "Geografija"
-
-    /**
-     * With `KVIZIC_DESIGN_DIR` set, a still of the profile is written there as a PNG for the owner to see;
-     * [image] is drawn only then, since a scene is drawn settled when it is made, and a still nobody keeps
-     * costs a draw.
-     */
     private fun write(
         name: String,
         image: () -> Image,
@@ -158,15 +169,15 @@ class ProfileScreenDrawTest {
 
     private fun scene(
         language: Language,
-        onPick: (String) -> Unit = {},
-        state: HomeState = HomeState(profile = PROFILE),
+        state: HomeState = HomeState(profile = TITLED),
+        density: Density = Density(1f),
+        onWear: (ShopItemKind, String?) -> Unit = { _, _ -> },
         onPlayGames: () -> Unit = {},
-        onWearTitle: (String?) -> Unit = {},
     ): ImageComposeScene =
-        ImageComposeScene(width = 360, height = 1200, density = Density(1f), coroutineContext = testThread()) {
+        ImageComposeScene(width = 360, height = 1000, density = density, coroutineContext = testThread()) {
             GameTheme(language) {
                 Stage(Modifier.fillMaxSize()) {
-                    ProfileScreen(state, TOPICS, onPick, onPlayGames = onPlayGames, onWearTitle = onWearTitle)
+                    ProfileScreen(state, TOPICS, onWear = onWear, onPlayGames = onPlayGames)
                 }
             }
         }.also { it.renderSettled() }
@@ -180,6 +191,7 @@ class ProfileScreenDrawTest {
                 avatarId = "hedgehog",
                 playGamesLinked = false,
                 level = PlayerLevel(number = 7, xpIntoLevel = 40, xpForLevel = 130),
+                items = listOf(FrameArt.DRAWN[3], CrownArt.DRAWN[0], AvatarArt.SHOP[0]),
                 stats =
                     PlayerStats(
                         gamesPlayed = 12,
@@ -189,6 +201,10 @@ class ProfileScreenDrawTest {
                         bestTopicId = "GEOGRAPHY",
                         soloRuns = 4,
                         soloBests = mapOf(LobbyDifficulty.HARD to 410, LobbyDifficulty.MEDIUM to 940),
+                        soloAnswersGiven = 40,
+                        soloAnswersCorrect = 30,
+                        podiums = 5,
+                        bestRoomScore = 1210,
                     ),
             )
 
@@ -209,7 +225,9 @@ class ProfileScreenDrawTest {
 
         val TITLED =
             PROFILE.copy(
+                playGamesLinked = true,
                 titleId = "title.lucky",
+                frameId = FrameArt.DRAWN[3],
                 achievements =
                     listOf(
                         achievement("title.lucky", "Срећна рука", "Прва победа", 1, 1),

@@ -274,4 +274,5 @@ val BosnianStrings: Strings =
         game = BosnianGameStrings,
         economy = BosnianEconomyStrings,
         titles = BosnianTitleStrings,
+        profile = BosnianProfileStrings,
     )
