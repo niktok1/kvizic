@@ -17,6 +17,7 @@ import io.ntole.kvizic.language.stringsOf
 import io.ntole.kvizic.nodes
 import io.ntole.kvizic.renderSettled
 import io.ntole.kvizic.tap
+import io.ntole.kvizic.testThread
 import io.ntole.kvizic.texts
 import io.ntole.kvizic.theme.GameTheme
 import io.ntole.kvizic.type
@@ -188,7 +189,7 @@ class RoomCardDrawTest {
         language: Language,
         content: @androidx.compose.runtime.Composable () -> Unit,
     ): ImageComposeScene =
-        ImageComposeScene(width = WIDTH, height = HEIGHT, density = Density(1f)) {
+        ImageComposeScene(width = WIDTH, height = HEIGHT, density = Density(1f), coroutineContext = testThread()) {
             GameTheme(language) { content() }
         }.also { it.renderSettled() }
 

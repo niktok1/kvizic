@@ -20,6 +20,7 @@ import io.ntole.kvizic.everyNode
 import io.ntole.kvizic.isCut
 import io.ntole.kvizic.language.Language
 import io.ntole.kvizic.renderSettled
+import io.ntole.kvizic.testThread
 import io.ntole.kvizic.texts
 import io.ntole.kvizic.theme.GameTheme
 import java.io.File
@@ -94,7 +95,12 @@ class RevealFitTest {
             phones.forEach { (width, height) ->
                 val where = "${skin.id} at $width by $height, font $fontScale"
                 val scene =
-                    ImageComposeScene(width = width, height = height, density = Density(1f, fontScale)) {
+                    ImageComposeScene(
+                        width = width,
+                        height = height,
+                        density = Density(1f, fontScale),
+                        coroutineContext = testThread(),
+                    ) {
                         GameTheme(Language.DEFAULT, skin) {
                             Stage(Modifier.fillMaxSize()) {
                                 RoomScreen(state, TOPICS, note = null, bursts = emptyMap(), actions = RoomActions())

@@ -194,7 +194,7 @@ class MotionCompositionTest {
     fun `the sign's bulbs flicker now and then and compose nothing`() {
         val recompositions = Recompositions()
         val scene =
-            ImageComposeScene(width = SIZE, height = SIZE, density = Density(1f)) {
+            ImageComposeScene(width = SIZE, height = SIZE, density = Density(1f), coroutineContext = testThread()) {
                 CountedBy(recompositions) {
                     KvizicSkin(Skins.Buzzers) {
                         Stage(Modifier.fillMaxSize()) { Wordmark("КВИЗИЋ", Modifier.fillMaxWidth()) }
@@ -233,7 +233,7 @@ class MotionCompositionTest {
     ) {
         val recompositions = Recompositions()
         val scene =
-            ImageComposeScene(width = SIZE, height = SIZE, density = Density(1f)) {
+            ImageComposeScene(width = SIZE, height = SIZE, density = Density(1f), coroutineContext = testThread()) {
                 CountedBy(recompositions) { KvizicSkin(skin) { Stage(Modifier.fillMaxSize()) { content() } } }
             }
         try {

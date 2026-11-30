@@ -19,6 +19,7 @@ import io.ntole.kvizic.language.Language
 import io.ntole.kvizic.language.stringsOf
 import io.ntole.kvizic.nodes
 import io.ntole.kvizic.renderAt
+import io.ntole.kvizic.testThread
 import io.ntole.kvizic.texts
 import io.ntole.kvizic.theme.GameTheme
 import kotlin.test.Test
@@ -89,7 +90,7 @@ class RoomStagesTest {
         var state by mutableStateOf(first)
         val recompositions = Recompositions()
         val scene =
-            ImageComposeScene(width = WIDTH, height = HEIGHT, density = Density(1f)) {
+            ImageComposeScene(width = WIDTH, height = HEIGHT, density = Density(1f), coroutineContext = testThread()) {
                 CountedBy(recompositions) {
                     GameTheme(Language.DEFAULT, skin) {
                         Stage(Modifier.fillMaxSize()) {

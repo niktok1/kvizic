@@ -47,7 +47,7 @@ class BurstResumeTest {
     ): List<Int> {
         var heard by mutableStateOf<TimeMark?>(null)
         val scene =
-            ImageComposeScene(width = SIZE, height = SIZE, density = Density(1f)) {
+            ImageComposeScene(width = SIZE, height = SIZE, density = Density(1f), coroutineContext = testThread()) {
                 KvizicSkin(skin) {
                     heard?.let { ReactionBurst(KvizicIcons.ThumbUp, burstKey = 1, startedAt = it) }
                 }

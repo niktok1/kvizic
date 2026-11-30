@@ -21,6 +21,7 @@ import io.ntole.kvizic.nodes
 import io.ntole.kvizic.renderSettled
 import io.ntole.kvizic.shop.ShopAction
 import io.ntole.kvizic.tap
+import io.ntole.kvizic.testThread
 import io.ntole.kvizic.texts
 import io.ntole.kvizic.theme.GameTheme
 import io.ntole.kvizic.type
@@ -177,7 +178,7 @@ class TopicPickerDrawTest {
         Skins.ALL.forEach { skin ->
             var backs = 0
             val scene =
-                ImageComposeScene(width = 360, height = 720, density = Density(1f)) {
+                ImageComposeScene(width = 360, height = 720, density = Density(1f), coroutineContext = testThread()) {
                     GameTheme(Language.DEFAULT, skin) {
                         Stage(Modifier.fillMaxSize()) {
                             SettingsScreen(
@@ -219,7 +220,7 @@ class TopicPickerDrawTest {
         scale: Float = 1f,
         onChange: (List<String>) -> Unit,
     ): ImageComposeScene =
-        ImageComposeScene(width = 360, height = 640, density = Density(1f, scale)) {
+        ImageComposeScene(width = 360, height = 640, density = Density(1f, scale), coroutineContext = testThread()) {
             GameTheme(Language.DEFAULT, skin) {
                 Stage(Modifier.fillMaxSize()) {
                     TopicPicker(picked(), PICKED_FROM, GROUPS, questionCount = 10, onChange = onChange, onDone = {})

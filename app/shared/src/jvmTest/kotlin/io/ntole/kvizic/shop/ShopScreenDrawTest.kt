@@ -20,6 +20,7 @@ import io.ntole.kvizic.language.Language
 import io.ntole.kvizic.language.fill
 import io.ntole.kvizic.language.stringsOf
 import io.ntole.kvizic.renderSettled
+import io.ntole.kvizic.testThread
 import io.ntole.kvizic.theme.GameTheme
 import java.io.File
 import kotlin.test.Test
@@ -45,7 +46,12 @@ class ShopScreenDrawTest {
                 listOf(Density(1f), Density(1f, 1.3f)).forEach { density ->
                     val where = "$language ${state.tab} at ${density.fontScale}"
                     val scene =
-                        ImageComposeScene(width = 360, height = 640, density = density) {
+                        ImageComposeScene(
+                            width = 360,
+                            height = 640,
+                            density = density,
+                            coroutineContext = testThread(),
+                        ) {
                             GameTheme(language) { Stage(Modifier.fillMaxSize()) { ShopScreen(state, ShopActions()) } }
                         }
                     try {

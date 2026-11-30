@@ -10,6 +10,7 @@ import io.ntole.kvizic.language.stringsOf
 import io.ntole.kvizic.passTime
 import io.ntole.kvizic.renderSettled
 import io.ntole.kvizic.tap
+import io.ntole.kvizic.testThread
 import io.ntole.kvizic.texts
 import io.ntole.kvizic.theme.GameTheme
 import org.jetbrains.skia.Image
@@ -85,7 +86,12 @@ class HowToPlayScreenDrawTest {
         onSkip: () -> Unit = {},
         onPlay: () -> Unit = {},
     ): ImageComposeScene =
-        ImageComposeScene(width = SMALL_PHONE_WIDTH, height = SMALL_PHONE_HEIGHT, density = Density(1f, fontScale)) {
+        ImageComposeScene(
+            width = SMALL_PHONE_WIDTH,
+            height = SMALL_PHONE_HEIGHT,
+            density = Density(1f, fontScale),
+            coroutineContext = testThread(),
+        ) {
             GameTheme(language, skin) {
                 HowToPlayScreen(onSkip = onSkip, onPlay = onPlay, firstCard = firstCard)
             }

@@ -38,7 +38,12 @@ internal fun stageScene(
     fontScale: Float = 1f,
     content: @Composable () -> Unit,
 ): ImageComposeScene =
-    ImageComposeScene(width = width, height = height, density = Density(density, fontScale)) {
+    ImageComposeScene(
+        width = width,
+        height = height,
+        density = Density(density, fontScale),
+        coroutineContext = testThread(),
+    ) {
         KvizicSkin(skin) { Stage(Modifier.fillMaxSize()) { content() } }
     }
 
@@ -49,6 +54,7 @@ internal fun stageScene(
  */
 internal fun ImageComposeScene.renderAt(nanoTime: Long) {
     repeat(3) {
+        testThread().drain()
         Snapshot.sendApplyNotifications()
         render(nanoTime).close()
     }
@@ -178,3 +184,25 @@ internal class AfterTheFrame : CoroutineDispatcher() {
         while (true) (queue.poll() ?: return).run()
     }
 }
+
+internal class OnTheTestThread : CoroutineDispatcher() {
+    private val thread = Thread.currentThread()
+    private val waiting = ConcurrentLinkedQueue<Runnable>()
+
+    override fun isDispatchNeeded(context: CoroutineContext): Boolean = Thread.currentThread() !== thread
+
+    override fun dispatch(
+        context: CoroutineContext,
+        block: Runnable,
+    ) {
+        waiting += block
+    }
+
+    fun drain() {
+        while (true) (waiting.poll() ?: return).run()
+    }
+}
+
+private val onTheTestThread = ThreadLocal.withInitial(::OnTheTestThread)
+
+internal fun testThread(): OnTheTestThread = onTheTestThread.get()

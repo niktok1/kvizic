@@ -24,6 +24,7 @@ import io.ntole.kvizic.renderSettled
 import io.ntole.kvizic.room.Entry
 import io.ntole.kvizic.room.EntryWay
 import io.ntole.kvizic.tap
+import io.ntole.kvizic.testThread
 import io.ntole.kvizic.texts
 import io.ntole.kvizic.theme.GameTheme
 import org.jetbrains.skia.Image
@@ -340,7 +341,12 @@ class HomeScreenDrawTest {
         skin: Skin = Skins.Default,
         fontScale: Float = 1f,
     ): ImageComposeScene =
-        ImageComposeScene(width = SHORT_PHONE_WIDTH, height = SHORT_PHONE_HEIGHT, density = Density(1f, fontScale)) {
+        ImageComposeScene(
+            width = SHORT_PHONE_WIDTH,
+            height = SHORT_PHONE_HEIGHT,
+            density = Density(1f, fontScale),
+            coroutineContext = testThread(),
+        ) {
             GameTheme(language, skin) { HomeScreen(state, actions, counts = counts, entry = entry, exit = exit) }
         }.also { it.renderSettled() }
 

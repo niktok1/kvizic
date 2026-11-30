@@ -83,7 +83,7 @@ class AnswerGridLayoutTest {
         Skins.ALL.forEach { skin ->
             scripts.forEach { (script, letters) ->
                 val scene =
-                    ImageComposeScene(WIDTH, HEIGHT, Density(1f)) {
+                    ImageComposeScene(WIDTH, HEIGHT, Density(1f), coroutineContext = testThread()) {
                         KvizicSkin(skin, script) {
                             Stage(Modifier.fillMaxSize()) { AnswerGrid(RIVERS, Modifier.fillMaxSize(), onPick = {}) }
                         }
@@ -119,7 +119,7 @@ class AnswerGridLayoutTest {
     ) {
         Skins.ALL.forEach { skin ->
             val scene =
-                ImageComposeScene(width, height, Density(1f)) {
+                ImageComposeScene(width, height, Density(1f), coroutineContext = testThread()) {
                     KvizicSkin(
                         skin,
                     ) { Stage(Modifier.fillMaxSize()) { AnswerGrid(options, Modifier.fillMaxSize(), onPick = {}) } }

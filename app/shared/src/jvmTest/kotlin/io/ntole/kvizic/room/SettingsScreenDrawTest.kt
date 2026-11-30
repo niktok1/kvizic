@@ -21,6 +21,7 @@ import io.ntole.kvizic.language.stringsOf
 import io.ntole.kvizic.nodes
 import io.ntole.kvizic.renderSettled
 import io.ntole.kvizic.tap
+import io.ntole.kvizic.testThread
 import io.ntole.kvizic.texts
 import io.ntole.kvizic.theme.GameTheme
 import io.ntole.kvizic.type
@@ -202,7 +203,12 @@ class SettingsScreenDrawTest : RoomStills() {
         hostName: String? = null,
         onChange: (LobbySettings) -> Unit,
     ): ImageComposeScene =
-        ImageComposeScene(width = WIDTH, height = HEIGHT, density = Density(1f, scale)) {
+        ImageComposeScene(
+            width = WIDTH,
+            height = HEIGHT,
+            density = Density(1f, scale),
+            coroutineContext = testThread(),
+        ) {
             GameTheme(language, skin) {
                 Stage(Modifier.fillMaxSize()) {
                     SettingsScreen(

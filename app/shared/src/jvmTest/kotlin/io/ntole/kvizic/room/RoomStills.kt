@@ -12,6 +12,7 @@ import io.ntole.kvizic.design.skin.Skins
 import io.ntole.kvizic.language.Language
 import io.ntole.kvizic.passTime
 import io.ntole.kvizic.renderSettled
+import io.ntole.kvizic.testThread
 import io.ntole.kvizic.theme.GameTheme
 import org.jetbrains.skia.Image
 import java.io.File
@@ -42,7 +43,12 @@ abstract class RoomStills {
         check: (ImageComposeScene) -> Unit,
     ) {
         val scene =
-            ImageComposeScene(width = width, height = height, density = Density(1f, fontScale)) {
+            ImageComposeScene(
+                width = width,
+                height = height,
+                density = Density(1f, fontScale),
+                coroutineContext = testThread(),
+            ) {
                 GameTheme(language, skin) {
                     Stage(Modifier.fillMaxSize()) {
                         RoomScreen(state, topics, note = note, bursts = bursts, actions = actions)

@@ -26,7 +26,12 @@ class StoreArtTest {
     fun `the feature graphic is the sign whole on the stage`() {
         val name = stringsOf(Language.DEFAULT).gameName
         val scene =
-            ImageComposeScene(width = WIDTH, height = HEIGHT, density = Density(DENSITY)) {
+            ImageComposeScene(
+                width = WIDTH,
+                height = HEIGHT,
+                density = Density(DENSITY),
+                coroutineContext = testThread(),
+            ) {
                 GameTheme(Language.DEFAULT) {
                     Stage(Modifier.fillMaxSize()) {
                         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {

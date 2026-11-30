@@ -13,6 +13,7 @@ import io.ntole.kvizic.design.sound.Cue
 import io.ntole.kvizic.design.sound.Cues
 import io.ntole.kvizic.design.sound.LocalCues
 import io.ntole.kvizic.settle
+import io.ntole.kvizic.testThread
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -38,7 +39,7 @@ class FeedbackTest {
         }
 
     private fun scene(content: @Composable () -> Unit) =
-        ImageComposeScene(width = 10, height = 10) {
+        ImageComposeScene(width = 10, height = 10, coroutineContext = testThread()) {
             CompositionLocalProvider(LocalHapticFeedback provides haptics, LocalCues provides cues) { content() }
         }
 
@@ -79,7 +80,10 @@ class FeedbackTest {
             scene.settle()
             assertEquals(listOf(Cue.RIGHT), heard, "the ding is first")
             val until = System.nanoTime() + 3_000_000_000
-            while (Cue.BONUS !in heard && System.nanoTime() < until) Thread.sleep(10)
+            while (Cue.BONUS !in heard && System.nanoTime() < until) {
+                Thread.sleep(10)
+                scene.settle()
+            }
             assertEquals(listOf(Cue.RIGHT, Cue.BONUS), heard)
         } finally {
             scene.close()

@@ -6,6 +6,7 @@ import io.ntole.kvizic.language.Language
 import io.ntole.kvizic.language.stringsOf
 import io.ntole.kvizic.sizeNeeded
 import io.ntole.kvizic.tap
+import io.ntole.kvizic.testThread
 import io.ntole.kvizic.texts
 import io.ntole.kvizic.theme.GameTheme
 import kotlin.test.Test
@@ -63,7 +64,12 @@ class UpdateScreenDrawTest {
         button: UpdateButton?,
         language: Language,
     ): ImageComposeScene =
-        ImageComposeScene(width = SHORT_PHONE_WIDTH, height = SHORT_PHONE_HEIGHT, density = Density(1f)) {
+        ImageComposeScene(
+            width = SHORT_PHONE_WIDTH,
+            height = SHORT_PHONE_HEIGHT,
+            density = Density(1f),
+            coroutineContext = testThread(),
+        ) {
             GameTheme(language) { UpdateScreen(button) }
         }.also { it.render() }
 

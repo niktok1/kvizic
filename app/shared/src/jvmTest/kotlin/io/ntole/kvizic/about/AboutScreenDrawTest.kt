@@ -25,6 +25,7 @@ import io.ntole.kvizic.language.stringsOf
 import io.ntole.kvizic.nodes
 import io.ntole.kvizic.settle
 import io.ntole.kvizic.tap
+import io.ntole.kvizic.testThread
 import io.ntole.kvizic.texts
 import io.ntole.kvizic.theme.GameTheme
 import kotlin.test.Test
@@ -299,7 +300,12 @@ class AboutScreenDrawTest {
         statisticsOn: Boolean = true,
         onStatisticsChange: (Boolean) -> Unit = {},
     ): ImageComposeScene =
-        ImageComposeScene(width = SHORT_PHONE_WIDTH, height = SHORT_PHONE_HEIGHT, density = Density(1f)) {
+        ImageComposeScene(
+            width = SHORT_PHONE_WIDTH,
+            height = SHORT_PHONE_HEIGHT,
+            density = Density(1f),
+            coroutineContext = testThread(),
+        ) {
             CompositionLocalProvider(LocalUriHandler provides uris, LocalClipboardManager provides clipboard) {
                 GameTheme(language) {
                     AboutScreen(

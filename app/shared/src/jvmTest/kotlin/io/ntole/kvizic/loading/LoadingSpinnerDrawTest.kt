@@ -9,6 +9,7 @@ import io.ntole.kvizic.language.Language
 import io.ntole.kvizic.language.stringsOf
 import io.ntole.kvizic.renderAt
 import io.ntole.kvizic.renderSettled
+import io.ntole.kvizic.testThread
 import io.ntole.kvizic.theme.GameTheme
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -48,7 +49,7 @@ class LoadingSpinnerDrawTest {
     fun `a spinner's frames compose nothing until its line shows`() {
         val recompositions = Recompositions()
         val scene =
-            ImageComposeScene(width = WIDTH, height = HEIGHT, density = Density(1f)) {
+            ImageComposeScene(width = WIDTH, height = HEIGHT, density = Density(1f), coroutineContext = testThread()) {
                 CountedBy(recompositions) {
                     GameTheme(Language.DEFAULT) { LoadingSpinner(name = "spinner") }
                 }
@@ -73,7 +74,7 @@ class LoadingSpinnerDrawTest {
     }
 
     private fun scene(language: Language): ImageComposeScene =
-        ImageComposeScene(width = WIDTH, height = HEIGHT, density = Density(1f)) {
+        ImageComposeScene(width = WIDTH, height = HEIGHT, density = Density(1f), coroutineContext = testThread()) {
             GameTheme(language) { LoadingSpinner() }
         }
 

@@ -23,6 +23,7 @@ import io.ntole.kvizic.language.stringsOf
 import io.ntole.kvizic.nodes
 import io.ntole.kvizic.renderSettled
 import io.ntole.kvizic.tap
+import io.ntole.kvizic.testThread
 import io.ntole.kvizic.texts
 import io.ntole.kvizic.theme.GameTheme
 import org.jetbrains.skia.Image
@@ -277,7 +278,12 @@ class AppSettingsScreenDrawTest {
         val analytics = RecordingAnalytics()
         val names = stringsOf(Language.SLOVENIAN).settingsScreen.countries
         val scene =
-            ImageComposeScene(width = SMALL_PHONE_WIDTH, height = SMALL_PHONE_HEIGHT, density = Density(1f)) {
+            ImageComposeScene(
+                width = SMALL_PHONE_WIDTH,
+                height = SMALL_PHONE_HEIGHT,
+                density = Density(1f),
+                coroutineContext = testThread(),
+            ) {
                 CompositionLocalProvider(LocalAnalytics provides analytics) {
                     GameTheme(Language.SLOVENIAN) {
                         AppSettingsScreen(language = Language.SLOVENIAN, country = Country.SI)
@@ -376,7 +382,12 @@ class AppSettingsScreenDrawTest {
         width: Int = SHORT_PHONE_WIDTH,
         height: Int = SHORT_PHONE_HEIGHT,
     ): ImageComposeScene =
-        ImageComposeScene(width = width, height = height, density = Density(1f, fontScale)) {
+        ImageComposeScene(
+            width = width,
+            height = height,
+            density = Density(1f, fontScale),
+            coroutineContext = testThread(),
+        ) {
             GameTheme(language, skin) {
                 AppSettingsScreen(
                     soundOn = soundOn,

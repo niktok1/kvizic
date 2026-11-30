@@ -8,6 +8,7 @@ import io.ntole.kvizic.design.sound.Cues
 import io.ntole.kvizic.design.sound.LocalCues
 import io.ntole.kvizic.language.Language
 import io.ntole.kvizic.settle
+import io.ntole.kvizic.testThread
 import io.ntole.kvizic.theme.GameTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -39,7 +40,7 @@ class ProvideCuesTest {
         val sounds = SoundViewModel(InMemoryTokenStorage(), RecordingAnalytics())
         var cues: Cues = Cues.None
         val scene =
-            ImageComposeScene(width = 10, height = 10) {
+            ImageComposeScene(width = 10, height = 10, coroutineContext = testThread()) {
                 GameTheme(Language.DEFAULT) { ProvideCues(sounds, device) { cues = LocalCues.current } }
             }
         try {

@@ -18,7 +18,10 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.toSize
+import kotlinx.coroutines.CoroutineDispatcher
 import java.util.WeakHashMap
+import java.util.concurrent.ConcurrentLinkedQueue
+import kotlin.coroutines.CoroutineContext
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
@@ -147,15 +150,39 @@ internal fun ImageComposeScene.type(
  */
 internal fun ImageComposeScene.renderAt(nanoTime: Long) {
     repeat(3) {
+        testThread().drain()
         Snapshot.sendApplyNotifications()
         render(nanoTime).close()
     }
 }
 
+internal class OnTheTestThread : CoroutineDispatcher() {
+    private val thread = Thread.currentThread()
+    private val waiting = ConcurrentLinkedQueue<Runnable>()
+
+    override fun isDispatchNeeded(context: CoroutineContext): Boolean = Thread.currentThread() !== thread
+
+    override fun dispatch(
+        context: CoroutineContext,
+        block: Runnable,
+    ) {
+        waiting += block
+    }
+
+    fun drain() {
+        while (true) (waiting.poll() ?: return).run()
+    }
+}
+
+private val onTheTestThread = ThreadLocal.withInitial(::OnTheTestThread)
+
+internal fun testThread(): OnTheTestThread = onTheTestThread.get()
+
 /** Draws the scene again once what the last action changed has reached it, at the time [passTime] reached. */
 internal fun ImageComposeScene.settle() {
     val now = timePassed[this] ?: 0L
     repeat(2) {
+        testThread().drain()
         Snapshot.sendApplyNotifications()
         render(now).close()
     }
@@ -199,7 +226,7 @@ internal fun sizeNeeded(
 ): Pair<Int, Int> {
     var needed = -1 to -1
     val scene =
-        ImageComposeScene(width = width, height = height, density = Density(1f)) {
+        ImageComposeScene(width = width, height = height, density = Density(1f), coroutineContext = testThread()) {
             Layout(content = content) { measurables, constraints ->
                 val measurable = measurables.single()
                 needed = measurable.maxIntrinsicWidth(constraints.maxHeight) to

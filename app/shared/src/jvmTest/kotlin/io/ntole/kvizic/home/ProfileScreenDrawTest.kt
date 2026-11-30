@@ -25,6 +25,7 @@ import io.ntole.kvizic.language.stringsOf
 import io.ntole.kvizic.renderSettled
 import io.ntole.kvizic.room.TOPICS
 import io.ntole.kvizic.tap
+import io.ntole.kvizic.testThread
 import io.ntole.kvizic.theme.GameTheme
 import org.jetbrains.skia.Image
 import java.io.File
@@ -162,7 +163,7 @@ class ProfileScreenDrawTest {
         onPlayGames: () -> Unit = {},
         onWearTitle: (String?) -> Unit = {},
     ): ImageComposeScene =
-        ImageComposeScene(width = 360, height = 1200, density = Density(1f)) {
+        ImageComposeScene(width = 360, height = 1200, density = Density(1f), coroutineContext = testThread()) {
             GameTheme(language) {
                 Stage(Modifier.fillMaxSize()) {
                     ProfileScreen(state, TOPICS, onPick, onPlayGames = onPlayGames, onWearTitle = onWearTitle)

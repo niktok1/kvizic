@@ -19,6 +19,7 @@ import io.ntole.kvizic.home.HomeScreen
 import io.ntole.kvizic.home.HomeState
 import io.ntole.kvizic.language.Language
 import io.ntole.kvizic.renderSettled
+import io.ntole.kvizic.testThread
 import io.ntole.kvizic.theme.GameTheme
 import java.io.File
 import kotlin.test.Test
@@ -69,7 +70,12 @@ class StoreShotsTest {
             )
         shots.forEachIndexed { index, (name, content) ->
             val scene =
-                ImageComposeScene(width = WIDTH * SCALE, height = HEIGHT * SCALE, density = Density(SCALE.toFloat())) {
+                ImageComposeScene(
+                    width = WIDTH * SCALE,
+                    height = HEIGHT * SCALE,
+                    density = Density(SCALE.toFloat()),
+                    coroutineContext = testThread(),
+                ) {
                     GameTheme(Language.DEFAULT) { Stage(Modifier.fillMaxSize()) { content() } }
                 }
             try {

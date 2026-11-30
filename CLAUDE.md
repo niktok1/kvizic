@@ -620,7 +620,10 @@ test but the draw tests, `:e2e:test` among them), `design-tests` and `screen-tes
 first half second and at 10 after, which every animation, run on frame time, settles the same from;
 the classes share out among up to four test JVMs, so a class that grows long is split (`DesignShots*`,
 `Room*DrawTest`); on CI each test is logged as it starts and ends, a task stops after 15 min, a job past
-ten writes its test JVMs' threads, and the reports are kept every run),
+ten writes its test JVMs' threads, and the reports are kept every run; a scene's work runs on the test
+thread alone (`OnTheTestThread`, its `coroutineContext`), and what a timer wakes on another thread waits
+for the next `renderAt` or `settle`: run at once there, the sign's flicker deadlocked a frame being drawn,
+the hang `design-tests` showed now and then, 2026-11-28),
 `clients` (the desktop and web targets), `android` (a debug flavor, the release build through R8, release
 signing), `server-postgres`, `docker-smoke`, `ios`. Locally:
 `./gradlew ktlintCheck` and the module tests; iOS needs full Xcode, so compile with
@@ -665,6 +668,3 @@ box, its lines or an ellipsis, capitals included.
   languages, reporting and blocking a player, a moderation-app tab, terms accepted before the first message and
   someone who reads the reports. Before it ships, Play's Data safety (Messages), the content rating, the listing's
   „No chat“ line in five languages and the privacy and terms pages are redone; on iOS, Apple's guideline 1.2.
-- `design-tests` hung on CI with four test JVMs (2026-10-02: no output for 29 min, cancelled at the job's
-  limit; it passes locally in 42 s), and passed in one. Four again, with `DesignShotsTest` split: if it
-  hangs again, the job's thread dumps say where.

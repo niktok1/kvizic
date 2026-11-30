@@ -71,6 +71,7 @@ import io.ntole.kvizic.shop.ShopAction
 import io.ntole.kvizic.shop.ShopActions
 import io.ntole.kvizic.shop.ShopScreen
 import io.ntole.kvizic.shop.ShopState
+import io.ntole.kvizic.testThread
 import io.ntole.kvizic.texts
 import io.ntole.kvizic.theme.GameTheme
 import io.ntole.kvizic.update.UpdateButton
@@ -450,7 +451,7 @@ class TapsTest {
 
     private fun elementsTapped(content: @Composable () -> Unit): Set<String> {
         val scene =
-            ImageComposeScene(width = WIDTH, height = HEIGHT, density = Density(1f)) {
+            ImageComposeScene(width = WIDTH, height = HEIGHT, density = Density(1f), coroutineContext = testThread()) {
                 CompositionLocalProvider(
                     LocalAnalytics provides analytics,
                     LocalUriHandler provides uris,
