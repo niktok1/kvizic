@@ -201,7 +201,7 @@ the shop, **Дућан** (Dućan; Trgovina in Slovenian, Дуќан in Macedonia
   avatar (`/v1/me/avatar` takes it once owned). The room shows the frame on a seat's avatar, the crown over a
   host's head and the title under the name (`MemberView.frame`, `crown`, `title`), never on the podium (the
   owner chose "just the coins earned" for the results).
-- **The client**: Home's balance, a coin pill with a plus at its end (`Balance` with a tap), opens Дућан
+- **The client**: Home's balance, a coin pill (`Balance` with a tap), opens Дућан, with no plus (2026-11-30)
   (`ShopScreen`, the owner's pick of three mockups): a stage where the player stands on a pedestal wearing what
   they try on, the tabs as raised keys (Оквири, Круне, Звери; `StageButton`s, wrapping where they cannot all
   fit), the open tab's items in a row from the plain one to the richest, and one button that buys (the
@@ -512,7 +512,7 @@ domain a pinned copy of `Country`.
   worked out from the games kept.
 - **Home** (the owner, 2026-10-02; its top a game's top bar since 2026-11-30, the owner's pick of three mockups):
   the avatar in its frame with the level on its badge, as a seat shows it (said „Ниво 7“), the name over a bar of
-  how far through the level they are (`LevelBar`) across the column, the coins in a pill as tall as the gear, whose plus opens Дућан, and a
+  how far through the level they are (`LevelBar`) across the column, the coins in a pill as tall as the gear, which opens Дућан, and a
   gear for Settings. Play Games signs a player in by itself (`LinkPlayGames.automatically`); for a guest it did not, in
   a build with Play Games (`HomeState.offersPlayGames`), the fallback (the owner, 2026-10-03, after a full-width
   button that did not fit): „Сачувај напредак“, a link in the accent on a line of its own under the bar, wrapping
