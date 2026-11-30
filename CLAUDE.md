@@ -203,8 +203,8 @@ the shop, **Дућан** (Dućan; Trgovina in Slovenian, Дуќан in Macedonia
   owner chose "just the coins earned" for the results).
 - **The client**: Home's storefront button (`KvizicIcons.Store`), the balance under it, opens Дућан
   (`ShopScreen`, the owner's pick of three mockups): a stage where the player stands on a pedestal wearing what
-  they try on, the tabs as raised keys (Оквири, Круне, Звери; a shared segmented control is coming from the room
-  settings' work), the open tab's items in a row from the plain one to the richest, and one button that buys (the
+  they try on, the tabs as raised keys (Оквири, Круне, Звери; `StageButton`s, wrapping where they cannot all
+  fit), the open tab's items in a row from the plain one to the richest, and one button that buys (the
   price and a ducat, no verb), puts on or takes off. The coin is a **ducat** (`Ducat`): gold in its own tones, a
   beaded rim and the game's К, never tinted. The profile's picker shows the free avatars and those bought. Words
   are `EconomyStrings`, in all six languages. Analytics: `item_bought` (`item`, `price`) and `item_equipped`
