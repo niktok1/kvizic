@@ -278,22 +278,26 @@ The owner, 2026-11-30: paid fan packs only for now, none opened by a level, the 
 - **Limits** (`KvizicApi.Limits`, decided 2026-10-01): a question at most **120** characters, an answer
   **60**, an explanation **160** (300 at first: on a small phone with eight players it left the reveal's
   answers no room). The content repo's house style is stricter for answers (40).
-- Topics: Географија, Историја, Спорт, Музика, Филм и серије, Наука и технологија, Језик и књижевност,
-  Храна и пиће, and since V7 (the owner, 2026-10-01, after what the big quiz games ask) Природа и животиње,
+- Topics: Географија, Историја, Спорт (Остали спортови since V19), Музика, Филм и серије, Наука и
+  технологија, Језик и књижевност, Храна и пиће, and since V7 (the owner, 2026-10-01, after what the big quiz games ask) Природа и животиње,
   Уметност, Митологија, Тело и здравље, Возила, Игре, Стрипови и цртани, and since V9 (the owner, 2026-10-03)
   Технологија и интернет, Свемир, Математика и логика, Престонице, Знаменитости, Празници и обичаји (the
   region's, as customs, never faith), Познате личности, Фудбал and Кошарка; all feed Све. **A question takes
-  every topic a player would look for it under**, 1 to 3 (the owner, 2026-10-03; Фудбал and Кошарка always
-  with Спорт, Престонице with Географија, Свемир and Математика with Наука), so a narrow topic is no split:
-  its questions stay in the broad one too. The content repo's `STYLE.md` holds the rule. A topic is a
-  subject, never a place: Наши простори went (the owner, 2026-10-01, V6), its questions to their subjects
-  and its dishes to Храна и пиће, the one migration that deletes a topic. A common question is written in
-  ekavian Serbian Cyrillic and translated, a scoped one in what its countries read (§8a); Latin is made by
+  every topic a player would look for it under**, 1 to 3 (the owner, 2026-10-03; Престонице with Географија,
+  Свемир and Математика with Наука), so a narrow topic is no split: its questions stay in the broad one too.
+  The content repo's `STYLE.md` holds the rule. **Sport is the one split** (the owner, 2026-11-30, V19): a
+  sport question takes its sport's topic, Фудбал, Кошарка or Остали спортови (the `SPORT` id, renamed from
+  Спорт, which the group alone is called now), never two of them, and may keep another subject (Историја,
+  Познате личности, Игре for chess). No other sport had 35 questions, so none has a topic yet; one gets its
+  own once it holds about 100 in every country, its questions moved off `SPORT`. A topic is a subject,
+  never a place: Наши простори went (the owner, 2026-10-01, V6), its questions to their subjects and its
+  dishes to Храна и пиће, the one migration that deletes a topic. A common question is written in ekavian
+  Serbian Cyrillic and translated, a scoped one in what its countries read (§8a); Latin is made by
   transliteration.
 - **Topic groups** (the owner's B, 2026-10-01): server data (`topic_groups`, V3), each topic in one or none:
   Знање (with V7's nature, art, mythology, body and vehicles, and V9's technology, space, maths, capitals and
   landmarks), Забава (with Храна и пиће, Игре, Стрипови и цртани, and V9's customs and famous people), Спорт
-  (with Фудбал and Кошарка). Written by migrations for now; moderator routes come with a topics tab.
+  (Остали спортови, Фудбал and Кошарка). Written by migrations for now; moderator routes come with a topics tab.
   The settings show the topics picked in a few words („Спорт, Музика +3“), which open the picker (the owner,
   2026-11-30, after a page of lines read as plain text): Све теме and a tile for each group, its picture and a bulb
   for each of its topics, lit as they are picked; a group opened lists its topics as tiles to pick under „Цела

@@ -69,5 +69,16 @@ class TopicGroupsFlowTest {
             assertEquals("Nogomet", football.getValue(ContentLanguages.CROATIAN))
             assertEquals("Fudbal", football.getValue(ContentLanguages.BOSNIAN))
             assertEquals("Фудбал", football.getValue(ContentLanguages.MACEDONIAN))
+            assertEquals(
+                mapOf(
+                    ContentLanguages.SERBIAN to "Остали спортови",
+                    TopicStore.ENGLISH to "Other sports",
+                    ContentLanguages.CROATIAN to "Ostali sportovi",
+                    ContentLanguages.BOSNIAN to "Ostali sportovi",
+                    ContentLanguages.SLOVENIAN to "Drugi športi",
+                    ContentLanguages.MACEDONIAN to "Други спортови",
+                ),
+                list.topics.single { it.id == "SPORT" }.names,
+            )
         }
 }
