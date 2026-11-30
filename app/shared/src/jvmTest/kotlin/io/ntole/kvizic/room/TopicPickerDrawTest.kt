@@ -94,7 +94,7 @@ class TopicPickerDrawTest {
             var owned by mutableStateOf(emptySet<String>())
             var offered: String? = null
             val scene =
-                ImageComposeScene(width = 360, height = 640, density = Density(1f)) {
+                ImageComposeScene(width = 360, height = 640, density = Density(1f), coroutineContext = testThread()) {
                     GameTheme(Language.DEFAULT, skin) {
                         Stage(Modifier.fillMaxSize()) {
                             TopicPicker(
