@@ -1,6 +1,7 @@
 package io.ntole.kvizic.shop
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -323,7 +324,10 @@ private fun ActionButton(
     }
 }
 
-/** A balance: a ducat and how many, said in words to a screen reader; [onClick] makes it a button. */
+/**
+ * A balance: a ducat and how many, said in words to a screen reader; [onClick] makes it the shop's door, a button
+ * with a plus at its end, as games mark where coins are spent.
+ */
 @Composable
 fun Balance(
     coins: Int,
@@ -349,14 +353,32 @@ fun Balance(
     }
 }
 
-/** A chip with a ducat before [text]: a balance, or the coins a game paid. */
+@Composable
+private fun ShopPlus() {
+    val skin = KvizicTheme.skin
+    val size = skin.space.icon.small
+    Box(
+        Modifier.size(size).background(skin.colors.primary, skin.shapes.roundButton),
+        contentAlignment = Alignment.Center,
+    ) {
+        KvizicIcon(KvizicIcons.Plus, contentDescription = null, size = size, tint = skin.colors.onPrimary)
+    }
+}
+
+/** A chip with a ducat before [text]: a balance, or the coins a game paid; with [onClick], a plus after it. */
 @Composable
 fun CoinChip(
     text: String,
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
 ) {
-    Chip(text, modifier, leading = { Ducat(KvizicTheme.space.icon.small) }, onClick = onClick)
+    Chip(
+        text,
+        modifier,
+        leading = { Ducat(KvizicTheme.space.icon.small) },
+        onClick = onClick,
+        trailing = onClick?.let { { ShopPlus() } },
+    )
 }
 
 /** Whether this build draws [this]: a frame, a crown or an animal it has a drawing for. */

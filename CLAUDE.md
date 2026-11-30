@@ -146,7 +146,7 @@ platform's own API behind `SoundDevice` (SoundPool, AVAudioPlayer, `javax.sound`
   it out: the profile carries `PlayerLevelDto` (the number, the experience in it, what it takes), a room's
   `MemberView` and `FinalStandingView` the number alone, 0 from a server that says none. The lobby counts a game's
   experience into its members as it ends, so a seat's level moves at once; sitting down again reads it afresh.
-  Levels are for nothing yet but to show: Home's caption and bar, the account's, a seat's and the podium's badge.
+  Levels are for nothing yet but to show: Home's badge and bar, the account's, a seat's and the podium's badge.
   Games and wins stay in the account's statistics only.
 - Settings: questions 5/10/15/20, time 10/15/20/30 s, topics (none = Све), difficulty Врло лако/Лако/Средње/Тешко,
   seats 2–8, private or public, minus on/off. Codes are 6 digits, not reused for 30 min; a per-address guard
@@ -201,7 +201,7 @@ the shop, **Дућан** (Dućan; Trgovina in Slovenian, Дуќан in Macedonia
   avatar (`/v1/me/avatar` takes it once owned). The room shows the frame on a seat's avatar, the crown over a
   host's head and the title under the name (`MemberView.frame`, `crown`, `title`), never on the podium (the
   owner chose "just the coins earned" for the results).
-- **The client**: Home's storefront button (`KvizicIcons.Store`), the balance under it, opens Дућан
+- **The client**: Home's balance, a coin pill with a plus at its end (`Balance` with a tap), opens Дућан
   (`ShopScreen`, the owner's pick of three mockups): a stage where the player stands on a pedestal wearing what
   they try on, the tabs as raised keys (Оквири, Круне, Звери; `StageButton`s, wrapping where they cannot all
   fit), the open tab's items in a row from the plain one to the richest, and one button that buys (the
@@ -374,7 +374,7 @@ domain a pinned copy of `Country`.
   both (§8a), and ways to How to play and About; `AppSettingsScreen`, apart from a room's), HowToPlay, About
   (version, legal pages, licences and the fonts' OFL, each text a tap away, and last what is kept of the player, under „Подаци“: Statistics, the account's
   id and its deletion), Update. Home's
-  sliders button opens Settings. The navigator follows the room: in one, the room over Home; out, Home,
+  gear opens Settings. The navigator follows the room: in one, the room over Home; out, Home,
   which says why (`Navigator.followRoom`).
 - Words: `Strings` (Serbian Cyrillic written by hand, Latin made from it, English), `GameStrings` for the
   game, `Plural` for Serbian's three forms. Server text (questions, names, topics) is shown through
@@ -491,10 +491,13 @@ domain a pinned copy of `Country`.
   player in a room or taking a seat stays where they are (`RoomViewModel.joinByLink`), and a room that cannot be
   joined is said on Home (`EntryWay.LINK`). Without the game the site's `j/index.html` shows the code and
   one button, Android's `intent:` to the game or Google Play. No install referrer: a fresh install types the code.
-- **Home** (the owner, 2026-10-02): the player's name over „Ниво 7“ and a thin bar of how far through the level they
-  are (`LevelBar`). Play Games signs a player in by itself (`LinkPlayGames.automatically`); for a guest it did not, in
+- **Home** (the owner, 2026-10-02; its top a game's top bar since 2026-11-30, the owner's pick of three mockups):
+  the avatar in its frame with the level on its badge, as a seat shows it (said „Ниво 7“), the name over a bar of
+  how far through the level they are (`LevelBar`) across the column, the coins in a pill whose plus opens Дућан, and a
+  gear for Settings. Play Games signs a player in by itself (`LinkPlayGames.automatically`); for a guest it did not, in
   a build with Play Games (`HomeState.offersPlayGames`), the fallback (the owner, 2026-10-03, after a full-width
-  button that did not fit): „Сачувај напредак“, a link in the accent on the level's line, and on the profile a card,
+  button that did not fit): „Сачувај напредак“, a link in the accent on a line of its own under the bar, wrapping
+  rather than cut at 130% (a banner under the top bar pushed Solo off a 360×640 screen), and on the profile a card,
   „Играш као гост“, what Play Games keeps and Повежи (`LinkPlayGames.manually`), since Play Games offers its own
   sign-in once for an account and a player who backed out of it would stay a guest for good. A tap Play Games
   signs nobody in for says so (`PLAY_GAMES_NOT_SIGNED_IN`): a refused key looks just like backing out. Clearing the app's data never changes the account

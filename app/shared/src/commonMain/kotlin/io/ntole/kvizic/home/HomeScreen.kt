@@ -80,10 +80,11 @@ class HomeActions(
 )
 
 /**
- * Home, multiplayer first: the player, read from the server ([state]), with a guest's Save progress beside
- * their level and their coins, the way to the shop, the fallback when Play Games did not sign them in by itself, the game's sign, Quick play the
- * largest, with how many play and look for a game ([counts]), a room of the player's own and a code under
- * it, the public rooms, and a small solo last. [entry] is a seat being taken from here, which turns the
+ * Home, multiplayer first: the player, read from the server ([state]), in a top bar as games have it: the avatar
+ * in its frame with the level on its badge, the name over the level's bar, a guest's Save progress under it (the
+ * fallback when Play Games did not sign them in by itself), the coins, which open the shop, and a gear for the
+ * settings; then the game's sign, Quick play the largest, with how many play and look for a game ([counts]), a
+ * room of the player's own and a code under it, the public rooms, and a small solo last. [entry] is a seat being taken from here, which turns the
  * buttons off, or why it could not be; [exit] why the last room let the player go, until it is taken down.
  */
 @Composable
@@ -111,7 +112,7 @@ fun HomeScreen(
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(space.md),
+                horizontalArrangement = Arrangement.spacedBy(space.sm),
             ) {
                 val profile = state.profile
                 if (profile != null) {
@@ -123,37 +124,33 @@ fun HomeScreen(
                                 onClick = cued(Cue.TAP_SOFT, tapped("home.profile", onClick = actions.profile)),
                             ),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(space.md),
+                        horizontalArrangement = Arrangement.spacedBy(space.sm),
                     ) {
-                        Avatar(state.changingAvatar ?: profile.avatarId, seat = 0, size = AvatarSize.SM)
+                        val level = profile.level
+                        Avatar(
+                            state.changingAvatar ?: profile.avatarId,
+                            seat = 0,
+                            modifier =
+                                Modifier.clearAndSetSemantics { contentDescription = words.level.fill(level.number) },
+                            size = AvatarSize.MD,
+                            level = level.number,
+                            frame = profile.frameId,
+                        )
                         Column(Modifier.weight(1f)) {
                             KvizicText(shown(profile.displayName), style = type.name, maxLines = 1)
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(space.xs),
-                            ) {
-                                KvizicText(
-                                    words.level.fill(profile.level.number),
-                                    style = type.caption,
-                                    color = colors.onPageMuted,
-                                    maxLines = 1,
-                                )
-                                if (state.offersPlayGames) {
-                                    KvizicText("·", style = type.caption, color = colors.onPageMuted, maxLines = 1)
-                                    SaveProgress(
-                                        onClick = tapped("home.play_games", onClick = actions.playGames),
-                                        enabled = !state.linkingPlayGames && !taking,
-                                        modifier = Modifier.weight(1f, fill = false),
-                                    )
-                                }
-                            }
-                            Spacer(Modifier.height(space.xxs))
+                            Spacer(Modifier.height(space.xs))
                             LevelBar(
-                                profile.level.progress,
-                                Modifier.fillMaxWidth(LEVEL_BAR_SHARE),
-                                contentDescription =
-                                    words.xpProgress.fill(profile.level.xpIntoLevel, profile.level.xpForLevel),
+                                level.progress,
+                                Modifier.fillMaxWidth(),
+                                contentDescription = words.xpProgress.fill(level.xpIntoLevel, level.xpForLevel),
                             )
+                            if (state.offersPlayGames) {
+                                Spacer(Modifier.height(space.xxs))
+                                SaveProgress(
+                                    onClick = tapped("home.play_games", onClick = actions.playGames),
+                                    enabled = !state.linkingPlayGames && !taking,
+                                )
+                            }
                         }
                     }
                 } else {
@@ -170,21 +167,10 @@ fun HomeScreen(
                     }
                 }
                 state.profile?.let { profile ->
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(space.xxs),
-                    ) {
-                        StageIconButton(
-                            KvizicIcons.Store,
-                            contentDescription = strings.economy.shop,
-                            onClick = tapped("home.shop", onClick = actions.shop),
-                            small = true,
-                        )
-                        Balance(profile.coins)
-                    }
+                    Balance(profile.coins, onClick = tapped("home.shop", onClick = actions.shop))
                 }
                 StageIconButton(
-                    KvizicIcons.Sliders,
+                    KvizicIcons.Gear,
                     contentDescription = strings.settingsScreen.title,
                     onClick = tapped("home.settings", onClick = actions.settings),
                     small = true,
@@ -292,32 +278,28 @@ fun HomeScreen(
 }
 
 /**
- * A guest's Save progress, a link in the accent on the level's line: it signs in with Play Games, which a
- * screen reader is told. It takes taps a little above and below its words, a caption being small.
+ * A guest's Save progress, a link in the accent on a line of its own under the level's bar, wrapping rather than
+ * cut at a large font: it signs in with Play Games, which a screen reader is told. It takes taps a little above
+ * and below its words, a caption being small.
  */
 @Composable
 private fun SaveProgress(
     onClick: () -> Unit,
     enabled: Boolean,
-    modifier: Modifier = Modifier,
 ) {
     val words = LocalStrings.current.game
     val colors = KvizicTheme.colors
     val heard = cued(Cue.TAP_SOFT, onClick)
     KvizicText(
         words.saveProgress,
-        modifier
+        Modifier
             .clickable(enabled = enabled, role = Role.Button, onClick = heard)
             .semantics { contentDescription = words.saveProgressSaid }
             .padding(vertical = KvizicTheme.space.xxs),
         style = KvizicTheme.type.caption,
         color = if (enabled) colors.onPageAccent else colors.onPageMuted,
-        maxLines = 1,
     )
 }
-
-/** How much of the name's width the level's bar spans. */
-private const val LEVEL_BAR_SHARE = 0.4f
 
 /** A line to read and take down: why the last room ended, or why a seat could not be taken. */
 @Composable

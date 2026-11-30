@@ -53,8 +53,8 @@ fun Panel(
 }
 
 /**
- * A small label on a pill, of [tone], with an [icon] before it, or a [leading] drawing in its place (a coin): a
- * setting, a topic, points won. With an [onClick] it is a button, of a touch target's height at the least, and [selected] marks it chosen, which a
+ * A small label on a pill, of [tone], with an [icon] before it, or a [leading] drawing in its place (a coin), and a
+ * [trailing] drawing after it (a plus): a setting, a topic, points won. With an [onClick] it is a button, of a touch target's height at the least, and [selected] marks it chosen, which a
  * screen reader is told.
  */
 @Composable
@@ -66,6 +66,7 @@ fun Chip(
     selected: Boolean = false,
     onClick: (() -> Unit)? = null,
     leading: (@Composable () -> Unit)? = null,
+    trailing: (@Composable () -> Unit)? = null,
 ) {
     val skin = KvizicTheme.skin
     val space = skin.space
@@ -105,6 +106,7 @@ fun Chip(
                     }
                     leading?.invoke()
                     KvizicText(text, style = KvizicTheme.type.chip, maxLines = 1, colorInDraw = content)
+                    trailing?.invoke()
                 }
             }
         }

@@ -50,7 +50,6 @@ class HomeScreenDrawTest {
                 write("home-${language.name.lowercase()}") { scene.renderSettled() }
                 val shown = scene.everyText()
                 listOf(
-                    words.level.fill(7),
                     words.quickPlay,
                     words.createRoom,
                     words.joinByCode,
@@ -59,10 +58,12 @@ class HomeScreenDrawTest {
                     words.solo,
                 ).forEach { text -> assertTrue(text in shown, "$language: \"$text\" is not in $shown") }
                 assertTrue(strings.settingsScreen.title in scene.descriptions(), "$language: ${scene.descriptions()}")
-                // The games and wins are the account's, not Home's; the level's bar is said whole.
+                // The games and wins are the account's, not Home's; the level's badge and bar are said whole.
                 assertFalse(words.games.of(12, language) in shown, "$language: games are on Home")
                 assertFalse(words.wins.of(3, language) in shown, "$language: wins are on Home")
-                assertTrue(words.xpProgress.fill(40, 130) in scene.descriptions(), "$language: ${scene.descriptions()}")
+                listOf(words.level.fill(7), words.xpProgress.fill(40, 130)).forEach { said ->
+                    assertTrue(said in scene.descriptions(), "$language: ${scene.descriptions()}")
+                }
                 // The counts are said whole and shown in no words.
                 assertTrue(words.presence.fill(128, 7) in scene.descriptions(), "$language: ${scene.descriptions()}")
                 // Everything stands on the phone's screen, Solo, the last, too.
@@ -114,11 +115,12 @@ class HomeScreenDrawTest {
         val scene = scene(HomeState(profile = PROFILE), Language.DEFAULT, counts = HomeCounts(128, 7, 12))
         try {
             val nodes = scene.nodes()
-            // The player's block, the shop with its coins and the settings button share a row; it ends with the lowest.
+            // The player's block, the coins that open the shop and the settings button share a row; it ends with the lowest.
             val above =
                 listOf(
+                    strings.game.level.fill(7),
                     strings.game.xpProgress.fill(40, 130),
-                    strings.economy.coins.of(PROFILE.coins, Language.DEFAULT),
+                    "${strings.economy.shop}, ${strings.economy.coins.of(PROFILE.coins, Language.DEFAULT)}",
                     strings.settingsScreen.title,
                 ).maxOf { said -> nodes.last { said in it.descriptions }.boundsInRoot.bottom }
             val logo = nodes.single { strings.gameName in it.texts }.boundsInRoot
@@ -222,7 +224,7 @@ class HomeScreenDrawTest {
     }
 
     @Test
-    fun `a guest is offered Save progress beside their level and the buttons stay where they were`() {
+    fun `a guest is offered Save progress under their level's bar, whole, and the buttons stay where they were`() {
         Language.entries.forEach { language ->
             val words = stringsOf(language).game
             var taps = 0
@@ -241,10 +243,10 @@ class HomeScreenDrawTest {
                     "$language: what a screen reader hears",
                 )
                 val offer = link.boundsInRoot
-                val level = offered.everyNode().single { words.level.fill(7) in it.texts }.boundsInRoot
-                assertTrue(offer.left >= level.right, "$language: the offer is not after the level")
-                assertTrue(offer.top < level.bottom && offer.bottom > level.top, "$language: the offer is off its line")
+                val bar = offered.everyNode().single { words.xpProgress.fill(40, 130) in it.descriptions }.boundsInRoot
+                assertTrue(offer.top >= bar.bottom, "$language: the offer is not under the level's bar")
                 assertTrue(offer.right <= SHORT_PHONE_WIDTH, "$language: the offer runs off the screen")
+                assertEquals(emptyList(), large.cutTexts(), "$language: cut at a large font")
                 listOf(words.quickPlay, words.solo).forEach { text ->
                     fun top(scene: ImageComposeScene) =
                         scene

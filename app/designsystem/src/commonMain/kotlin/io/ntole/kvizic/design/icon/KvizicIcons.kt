@@ -9,6 +9,9 @@ import androidx.compose.ui.graphics.vector.PathBuilder
 import androidx.compose.ui.graphics.vector.group
 import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.unit.dp
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
 
 /**
  * Every icon the game draws, by hand on a 24 by 24 grid, so no icon library and no emoji is needed: a
@@ -187,6 +190,30 @@ object KvizicIcons {
                 circle(x = 9f, y = 7f, radius = 2.4f)
                 circle(x = 15.5f, y = 12f, radius = 2.4f)
                 circle(x = 7.5f, y = 17f, radius = 2.4f)
+            }
+        }
+    }
+
+    /** A gear with eight teeth round a hub: the app's settings. */
+    val Gear: ImageVector by lazy {
+        icon("Gear") {
+            outline {
+                repeat(GEAR_TEETH) { tooth ->
+                    val middle = tooth * FULL_TURN / GEAR_TEETH
+                    listOf(
+                        -GEAR_ROOT to GEAR_BODY,
+                        -GEAR_TIP to GEAR_OUTER,
+                        GEAR_TIP to GEAR_OUTER,
+                        GEAR_ROOT to GEAR_BODY,
+                    ).forEachIndexed { corner, (turn, radius) ->
+                        val angle = (middle + turn) * PI.toFloat() / (FULL_TURN / 2)
+                        val x = SIZE / 2 + radius * cos(angle)
+                        val y = SIZE / 2 + radius * sin(angle)
+                        if (tooth == 0 && corner == 0) moveTo(x, y) else lineTo(x, y)
+                    }
+                }
+                close()
+                circle(x = SIZE / 2, y = SIZE / 2, radius = GEAR_HUB)
             }
         }
     }
@@ -567,44 +594,6 @@ object KvizicIcons {
         }
     }
 
-    /** A shop's front under a striped awning, its door in the middle: the shop, Дућан. */
-    val Store: ImageVector by lazy {
-        icon("Store") {
-            path(fill = SolidColor(Color.Black)) {
-                moveTo(5f, 3.5f)
-                horizontalLineTo(8.5f)
-                lineTo(7.5f, 9f)
-                arcTo(2.25f, 2.25f, 0f, isMoreThanHalf = false, isPositiveArc = true, x1 = 3f, y1 = 9f)
-                close()
-                moveTo(12f, 3.5f)
-                horizontalLineTo(15.5f)
-                lineTo(16.5f, 9f)
-                arcTo(2.25f, 2.25f, 0f, isMoreThanHalf = false, isPositiveArc = true, x1 = 12f, y1 = 9f)
-                close()
-            }
-            outline {
-                moveTo(5f, 3.5f)
-                horizontalLineTo(19f)
-                lineTo(21f, 9f)
-                arcTo(2.25f, 2.25f, 0f, isMoreThanHalf = false, isPositiveArc = true, x1 = 16.5f, y1 = 9f)
-                arcTo(2.25f, 2.25f, 0f, isMoreThanHalf = false, isPositiveArc = true, x1 = 12f, y1 = 9f)
-                arcTo(2.25f, 2.25f, 0f, isMoreThanHalf = false, isPositiveArc = true, x1 = 7.5f, y1 = 9f)
-                arcTo(2.25f, 2.25f, 0f, isMoreThanHalf = false, isPositiveArc = true, x1 = 3f, y1 = 9f)
-                close()
-                moveTo(5f, 12.5f)
-                verticalLineTo(20.5f)
-                moveTo(19f, 12.5f)
-                verticalLineTo(20.5f)
-                moveTo(3f, 20.5f)
-                horizontalLineTo(21f)
-                moveTo(10f, 20.5f)
-                verticalLineTo(15.5f)
-                horizontalLineTo(14f)
-                verticalLineTo(20.5f)
-            }
-        }
-    }
-
     /**
      * The reactions a room may send, in the order the reactions row shows them: bravo, applause, fire, wow,
      * a laugh and oops, as the server's reactions are listed.
@@ -676,6 +665,14 @@ object KvizicIcons {
     private const val CLAP_TURN = 9f
     private const val STROKE = 2.2f
     private const val BOLD = 3f
+
+    private const val FULL_TURN = 360f
+    private const val GEAR_TEETH = 8
+    private const val GEAR_BODY = 7f
+    private const val GEAR_OUTER = 9.6f
+    private const val GEAR_ROOT = 14f
+    private const val GEAR_TIP = 8f
+    private const val GEAR_HUB = 3f
 
     private const val KEYPAD_ROWS = 3
     private const val KEYPAD_COLUMNS = 3
