@@ -19,6 +19,35 @@ object Shop {
      */
     val PACKS: Map<String, Int> = mapOf("PACK_FRIENDS" to 450)
 
+    /**
+     * What each of the [PACKS] holds, in a sentence a buyer reads before buying, by tag: every content language
+     * and English, as a topic's names are.
+     */
+    val PACK_WORDS: Map<String, Map<String, String>> =
+        mapOf(
+            "PACK_FRIENDS" to
+                mapOf(
+                    "sr-Cyrl" to
+                        "Рос, Рејчел, Моника, Чендлер, Џои и Фиби кроз свих десет сезона: ликови, везе, чувене " +
+                        "сцене и реченице, гости и глумци.",
+                    "hr" to
+                        "Ross, Rachel, Monica, Chandler, Joey i Phoebe kroz svih deset sezona: likovi, veze, poznate " +
+                        "scene i rečenice, gosti i glumci.",
+                    "bs" to
+                        "Ross, Rachel, Monica, Chandler, Joey i Phoebe kroz svih deset sezona: likovi, veze, poznate " +
+                        "scene i rečenice, gosti i glumci.",
+                    "sl" to
+                        "Ross, Rachel, Monica, Chandler, Joey in Phoebe skozi vseh deset sezon: liki, pari, slavni " +
+                        "prizori in replike, gostje in igralci.",
+                    "mk" to
+                        "Рос, Рејчел, Моника, Чендлер, Џои и Фиби низ сите десет сезони: ликовите, врските, " +
+                        "познатите сцени и реплики, гостите и актерите.",
+                    "en" to
+                        "Ross, Rachel, Monica, Chandler, Joey and Phoebe across all ten seasons: the characters, the " +
+                        "couples, famous scenes and lines, guest stars and the cast.",
+                ),
+        )
+
     val ITEMS: List<ShopItemDto> =
         TIERS.zip(listOf(100, 250, 500, 1_000, 2_000, 4_000)) { tier, price ->
             ShopItemDto("frame.$tier", ShopItemKind.FRAME, price)

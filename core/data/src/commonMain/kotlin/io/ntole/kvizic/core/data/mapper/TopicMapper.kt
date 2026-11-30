@@ -15,6 +15,7 @@ internal fun TopicDto.toDomain(pack: Boolean = false): Topic =
         groupId = groupId,
         names = names,
         price = price.takeIf { pack },
+        descriptions = descriptions,
     )
 
 internal fun TopicGroupDto.toDomain(): TopicGroup = TopicGroup(id = id, nameSr = nameSr, nameEn = nameEn, names = names)

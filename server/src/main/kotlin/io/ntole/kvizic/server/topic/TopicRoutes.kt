@@ -23,6 +23,7 @@ import io.ntole.kvizic.server.db.Db
 import io.ntole.kvizic.server.plugins.RouteLimit
 import io.ntole.kvizic.server.plugins.rateLimit
 import io.ntole.kvizic.server.plugins.receiveOrReject
+import io.ntole.kvizic.server.shop.Shop
 
 /**
  * The topics, for anyone: a client can have them before it has a player. Limited per address. Each topic
@@ -46,16 +47,20 @@ fun Route.topicRoutes(
 
 /**
  * [topics] and [groups] as the list sends them: the packs, those [prices] names, out of the topics and in a list
- * of their own at their prices, each once it holds [PACK_LEAST] questions, so none goes on sale before it is
- * written.
+ * of their own at their prices with what each holds ([words]), each once it holds [PACK_LEAST] questions, so none
+ * goes on sale before it is written.
  */
 internal fun topicList(
     topics: List<TopicDto>,
     groups: List<TopicGroupDto>,
     prices: Map<String, Int>,
+    words: Map<String, Map<String, String>> = Shop.PACK_WORDS,
 ): TopicListDto {
     val (packs, rest) = topics.partition { it.id in prices }
-    val onSale = packs.filter { it.questionCount >= PACK_LEAST }.map { it.copy(price = prices.getValue(it.id)) }
+    val onSale =
+        packs.filter { it.questionCount >= PACK_LEAST }.map {
+            it.copy(price = prices.getValue(it.id), descriptions = words[it.id].orEmpty())
+        }
     return TopicListDto(rest, groups, onSale)
 }
 

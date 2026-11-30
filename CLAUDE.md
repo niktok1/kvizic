@@ -256,14 +256,17 @@ The owner, 2026-11-30: paid fan packs only for now, none opened by a level, the 
 - **A pack's questions are asked only in a game that picked it** (`DbQuestionSource`'s `packs`): never in Све, in
   another topic one is filed under, or as a top-up. Quick play's own rooms and solo never play one, though Quick
   play may seat a player in a public room that does.
-- **The list**: `GET /v1/topics` sends the packs apart (`TopicListDto.packs`, each with its `price`), and only those
+- **The list**: `GET /v1/topics` sends the packs apart (`TopicListDto.packs`, each with its `price` and, by tag,
+  `descriptions`: what it holds, a sentence in every content language and English, server code in
+  `Shop.PACK_WORDS`, so a new pack needs no release but its icon), and only those
   with 100 approved questions or more (`PACK_LEAST`), so an older picker never offers one and none is sold before it
   is written. Дућан shows no pack; an older build reads the kind as unknown and hides it too, and in a room playing a
   pack shows the pack's id on its chip.
 - **The client**: the topic picker's last tile, Пакети, opens the packs. One the player owns is a topic like any
-  other; one they do not shows its questions and price under a lock and opens a card that sells it („Сви у твојој
-  соби га играју“), the pack picked once bought (`PackCard`, the shop's `ShopViewModel` buying). Words are
-  `PackStrings`. Analytics: buying stays `item_bought`.
+  other; one they do not shows its questions and price under a lock and opens a card that sells it: what it holds,
+  how many questions, and the price (the owner, 2026-11-30), the pack picked once bought (`PackCard`, the shop's
+  `ShopViewModel` buying). Under the packs, „Ускоро још пакета.“ Words are `PackStrings`. Analytics: buying stays
+  `item_bought`.
 - **Content**: topics that hold 300 accurate common questions are Пријатељи, Шерлок Холмс и Агата Кристи, НБА
   (history only) and Хари Потер (once each edition's names are settled per language); Мајнкрафт and Алан Форд hold
   about 150. Nothing rated for adults, no live game whose facts change each season. A pack's name is plain text,

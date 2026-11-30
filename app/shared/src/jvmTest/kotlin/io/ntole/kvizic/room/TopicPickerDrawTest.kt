@@ -121,10 +121,11 @@ class TopicPickerDrawTest {
                 write("topics-${skin.id}-packs", scene.renderSettled())
                 assertTrue("300 питања · 450 дуката" in scene.everyText(), "${skin.id}: ${scene.everyText()}")
                 assertFalse(words.wholeGroup in scene.everyText(), "${skin.id}: packs are picked one by one")
+                assertTrue(strings.packs.comingSoon in scene.everyText(), "${skin.id}: ${scene.everyText()}")
                 scene.tap("Пријатељи")
                 write("topics-${skin.id}-pack-card", scene.renderSettled())
                 assertEquals("PACK_FRIENDS", offered, skin.id)
-                assertTrue(scene.everyText().any { strings.packs.forRoom in it }, "${skin.id}: ${scene.everyText()}")
+                assertTrue(scene.everyText().any { "десет сезона" in it }, "${skin.id}: ${scene.everyText()}")
                 scene.tap("450")
                 scene.renderSettled()
                 assertEquals(listOf("PACK_FRIENDS"), picked, "${skin.id}: a pack bought is picked")
@@ -250,7 +251,19 @@ class TopicPickerDrawTest {
                 Topic("SCIENCE", "Наука и технологија", "Science", 4, groupId = "KNOWLEDGE"),
                 Topic("MUSIC", "Музика", "Music", 25, groupId = "ENTERTAINMENT"),
                 Topic("LANGUAGE", "Језик и књижевност", "Language", 12),
-                Topic("PACK_FRIENDS", "Пријатељи", "Friends", 300, price = 450),
+                Topic(
+                    "PACK_FRIENDS",
+                    "Пријатељи",
+                    "Friends",
+                    300,
+                    price = 450,
+                    descriptions =
+                        mapOf(
+                            "sr-Cyrl" to
+                                "Рос, Рејчел, Моника, Чендлер, Џои и Фиби кроз свих десет сезона: ликови, везе, " +
+                                "чувене сцене и реченице, гости и глумци.",
+                        ),
+                ),
             )
     }
 }

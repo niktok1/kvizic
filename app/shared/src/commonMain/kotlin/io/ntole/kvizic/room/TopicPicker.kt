@@ -21,8 +21,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextAlign
 import io.ntole.kvizic.analytics.tapped
 import io.ntole.kvizic.core.domain.language.SerbianScript
+import io.ntole.kvizic.core.domain.region.ContentLanguages
 import io.ntole.kvizic.core.domain.topic.Topic
 import io.ntole.kvizic.core.domain.topic.TopicGroup
 import io.ntole.kvizic.design.component.ButtonKind
@@ -74,7 +76,8 @@ class PackOffer(
  * typed. [picked] is what is picked, which [onChange] changes; [onDone] goes back to the settings, as back does from
  * the groups; from a group or the search, back goes to the groups. The packs of questions come last, under Пакети: one
  * the player has in [packs], or one picked already, as a room handed on keeps it, is a topic like any other; one they
- * have not shows its price and opens a card that sells it, the pack picked once it is bought.
+ * have not shows its price and opens a card that sells it, the pack picked once it is bought; under them, that more
+ * are coming.
  */
 @Composable
 internal fun TopicPicker(
@@ -165,7 +168,7 @@ internal fun TopicPicker(
                     }
 
                     open != null -> {
-                        Opened(sections[open], open, picked, onChange, tile, whole = sections[open].id != PACKS)
+                        Opened(sections[open], open, picked, onChange, tile, packs = sections[open].id == PACKS)
                     }
 
                     else -> {
@@ -199,7 +202,7 @@ internal fun TopicPicker(
     }
 }
 
-/** The card that sells [pack]: what is in it, why to buy it, and its price, or how many coins the player lacks. */
+/** The card that sells [pack]: what it holds, how many questions, and its price, or how many coins the player lacks. */
 @Composable
 internal fun PackCard(
     pack: Topic,
@@ -213,7 +216,9 @@ internal fun PackCard(
     val failure = offer.failure
     val said =
         listOfNotNull(
-            "${strings.game.questionCount.of(pack.questionCount, language)}. ${strings.packs.forRoom}",
+            nameIn(language, pack.descriptions[ContentLanguages.SERBIAN].orEmpty(), "", pack.descriptions)
+                .takeIf { it.isNotBlank() },
+            strings.game.questionCount.of(pack.questionCount, language),
             buy?.takeIf { it.missing > 0 }?.let { economy.missing.fill(economy.coins.of(it.missing, language)) },
             failure?.let { strings.failureText(it.error, it.retryAfter) },
         ).joinToString("\n")
@@ -277,7 +282,7 @@ private fun ColumnScope.Opened(
     picked: List<String>,
     onChange: (List<String>) -> Unit,
     tile: @Composable (Topic, Int) -> Unit,
-    whole: Boolean,
+    packs: Boolean,
 ) {
     val words = LocalStrings.current.game
     val space = KvizicTheme.space
@@ -288,7 +293,7 @@ private fun ColumnScope.Opened(
         KvizicText(section.name, Modifier.weight(1f), style = KvizicTheme.type.headline, maxLines = 1)
     }
     Spacer(Modifier.height(space.sm))
-    if (whole) {
+    if (!packs) {
         StageButton(
             words.wholeGroup,
             onClick =
@@ -304,6 +309,17 @@ private fun ColumnScope.Opened(
     }
     LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(space.xs)) {
         items(section.topics, key = { it.id }) { tile(it, tone) }
+        if (packs) {
+            item(key = "coming") {
+                KvizicText(
+                    LocalStrings.current.packs.comingSoon,
+                    Modifier.fillMaxWidth().padding(vertical = space.md),
+                    style = KvizicTheme.type.body,
+                    color = KvizicTheme.colors.onPageMuted,
+                    textAlign = TextAlign.Center,
+                )
+            }
+        }
     }
 }
 

@@ -13,6 +13,7 @@ import io.ntole.kvizic.server.db.appTables
 import io.ntole.kvizic.server.db.connectH2
 import io.ntole.kvizic.server.db.h2Url
 import io.ntole.kvizic.server.question.BankFixtures
+import io.ntole.kvizic.server.shop.Shop
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.jdbc.SchemaUtils
 import org.jetbrains.exposed.v1.jdbc.insert
@@ -141,12 +142,16 @@ class TopicStoreTest {
     }
 
     @Test
-    fun `the packs come apart from the topics, at their prices, once they hold enough`() {
+    fun `the packs come apart from the topics, at their prices and with their words, once they hold enough`() {
         val topic = TopicDto("SPORT", "Спорт", "Sport", questionCount = 5)
         val pack = TopicDto("PACK_A", "А", "A", questionCount = PACK_LEAST)
         val thin = TopicDto("PACK_B", "Б", "B", questionCount = PACK_LEAST - 1)
-        val list = topicList(listOf(topic, pack, thin), emptyList(), mapOf("PACK_A" to 450, "PACK_B" to 300))
+        val words = mapOf("PACK_A" to mapOf("en" to "All of A."))
+        val list = topicList(listOf(topic, pack, thin), emptyList(), mapOf("PACK_A" to 450, "PACK_B" to 300), words)
         assertEquals(listOf(topic), list.topics)
-        assertEquals(listOf(pack.copy(price = 450)), list.packs)
+        assertEquals(listOf(pack.copy(price = 450, descriptions = words.getValue("PACK_A"))), list.packs)
+        Shop.PACKS.keys.forEach { id ->
+            assertEquals((ContentLanguages.ALL + TopicStore.ENGLISH).toSet(), Shop.PACK_WORDS.getValue(id).keys, id)
+        }
     }
 }

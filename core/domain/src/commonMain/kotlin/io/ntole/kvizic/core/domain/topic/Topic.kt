@@ -11,6 +11,7 @@ package io.ntole.kvizic.core.domain.topic
  * under, or none, after every group. [names] is its name in the content languages, by tag
  * (`ContentLanguages`), `en` too; a server before them sends none, and [nameSr] is the Serbian one then.
  * [price] is set for a pack of questions, sold for that many coins: a room plays it only when its host owns it.
+ * [descriptions] is what a pack holds, by tag as [names].
  */
 public data class Topic(
     public val id: String,
@@ -20,6 +21,7 @@ public data class Topic(
     public val groupId: String? = null,
     public val names: Map<String, String> = emptyMap(),
     public val price: Int? = null,
+    public val descriptions: Map<String, String> = emptyMap(),
 )
 
 /**

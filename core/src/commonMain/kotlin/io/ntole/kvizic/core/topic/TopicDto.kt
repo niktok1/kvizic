@@ -11,7 +11,8 @@ import kotlinx.serialization.Serializable
  * alone). That is in `KvizicApi.Paths.TOPICS`; a moderator's route counts the whole approved bank, and a topic
  * just added 0. [groupId] is the [TopicGroupDto] a picker lists it under, or none, after every group. [names]
  * holds its name in the content languages by tag (`ContentLanguages`), `en` too; a server before them sends
- * none. [price] is what a pack of questions costs in coins, and 0 for a topic.
+ * none. [price] is what a pack of questions costs in coins, and 0 for a topic; [descriptions] is what a pack holds,
+ * by tag as [names], and none for a topic.
  */
 @Serializable
 public data class TopicDto(
@@ -22,6 +23,7 @@ public data class TopicDto(
     public val groupId: String? = null,
     public val names: Map<String, String> = emptyMap(),
     public val price: Int = 0,
+    public val descriptions: Map<String, String> = emptyMap(),
 )
 
 /**
