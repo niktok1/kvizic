@@ -3,6 +3,7 @@ package io.ntole.kvizic.server.topic
 import io.ntole.kvizic.core.question.QuestionStatus
 import io.ntole.kvizic.core.region.ContentLanguages
 import io.ntole.kvizic.core.region.Country
+import io.ntole.kvizic.core.topic.TopicDto
 import io.ntole.kvizic.server.db.QuestionCountries
 import io.ntole.kvizic.server.db.TopicGroupNames
 import io.ntole.kvizic.server.db.TopicGroups
@@ -137,5 +138,15 @@ class TopicStoreTest {
         // The moderator's overview counts the whole bank.
         assertEquals(4, count(null))
         assertEquals(0, transaction(database) { TopicStore.all(Country.HR).last().questionCount })
+    }
+
+    @Test
+    fun `the packs come apart from the topics, at their prices, once they hold enough`() {
+        val topic = TopicDto("SPORT", "Спорт", "Sport", questionCount = 5)
+        val pack = TopicDto("PACK_A", "А", "A", questionCount = PACK_LEAST)
+        val thin = TopicDto("PACK_B", "Б", "B", questionCount = PACK_LEAST - 1)
+        val list = topicList(listOf(topic, pack, thin), emptyList(), mapOf("PACK_A" to 450, "PACK_B" to 300))
+        assertEquals(listOf(topic), list.topics)
+        assertEquals(listOf(pack.copy(price = 450)), list.packs)
     }
 }

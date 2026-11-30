@@ -75,12 +75,18 @@ sealed interface LobbyCommand {
         val epoch: Long,
         val result: Result<PickResult>,
     ) : LobbyCommand
+
+    /** [playerId] bought the pack [packId] while seated here, so as host they may pick it at once. */
+    data class PackBought(
+        val playerId: String,
+        val packId: String,
+    ) : LobbyCommand
 }
 
 /**
  * Who a reservation is for, the name and avatar the lobby shows for them, the experience their level is,
  * the [country] they play from, which the questions are picked by, and the [frame], the title ([titleId]) and
- * the host [crown] they wear, none for none.
+ * the host [crown] they wear, none for none, and the [packs] of questions they own.
  */
 data class Seat(
     val playerId: String,
@@ -92,6 +98,7 @@ data class Seat(
     val frame: String = "",
     val titleId: String = "",
     val crown: String = "",
+    val packs: Set<String> = emptySet(),
 )
 
 sealed interface ReserveResult {

@@ -7,6 +7,7 @@ import io.ntole.kvizic.server.admin.LiveCounts
 import io.ntole.kvizic.server.plugins.ApiFailure
 import io.ntole.kvizic.server.rules.CoinRules
 import io.ntole.kvizic.server.rules.ScoringRules
+import io.ntole.kvizic.server.shop.Shop
 import kotlinx.coroutines.CoroutineName
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -142,6 +143,14 @@ class LobbyRegistry(
 
     /** A seat for the player in the lobby they are in, for a rejoin: none when they are in none. */
     fun lobbyOf(playerId: String): Lobby? = playerLobby[playerId]?.let { lobbies[it] }
+
+    /** [playerId] bought [itemId]: the lobby they sit in hears of a pack, so as its host they may pick it at once. */
+    fun bought(
+        playerId: String,
+        itemId: String,
+    ) {
+        if (itemId in Shop.PACKS) lobbyOf(playerId)?.send(LobbyCommand.PackBought(playerId, itemId))
+    }
 
     /**
      * Quick play: the player's own public lobby if they wait in one; otherwise a public lobby with room, one

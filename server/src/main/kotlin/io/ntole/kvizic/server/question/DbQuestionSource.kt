@@ -47,7 +47,8 @@ import kotlin.random.Random
  * each, then by when last), ties at random, most at the level the room chose and the rest beside it
  * ([DifficultyMix]), each at the level it plays at ([MeasuredDifficulty]), then asked from easy to hard.
  * When the topics hold too few, the rest come from every other topic ([PickResult.toppedUp]); when the
- * whole bank does, the game is shorter ([PickResult.shortened]).
+ * whole bank does, the game is shorter ([PickResult.shortened]). A question in a pack is asked only in a game that
+ * picked the pack: never in Све, another topic it is filed under, or a top-up.
  *
  * A question is common, with no countries, or scoped to some, and then asked only when every one of the
  * players' countries is among its own: a room of one country gets that country's and the common ones, a
@@ -65,6 +66,8 @@ class DbQuestionSource(
     private val random: Random = Random.Default,
     /** The part of a game taken from local questions, 0 to 1 (`LOCAL_SHARE`): 0 takes none on purpose. */
     private val localShare: Double = ServerConfig.DEFAULT_LOCAL_SHARE,
+    /** The packs of questions (`Shop.PACKS`): a question in one is asked only in a game whose topics name it. */
+    private val packs: Set<String> = emptySet(),
 ) : QuestionSource {
     init {
         require(localShare in 0.0..1.0) { "a local share is from 0 to 1, not $localShare" }
@@ -187,12 +190,26 @@ class DbQuestionSource(
                         },
                 )
             }
+        val locked = packs - topics.toSet()
+        val unlocked: Op<Boolean> =
+            if (locked.isEmpty()) {
+                Op.TRUE
+            } else {
+                notExists(
+                    QuestionTopics
+                        .select(QuestionTopics.questionId)
+                        .where {
+                            (QuestionTopics.questionId eq Questions.id) and (QuestionTopics.topicId inList locked)
+                        },
+                )
+            }
         // The flags read the question's language and revision, so the rows are grouped by them too.
         val grouped = listOf(Questions.id, Questions.difficulty, Questions.language, Questions.revision) + played
         return joined
             .select(listOf(Questions.id, Questions.difficulty, seenBy, lastSeen, options, local, readable) + played)
-            .where { (Questions.status eq QuestionStatus.APPROVED) and inTopics and eligible(audience.countries) }
-            .groupBy(*grouped.toTypedArray())
+            .where {
+                (Questions.status eq QuestionStatus.APPROVED) and inTopics and unlocked and eligible(audience.countries)
+            }.groupBy(*grouped.toTypedArray())
             .map { row ->
                 // A question no game has asked yet has no stats row.
                 Candidate(

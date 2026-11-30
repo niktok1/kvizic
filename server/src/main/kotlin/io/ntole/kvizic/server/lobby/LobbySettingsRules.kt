@@ -6,6 +6,7 @@ import io.ntole.kvizic.core.lobby.LobbySettingsDto
 import io.ntole.kvizic.core.lobby.Visibility
 import io.ntole.kvizic.core.question.Difficulty
 import io.ntole.kvizic.server.player.DisplayNames
+import io.ntole.kvizic.server.shop.Shop
 
 private val SEATS = KvizicApi.Limits.MIN_MAX_PLAYERS..KvizicApi.Limits.MAX_PLAYERS
 
@@ -20,13 +21,15 @@ fun LobbySettingsDto.tidied(): LobbySettingsDto =
 /**
  * Why [settings] are not ones a host of a [kind] lobby with [members] could pick, or null when they
  * are: a count or time off the lists, a size off 2 to 8 or below who is there already, a topic no topic
- * has, or no visibility or difficulty. A solo run takes only its own fixed format, at any level.
+ * has, a pack among the [locked] ones, or no visibility or difficulty. A solo run takes only its own fixed
+ * format, at any level.
  */
 fun settingsProblem(
     settings: LobbySettingsDto,
     kind: LobbyKind,
     knownTopics: Set<String>,
     members: Int = 0,
+    locked: Set<String> = emptySet(),
 ): String? =
     when {
         kind == LobbyKind.SOLO && settings.copy(
@@ -67,10 +70,23 @@ fun settingsProblem(
             "a topic no topic has"
         }
 
+        settings.topics.any { it in locked } -> {
+            "a pack the host does not have"
+        }
+
         else -> {
             null
         }
     }
+
+/**
+ * The packs a host who owns [owned] may not pick in a room whose topics are [current]: every pack but theirs and
+ * those the room plays already, which a host handed the room keeps.
+ */
+fun lockedPacks(
+    owned: Set<String>,
+    current: List<String> = emptyList(),
+): Set<String> = Shop.PACKS.keys - owned - current.toSet()
 
 /** The kind of lobby [settings] open, for one that is not a solo run. */
 fun kindOf(settings: LobbySettingsDto): LobbyKind =

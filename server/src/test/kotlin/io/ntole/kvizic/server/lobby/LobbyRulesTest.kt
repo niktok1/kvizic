@@ -55,4 +55,17 @@ class LobbyRulesTest {
         )
         assertNotNull(settingsProblem(fine, LobbyKind.SOLO, topics), "a solo run keeps its format")
     }
+
+    @Test
+    fun `a pack is picked by a host who owns it, and kept by a room that plays it`() {
+        val topics = setOf("SPORT", "PACK_FRIENDS")
+        val pack = LobbySettingsDto(topics = listOf("PACK_FRIENDS", "SPORT"))
+        val kind = LobbyKind.PRIVATE
+        assertNotNull(settingsProblem(pack, kind, topics, locked = lockedPacks(emptySet())))
+        assertNull(settingsProblem(pack, kind, topics, locked = lockedPacks(setOf("PACK_FRIENDS"))))
+        assertNull(settingsProblem(pack, kind, topics, locked = lockedPacks(emptySet(), listOf("PACK_FRIENDS"))))
+        assertNull(
+            settingsProblem(LobbySettingsDto(topics = listOf("SPORT")), kind, topics, locked = lockedPacks(emptySet())),
+        )
+    }
 }

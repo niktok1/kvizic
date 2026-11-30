@@ -22,7 +22,7 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.ZERO
 
 /** The topics the scenarios' lobbies know. */
-internal val TEST_TOPICS = setOf("GEOGRAPHY", "HISTORY", "SPORT")
+internal val TEST_TOPICS = setOf("GEOGRAPHY", "HISTORY", "SPORT", "PACK_FRIENDS")
 
 /** [count] questions of four answers, the first always right, so a test knows each by its source. */
 internal fun sampleQuestions(

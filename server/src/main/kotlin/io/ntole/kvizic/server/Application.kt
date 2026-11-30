@@ -126,7 +126,8 @@ fun Application.kvizicModule(
             timings = game.timings,
             limits = game.limits,
             scoring = game.scoring,
-            questions = parts.questions ?: DbQuestionSource(db, localShare = config.localShare),
+            questions =
+                parts.questions ?: DbQuestionSource(db, localShare = config.localShare, packs = Shop.PACKS.keys),
             results = parts.results ?: ResultWriter(db, background, log),
             topics = { topics.ids },
             coins = game.coins,
@@ -170,8 +171,9 @@ fun Application.kvizicModule(
         )
         playGamesRoutes(db, tokens, config, playGames, notifier)
         playerRoutes(db, playerDeleted = { playerId -> sessionEnded(playerId, null) })
-        shopRoutes(db, Shop.priced(config.shopPrices))
-        topicRoutes(db)
+        val shop = Shop.priced(config.shopPrices)
+        shopRoutes(db, shop, bought = registry::bought)
+        topicRoutes(db, shop)
         lobbyRoutes(
             db = db,
             registry = registry,

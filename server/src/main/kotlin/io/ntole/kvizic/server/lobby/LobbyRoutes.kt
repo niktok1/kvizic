@@ -28,6 +28,8 @@ import io.ntole.kvizic.server.plugins.clientAddress
 import io.ntole.kvizic.server.plugins.rateLimit
 import io.ntole.kvizic.server.plugins.receiveOrReject
 import io.ntole.kvizic.server.plugins.retryAfterSeconds
+import io.ntole.kvizic.server.shop.Shop
+import io.ntole.kvizic.server.shop.ShopStore
 
 /**
  * Everything about lobbies outside the socket: opening one, joining one by code, Quick play, a solo run
@@ -46,18 +48,19 @@ fun Route.lobbyRoutes(
     /**
      * The seat the caller takes, wherever it is taken: in the country their [KvizicApi.Headers.COUNTRY] names,
      * Serbia for none (a 1.0.x client), `UNKNOWN` for one this build does not know. A country said is kept as
-     * the player's last; none said leaves what was kept.
+     * the player's last; none said leaves what was kept. The packs of questions they own come with it.
      */
     suspend fun RoutingCall.seat(): Seat {
         val playerId = authenticatedPlayerId()
         val sessionId = authenticatedSessionId()
         val country = Country.parse(request.headers[KvizicApi.Headers.COUNTRY])
         // A validly signed token can outlive its player.
-        val player =
+        val (player, packs) =
             db.query {
-                PlayerStore.find(playerId)?.also {
+                PlayerStore.find(playerId)?.let {
                     PlayerStore.touch(playerId)
                     if (country != null) PlayerStore.setCountry(playerId, country)
+                    it to ShopStore.owned(playerId).filter(Shop.PACKS::containsKey).toSet()
                 }
             } ?: throw ApiFailure.unauthorized("unknown player")
         return Seat(
@@ -70,6 +73,7 @@ fun Route.lobbyRoutes(
             frame = player.frameId.orEmpty(),
             titleId = player.titleId.orEmpty(),
             crown = player.crownId.orEmpty(),
+            packs = packs,
         )
     }
 
@@ -104,8 +108,11 @@ fun Route.lobbyRoutes(
             post(KvizicApi.Paths.LOBBIES) {
                 val settings = call.receiveOrReject<CreateLobbyRequest>("lobby").settings.tidied()
                 val kind = kindOf(settings)
-                settingsProblem(settings, kind, topics(), members = 1)?.let { throw ApiFailure.invalidSettings(it) }
-                call.respond(HttpStatusCode.Created, registry.create(call.seat(), settings, kind).ticket())
+                val seat = call.seat()
+                settingsProblem(settings, kind, topics(), members = 1, locked = lockedPacks(seat.packs))?.let {
+                    throw ApiFailure.invalidSettings(it)
+                }
+                call.respond(HttpStatusCode.Created, registry.create(seat, settings, kind).ticket())
             }
         }
 

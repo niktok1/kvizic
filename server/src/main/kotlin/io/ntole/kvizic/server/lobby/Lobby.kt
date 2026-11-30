@@ -263,6 +263,10 @@ class Lobby(
             is LobbyCommand.QuestionsLoaded -> {
                 questionsLoaded(command.epoch, command.result)
             }
+
+            is LobbyCommand.PackBought -> {
+                members[command.playerId]?.let { it.packs += command.packId }
+            }
         }
     }
 
@@ -323,6 +327,7 @@ class Lobby(
                             frame = seat.frame,
                             titleId = seat.titleId,
                             crown = seat.crown,
+                            packs = seat.packs,
                             order = nextOrder++,
                             seat = freeSeat(),
                             activeAt = now(),
@@ -432,7 +437,8 @@ class Lobby(
         val wanted = asked.tidied()
         if (member.playerId != host) return reject(member, id, RejectCode.NOT_HOST)
         if (phase !is Phase.Waiting) return reject(member, id, RejectCode.WRONG_PHASE)
-        if (settingsProblem(wanted, kind, env.knownTopics(), members.size) != null) {
+        val locked = lockedPacks(member.packs, settings.topics)
+        if (settingsProblem(wanted, kind, env.knownTopics(), members.size, locked) != null) {
             return reject(member, id, RejectCode.INVALID_SETTINGS)
         }
         settings = wanted
@@ -1246,6 +1252,7 @@ class Lobby(
     ) {
         val levelChanged = Levels.of(member.xp).number != Levels.of(seat.xp).number
         member.xp = seat.xp
+        member.packs = seat.packs
         val same =
             member.name == seat.name &&
                 member.avatar == seat.avatar &&
@@ -1593,6 +1600,7 @@ class Lobby(
         var frame: String,
         var titleId: String,
         var crown: String,
+        var packs: Set<String>,
         val order: Long,
         val seat: Int,
         var activeAt: ComparableTimeMark,

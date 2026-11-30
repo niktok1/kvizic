@@ -96,6 +96,24 @@ class DbQuestionSourceTest {
     }
 
     @Test
+    fun `a pack's questions are asked only in a game that picked the pack`() {
+        bank {
+            topic("PACK_X", createdAt = 4)
+            (1..3).forEach { question("g$it", listOf("GEOGRAPHY")) }
+            question("p1", listOf("PACK_X", "GEOGRAPHY"))
+            question("p2", listOf("PACK_X"))
+        }
+        val packed = DbQuestionSource(Db(database), Random(3), packs = setOf("PACK_X"))
+        val asked = { topics: List<String> ->
+            runBlocking { packed.pick(PickRequest(10, topics, setOf("ana"))) }.questions.map { it.questionId }.toSet()
+        }
+        val base = setOf("g1", "g2", "g3")
+        assertEquals(base, asked(emptyList()), "Све leaves it out")
+        assertEquals(base, asked(listOf("GEOGRAPHY")), "so do a topic it is filed under and the top-up")
+        assertEquals(base + setOf("p1", "p2"), asked(listOf("PACK_X")), "picked, it plays, topped up from the rest")
+    }
+
+    @Test
     fun `the questions the lobby saw least come first, then those seen longest ago`() {
         bank {
             (1..6).forEach { question("q$it", listOf("SPORT")) }

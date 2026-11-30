@@ -21,12 +21,13 @@ import io.ntole.kvizic.server.plugins.receiveOrReject
 
 /**
  * The shop: what it sells, [items] at their prices, buying with coins, and wearing what was bought. Each change
- * answers the profile.
+ * answers the profile, and each buy is told to [bought].
  */
 fun Route.shopRoutes(
     db: Db,
     items: List<ShopItemDto>,
     clock: () -> Long = System::currentTimeMillis,
+    bought: (playerId: String, itemId: String) -> Unit = { _, _ -> },
 ) {
     authenticate(JWT_AUTH) {
         rateLimit(RouteLimit.ME) {
@@ -43,6 +44,7 @@ fun Route.shopRoutes(
                         ShopStore.buy(playerId, item, clock())
                         ProfileStore.of(playerId)
                     } ?: throw ApiFailure.unauthorized("unknown player")
+                bought(playerId, item.id)
                 call.respond(profile)
             }
 

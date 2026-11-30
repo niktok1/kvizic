@@ -10,7 +10,8 @@ public data class ShopDto(
 
 /**
  * One thing the shop sells, for [price] coins. An avatar or a frame is drawn by the client, which hides one it
- * has no drawing for; a title is words, its [names] by content language (`ContentLanguages`), `en` too.
+ * has no drawing for; a title is words, its [names] by content language (`ContentLanguages`), `en` too. A pack's
+ * [id] is the topic its questions are filed under (`TopicListDto.packs`).
  */
 @Serializable
 public data class ShopItemDto(
@@ -27,6 +28,7 @@ public enum class ShopItemKind {
     FRAME,
     TITLE,
     CROWN,
+    PACK,
     UNKNOWN,
 }
 

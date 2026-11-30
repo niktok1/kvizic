@@ -327,6 +327,27 @@ class LobbyLifecycleTest {
             lobby.assertInvariants()
         }
 
+    @Test
+    fun `a host picks a pack bought while seated, and the room keeps it when the host goes`() =
+        runTest {
+            val lobby = LobbyScenario(this)
+            val ana = lobby.player("ana").join()
+            val boris = lobby.player("boris").join()
+            val pack = LobbySettingsDto(topics = listOf("PACK_FRIENDS"))
+
+            assertEquals(RejectCode.INVALID_SETTINGS, ana.answerTo(ana.settings(pack)))
+            lobby.lobby.send(LobbyCommand.PackBought("ana", "PACK_FRIENDS"))
+            lobby.settle()
+            assertNull(ana.answerTo(ana.settings(pack)))
+
+            ana.leave()
+            lobby.settle()
+            assertNull(boris.answerTo(boris.settings(pack.copy(questionCount = 5))), "the room keeps what it plays")
+            assertNull(boris.answerTo(boris.settings(pack.copy(topics = listOf("SPORT")))))
+            assertEquals(RejectCode.INVALID_SETTINGS, boris.answerTo(boris.settings(pack)), "but cannot take it back")
+            lobby.assertInvariants()
+        }
+
     private fun TestPlayer.settings(settings: LobbySettingsDto): Int =
         nextId().also {
             say(ClientMessage.UpdateSettings(it, settings))
