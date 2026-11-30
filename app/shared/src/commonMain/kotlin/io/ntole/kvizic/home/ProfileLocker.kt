@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -49,6 +50,8 @@ import io.ntole.kvizic.design.sound.cued
 import io.ntole.kvizic.language.LocalLanguage
 import io.ntole.kvizic.language.LocalStrings
 import io.ntole.kvizic.language.avatarName
+import io.ntole.kvizic.language.failureText
+import io.ntole.kvizic.navigation.SystemBack
 import io.ntole.kvizic.shop.nameOf
 import io.ntole.kvizic.shop.worn
 
@@ -126,12 +129,14 @@ private fun ItemArt(
         }
 
         else -> {
+            val caption = KvizicTheme.type.caption
             KvizicText(
                 name,
-                style = KvizicTheme.type.caption,
+                style = caption,
                 color = if (id != null) colors.primary else colors.onRaisedMuted,
-                maxLines = 2,
+                maxLines = 1,
                 textAlign = TextAlign.Center,
+                autoSize = TextAutoSize.StepBased(caption.style.fontSize * TITLE_LEAST, caption.style.fontSize),
             )
         }
     }
@@ -154,6 +159,7 @@ internal fun BoxScope.LockerSheet(
     val pick = tappedAt("profile.item") { index -> onWear(kind, options[index]) }
     val close = tapped("profile.close", onClick = onClose)
     val closeSounding = cued(Cue.TAP_SOFT, close)
+    SystemBack(enabled = true, onBack = onClose)
     BoxWithConstraints(Modifier.matchParentSize()) {
         Box(
             Modifier
@@ -189,6 +195,13 @@ internal fun BoxScope.LockerSheet(
                     }
                     StageIconButton(KvizicIcons.Cross, strings.reactions.close, onClick = close, small = true)
                 }
+                (if (kind == ShopItemKind.AVATAR) state.avatarFailure else state.wearFailure)?.let { failure ->
+                    KvizicText(
+                        strings.failureText(failure.error, failure.retryAfter),
+                        style = KvizicTheme.type.caption,
+                        color = colors.loss,
+                    )
+                }
                 FlowRow(
                     Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(space.sm),
@@ -222,7 +235,11 @@ private fun Option(
             .semantics(mergeDescendants = true) {
                 contentDescription = name
                 selected = chosen
-            }.clickable(role = Role.Button, onClick = cued(Cue.TAP_SOFT, onClick)),
+            }.clickable(
+                enabled = kind == ShopItemKind.AVATAR || !state.wearing,
+                role = Role.Button,
+                onClick = cued(Cue.TAP_SOFT, onClick),
+            ),
         kind = if (chosen) PanelKind.OWN else PanelKind.PLAIN,
         padding = space.sm,
     ) {
@@ -297,3 +314,4 @@ private fun optionName(
 
 private const val SCRIM = 0.6f
 private const val SHEET_SHARE = 0.75f
+private const val TITLE_LEAST = 0.6f
