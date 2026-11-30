@@ -52,7 +52,7 @@ class ResultWriterTest {
             SchemaUtils.create(*appTables)
             BankFixtures.topic("GEOGRAPHY", createdAt = 1)
             BankFixtures.topic("SPORT", createdAt = 2)
-            listOf("ana", "boris", "ceca").forEach { BankFixtures.player(it) }
+            listOf("ana", "boris", "ceca", "dana").forEach { BankFixtures.player(it) }
             BankFixtures.question("q1", listOf("GEOGRAPHY"))
             BankFixtures.question("q2", listOf("SPORT"))
         }
@@ -330,6 +330,46 @@ class ResultWriterTest {
                     .where {
                         Profiles.playerId eq "ana"
                     }.single()[Profiles.soloBestScore],
+            )
+        }
+    }
+
+    @Test
+    fun `rooms and solo runs are counted apart`() {
+        fun player(
+            id: String,
+            score: Int,
+            rank: Int,
+            finished: Boolean = true,
+        ) = PlayerRecord(id, score, correct = 1, answered = 2, rank = rank, finished = finished, won = rank == 1)
+        val four =
+            listOf(
+                player("ana", 300, 1),
+                player("boris", 120, 2),
+                player("ceca", 90, 3, finished = false),
+                player("dana", 10, 4),
+            )
+        write(game(players = four, spectators = emptyList()))
+        write(game())
+        write(game(kind = LobbyKind.SOLO, players = listOf(player("ana", 900, 1)), spectators = emptyList()))
+
+        read {
+            assertEquals(
+                mapOf(
+                    "ana" to listOf(2, 1, 1, 300),
+                    "boris" to listOf(0, 0, 1, 120),
+                    "ceca" to listOf(0, 0, 0, null),
+                    "dana" to listOf(0, 0, 0, 10),
+                ),
+                Profiles.selectAll().associate {
+                    it[Profiles.playerId] to
+                        listOf(
+                            it[Profiles.soloAnswersGiven],
+                            it[Profiles.soloAnswersCorrect],
+                            it[Profiles.podiums],
+                            it[Profiles.bestRoomScore],
+                        )
+                },
             )
         }
     }

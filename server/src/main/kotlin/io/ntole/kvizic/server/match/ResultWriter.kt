@@ -124,8 +124,11 @@ class ResultWriter(
                 row[answersCorrect] = answersCorrect + player.correct
                 if (record.kind == LobbyKind.SOLO) {
                     row[soloRuns] = soloRuns + 1
+                    row[soloAnswersGiven] = soloAnswersGiven + player.answered
+                    row[soloAnswersCorrect] = soloAnswersCorrect + player.correct
                 } else if (player.finished) {
                     row[xp] = xp + Levels.award(player.correct, player.won)
+                    if (player.rank <= PODIUM_PLACES && record.players.size >= PODIUM_LEAST) row[podiums] = podiums + 1
                 }
                 if (player.coins > 0) row[coins] = coins + player.coins
                 if (record.isPerfectFor(player)) row[perfectGames] = perfectGames + 1
@@ -141,6 +144,11 @@ class ResultWriter(
                     row[best] = player.score
                     row[bestAt] = now
                 }
+            } else if (player.finished) {
+                val best = Profiles.bestRoomScore
+                Profiles.update({
+                    (Profiles.playerId eq player.playerId) and (best.isNull() or (best less player.score))
+                }) { row -> row[best] = player.score }
             }
         }
 
@@ -246,3 +254,6 @@ class ResultWriter(
         ids.filterNot { it in existing }.forEach(insert)
     }
 }
+
+private const val PODIUM_PLACES = 3
+private const val PODIUM_LEAST = 4

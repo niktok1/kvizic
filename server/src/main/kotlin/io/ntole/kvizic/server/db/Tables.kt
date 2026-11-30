@@ -104,6 +104,16 @@ object Profiles : Table("profiles") {
     val answersCorrect = integer("answers_correct").default(0)
     val soloRuns = integer("solo_runs").default(0)
 
+    /** The answers given and right in solo runs, of the totals above. */
+    val soloAnswersGiven = integer("solo_answers_given").default(0)
+    val soloAnswersCorrect = integer("solo_answers_correct").default(0)
+
+    /** Room games finished in the first three places, of four players or more. */
+    val podiums = integer("podiums").default(0)
+
+    /** The best score of a room game played to its end, null before one. */
+    val bestRoomScore = integer("best_room_score").nullable()
+
     /** Experience earned in finished games in a room, none in solo (`Levels`). */
     val xp = integer("xp").default(0)
 

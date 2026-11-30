@@ -66,6 +66,10 @@ object ProfileStore {
                     soloBestVeryEasyScore = row[Profiles.soloBestVeryEasyScore],
                     soloBestEasyScore = row[Profiles.soloBestEasyScore],
                     soloBestHardScore = row[Profiles.soloBestHardScore],
+                    soloAnswersGiven = row[Profiles.soloAnswersGiven],
+                    soloAnswersCorrect = row[Profiles.soloAnswersCorrect],
+                    podiums = row[Profiles.podiums],
+                    bestRoomScore = row[Profiles.bestRoomScore],
                 ),
         )
     }
@@ -90,6 +94,10 @@ object ProfileStore {
             Profiles.soloBestVeryEasyScore,
             Profiles.soloBestEasyScore,
             Profiles.soloBestHardScore,
+            Profiles.soloAnswersGiven,
+            Profiles.soloAnswersCorrect,
+            Profiles.podiums,
+            Profiles.bestRoomScore,
         ).where { Players.id eq playerId }
             .singleOrNull()
 }
