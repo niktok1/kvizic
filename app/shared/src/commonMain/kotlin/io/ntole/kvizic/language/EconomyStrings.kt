@@ -80,9 +80,15 @@ internal val SerbianCyrillicEconomyStrings: EconomyStrings =
         missing = "Треба ти још {0}",
         plainFrame = "Обичан",
         plainCrown = "Обична",
-        frameNames = listOf("Пролеће", "Шлауф", "Јесен", "Шал", "Лампице", "Крофна", "Миље", "Локвањ"),
-        crownNames = listOf("Венчић", "Шешир", "Печурка", "Капа", "Журка", "Џезва", "Карте", "Гнездо"),
-        animalNames = listOf("Орао", "Пантер", "Крокодил", "Ајкула", "Тигар", "Лав"),
+        frameNames =
+            listOf("Пролеће", "Шлауф", "Јесен", "Шал", "Лампице", "Крофна", "Миље", "Локвањ") +
+                listOf("Плоча", "Бојице", "Паприке", "Саће"),
+        crownNames =
+            listOf("Венчић", "Шешир", "Печурка", "Капа", "Журка", "Џезва", "Карте", "Гнездо") +
+                listOf("Новине", "Кувар", "Мед"),
+        animalNames =
+            listOf("Орао", "Пантер", "Крокодил", "Ајкула", "Тигар", "Лав") +
+                listOf("Слон", "Носорог", "Горила", "Бели медвед"),
     )
 
 internal val CroatianEconomyStrings: EconomyStrings =
@@ -100,9 +106,15 @@ internal val CroatianEconomyStrings: EconomyStrings =
         missing = "Treba ti još {0}",
         plainFrame = "Običan",
         plainCrown = "Obična",
-        frameNames = listOf("Proljeće", "Šlauf", "Jesen", "Šal", "Lampice", "Krafna", "Milje", "Lopoč"),
-        crownNames = listOf("Vjenčić", "Šešir", "Gljiva", "Kapa", "Tulum", "Džezva", "Karte", "Gnijezdo"),
-        animalNames = listOf("Orao", "Pantera", "Krokodil", "Morski pas", "Tigar", "Lav"),
+        frameNames =
+            listOf("Proljeće", "Šlauf", "Jesen", "Šal", "Lampice", "Krafna", "Milje", "Lopoč") +
+                listOf("Ploča", "Bojice", "Paprike", "Saće"),
+        crownNames =
+            listOf("Vjenčić", "Šešir", "Gljiva", "Kapa", "Tulum", "Džezva", "Karte", "Gnijezdo") +
+                listOf("Novine", "Kuhar", "Med"),
+        animalNames =
+            listOf("Orao", "Pantera", "Krokodil", "Morski pas", "Tigar", "Lav") +
+                listOf("Slon", "Nosorog", "Gorila", "Bijeli medvjed"),
     )
 
 internal val BosnianEconomyStrings: EconomyStrings =
@@ -120,9 +132,15 @@ internal val BosnianEconomyStrings: EconomyStrings =
         missing = "Treba ti još {0}",
         plainFrame = "Običan",
         plainCrown = "Obična",
-        frameNames = listOf("Proljeće", "Šlauf", "Jesen", "Šal", "Lampice", "Krofna", "Milje", "Lokvanj"),
-        crownNames = listOf("Vjenčić", "Šešir", "Pečurka", "Kapa", "Žurka", "Džezva", "Karte", "Gnijezdo"),
-        animalNames = listOf("Orao", "Panter", "Krokodil", "Ajkula", "Tigar", "Lav"),
+        frameNames =
+            listOf("Proljeće", "Šlauf", "Jesen", "Šal", "Lampice", "Krofna", "Milje", "Lokvanj") +
+                listOf("Ploča", "Bojice", "Paprike", "Saće"),
+        crownNames =
+            listOf("Vjenčić", "Šešir", "Pečurka", "Kapa", "Žurka", "Džezva", "Karte", "Gnijezdo") +
+                listOf("Novine", "Kuhar", "Med"),
+        animalNames =
+            listOf("Orao", "Panter", "Krokodil", "Ajkula", "Tigar", "Lav") +
+                listOf("Slon", "Nosorog", "Gorila", "Bijeli medvjed"),
     )
 
 internal val SlovenianEconomyStrings: EconomyStrings =
@@ -140,9 +158,15 @@ internal val SlovenianEconomyStrings: EconomyStrings =
         missing = "Rabiš še {0}",
         plainFrame = "Navaden",
         plainCrown = "Navadna",
-        frameNames = listOf("Pomlad", "Rešilec", "Jesen", "Šal", "Lučke", "Krof", "Prtiček", "Lokvanj"),
-        crownNames = listOf("Venček", "Klobuk", "Goba", "Kapa", "Zabava", "Džezva", "Karte", "Gnezdo"),
-        animalNames = listOf("Orel", "Panter", "Krokodil", "Morski pes", "Tiger", "Lev"),
+        frameNames =
+            listOf("Pomlad", "Rešilec", "Jesen", "Šal", "Lučke", "Krof", "Prtiček", "Lokvanj") +
+                listOf("Plošča", "Barvice", "Paprike", "Satovje"),
+        crownNames =
+            listOf("Venček", "Klobuk", "Goba", "Kapa", "Zabava", "Džezva", "Karte", "Gnezdo") +
+                listOf("Časopis", "Kuhar", "Med"),
+        animalNames =
+            listOf("Orel", "Panter", "Krokodil", "Morski pes", "Tiger", "Lev") +
+                listOf("Slon", "Nosorog", "Gorila", "Beli medved"),
     )
 
 internal val MacedonianEconomyStrings: EconomyStrings =
@@ -160,9 +184,15 @@ internal val MacedonianEconomyStrings: EconomyStrings =
         missing = "Ти треба уште {0}",
         plainFrame = "Обична",
         plainCrown = "Обична",
-        frameNames = listOf("Пролет", "Шлауф", "Есен", "Шал", "Светилки", "Крофна", "Миље", "Локвањ"),
-        crownNames = listOf("Венче", "Шешир", "Печурка", "Капа", "Журка", "Џезве", "Карти", "Гнездо"),
-        animalNames = listOf("Орел", "Пантер", "Крокодил", "Ајкула", "Тигар", "Лав"),
+        frameNames =
+            listOf("Пролет", "Шлауф", "Есен", "Шал", "Светилки", "Крофна", "Миље", "Локвањ") +
+                listOf("Плоча", "Боици", "Пиперки", "Саќе"),
+        crownNames =
+            listOf("Венче", "Шешир", "Печурка", "Капа", "Журка", "Џезве", "Карти", "Гнездо") +
+                listOf("Весник", "Готвач", "Мед"),
+        animalNames =
+            listOf("Орел", "Пантер", "Крокодил", "Ајкула", "Тигар", "Лав") +
+                listOf("Слон", "Носорог", "Горила", "Бела мечка"),
     )
 
 internal val EnglishEconomyStrings: EconomyStrings =
@@ -181,8 +211,12 @@ internal val EnglishEconomyStrings: EconomyStrings =
         plainFrame = "Plain",
         plainCrown = "Plain",
         frameNames =
-            listOf("Spring", "Swim ring", "Autumn", "Scarf", "Fairy lights", "Doughnut", "Doily", "Water lily"),
+            listOf("Spring", "Swim ring", "Autumn", "Scarf", "Fairy lights", "Doughnut", "Doily", "Water lily") +
+                listOf("Record", "Crayons", "Peppers", "Honeycomb"),
         crownNames =
-            listOf("Daisy chain", "Straw hat", "Mushroom", "Beanie", "Party hat", "Coffee pot", "Cards", "Nest"),
-        animalNames = listOf("Eagle", "Panther", "Crocodile", "Shark", "Tiger", "Lion"),
+            listOf("Daisy chain", "Straw hat", "Mushroom", "Beanie", "Party hat", "Coffee pot", "Cards", "Nest") +
+                listOf("Paper hat", "Chef's hat", "Honey jar"),
+        animalNames =
+            listOf("Eagle", "Panther", "Crocodile", "Shark", "Tiger", "Lion") +
+                listOf("Elephant", "Rhino", "Gorilla", "Polar bear"),
     )

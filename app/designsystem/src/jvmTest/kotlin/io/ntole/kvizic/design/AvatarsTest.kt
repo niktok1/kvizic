@@ -32,7 +32,7 @@ import kotlin.test.assertTrue
 /**
  * Every avatar the server hands out or sells is drawn, each its own drawing, and so is every frame and every crown,
  * in every skin; with `KVIZIC_DESIGN_DIR` set, sheets of them are written there for the owner to judge: the animals
- * large and at a lobby strip's size, each frame with the crown it goes with, and every animal on every seat's colour.
+ * large and at a lobby strip's size, each frame with a crown, and every animal on every seat's colour.
  */
 class AvatarsTest {
     @Test
@@ -105,7 +105,7 @@ class AvatarsTest {
                                         host = seat && i == 0,
                                         level = LEVEL.takeIf { seat },
                                         frame = pair?.let { FrameArt.DRAWN[it] },
-                                        crown = pair?.let { CrownArt.DRAWN[it] },
+                                        crown = pair?.let { CrownArt.DRAWN.getOrNull(it) },
                                         dimmed = seat && i == FRAMED.lastIndex,
                                     )
                                 }
@@ -183,7 +183,7 @@ class AvatarsTest {
 
     private companion object {
         const val SHEET_WIDTH = 1_500
-        const val SHEET_HEIGHT = 2_400
+        const val SHEET_HEIGHT = 3_200
         const val SEATS_WIDTH = 1_500
         const val SEATS_HEIGHT = 920
         const val HOST_CANVAS = 240

@@ -5,15 +5,19 @@ import io.ntole.kvizic.core.player.ShopItemDto
 import io.ntole.kvizic.core.player.ShopItemKind
 
 /**
- * What the shop sells, in the order it shows them: frames and host crowns, eight things friends know each, in pairs
- * that go together, and the predators, every item of a kind at one price, so nothing worn shows who played more,
- * all drawn by the client, which hides an item it has no drawing for, so a new one goes on sale once a release
+ * What the shop sells, in the order it shows them: frames and host crowns, everyday things friends know, most in
+ * pairs that go together, and the wild animals, every item of a kind at one price, so nothing worn shows who played
+ * more, all drawn by the client, which hides an item it has no drawing for, so a new one goes on sale once a release
  * draws it; and the packs of questions, sold in the topic picker. `SHOP_PRICES` sets any price on a server
  * ([priced]).
  */
 object Shop {
-    private val FRAMES = listOf("spring", "swimring", "autumn", "scarf", "lights", "donut", "doily", "lily")
-    private val CROWNS = listOf("daisies", "hat", "mushroom", "beanie", "party", "dzezva", "cards", "nest")
+    private val FRAMES =
+        listOf("spring", "swimring", "autumn", "scarf", "lights", "donut", "doily", "lily") +
+            listOf("record", "crayons", "peppers", "honeycomb")
+    private val CROWNS =
+        listOf("daisies", "hat", "mushroom", "beanie", "party", "dzezva", "cards", "nest") +
+            listOf("paper", "chef", "honey")
 
     /**
      * The packs of questions, each the id of the topic its questions are filed under, at about 1.5 coins for each

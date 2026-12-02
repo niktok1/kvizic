@@ -186,17 +186,20 @@ the shop, **Дућан** (Dućan; Trgovina in Slovenian, Дуќан in Macedonia
   `Lobby.finishGame` works it out beside the experience, `FinalStandingView.coinsEarned` shows it to the room,
   and `ResultWriter` adds it in the game's transaction (`profiles.coins`, and `match_players.coins` beside the
   standing, so every coin earned is kept with its game).
-- **The shop** (`Shop`, server code; the owner's set, 2026-12-02): eight host crowns and eight frames, things
-  friends know, in pairs that go together (Венчић and Пролеће, Шешир and Шлауф, Печурка and Јесен, Капа and Шал,
-  Журка and Лампице, Џезва and Крофна, Карте and Миље, Гнездо and Локвањ), and six predators (eagle, panther,
-  crocodile, shark, tiger, lion). **One price per kind**, so nothing worn shows who played more: a crown 150, a
+- **The shop** (`Shop`, server code; the owner's set, 2026-12-02): eleven host crowns and twelve frames, things
+  friends know, most in pairs that go together (Венчић and Пролеће, Шешир and Шлауф, Печурка and Јесен, Капа and Шал,
+  Журка and Лампице, Џезва and Крофна, Карте and Миље, Гнездо and Локвањ, Новине and Бојице, Кувар and Паприке,
+  Мед and Саће; Плоча alone, since headphones read as a padlock on a seat), and ten wild animals (eagle, panther,
+  crocodile, shark, tiger, lion, elephant, rhino, gorilla, polar bear), drawn in `avatar/wild`: the predators stern,
+  never a smile, small teeth where the animal has them, never gore nor scary to a child (the eagle the sternest), and
+  the elephant, the rhino and the gorilla calm, with no frown and no teeth. **One price per kind**, so nothing worn shows who played more: a crown 150, a
   frame 200, an animal 400. Never metal, gems, laurels or stars, nothing that reads as a rank, and no club's or
   flag's colours (no red and white scarf, no blue with white or yellow). Everybody starts the same: a plain gray
   ring and the plain crown, free; the seat's colour fills the disc behind the animal, so two players with the same
   one are still told apart. The sixteen free avatars stay free. The art is `CrownArt` and `FrameArt`, a file for
   each pair in `avatar/wear`, in the skin's `AvatarPalette`: a crown sits on the head, so the host still reads as
-  host; a frame covers the plain ring's band (the doughnut, the swim ring, the scarf and the leaves grow in over
-  the animal's edge), keeps off the crown's top and the level badge's corner, and while one is worn the skin draws
+  host; a frame covers the plain ring's band (some, as the doughnut and the record, grow in over the animal's
+  edge), keeps off the crown's top and the level badge's corner, and while one is worn the skin draws
   no plain ring over the animal. **Prices change with no code change**: `SHOP_PRICES` (a Render variable,
   `id=price` comma-separated, `ServerConfig.parseShopPrices`) overrides any item's price, and an id the shop does
   not sell fails at boot (`Shop.priced`). A client hides an item it has no drawing for, so a new one goes on sale
