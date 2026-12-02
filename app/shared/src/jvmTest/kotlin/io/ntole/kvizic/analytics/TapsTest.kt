@@ -34,6 +34,7 @@ import io.ntole.kvizic.core.domain.player.ShopItemKind
 import io.ntole.kvizic.core.domain.topic.Topic
 import io.ntole.kvizic.core.domain.topic.TopicGroup
 import io.ntole.kvizic.descriptions
+import io.ntole.kvizic.design.avatar.AvatarArt
 import io.ntole.kvizic.design.sound.Cue
 import io.ntole.kvizic.design.sound.Cues
 import io.ntole.kvizic.design.sound.LocalCues
@@ -425,22 +426,24 @@ class TapsTest {
                 ShopItem("frame.iron", ShopItemKind.FRAME, 100),
                 ShopItem("frame.bronze", ShopItemKind.FRAME, 250),
                 ShopItem("crown.iron", ShopItemKind.CROWN, 80),
+                ShopItem(AvatarArt.EAGLE, ShopItemKind.AVATAR, 400),
             )
         val shown = { tab: ShopItemKind, selected: String? -> ShopState(items, owner, tab, selected) }
         listOf(
-            Triple(ShopItemKind.FRAME, null, emptySet()),
-            Triple(ShopItemKind.FRAME, "frame.bronze", setOf("shop.buy")),
-            Triple(ShopItemKind.FRAME, "frame.iron", setOf("shop.take_off")),
-            Triple(ShopItemKind.CROWN, "crown.iron", setOf("shop.wear")),
-        ).forEach { (tab, selected, button) ->
+            ShopState(items, owner) to setOf("shop.short"),
+            ShopState(items, owner, explaining = true) to setOf("shop.short", "shop.explain"),
+            shown(ShopItemKind.FRAME, null) to setOf("shop.take_off"),
+            shown(ShopItemKind.FRAME, "frame.bronze") to setOf("shop.buy"),
+            shown(ShopItemKind.CROWN, "crown.iron") to setOf("shop.wear"),
+        ).forEach { (state, button) ->
             assertEquals(
                 setOf("shop.tab", "shop.item") + button,
-                elementsTapped { ShopScreen(shown(tab, selected), ShopActions()) },
-                "$tab $selected",
+                elementsTapped { ShopScreen(state, ShopActions()) },
+                "${state.tab} ${state.selected}",
             )
         }
         assertEquals(
-            setOf("shop.tab", "shop.item", "shop.failure_ok"),
+            setOf("shop.tab", "shop.item", "shop.short", "shop.failure_ok"),
             elementsTapped {
                 ShopScreen(ShopState(items, owner, failure = HomeFailure(CoreError.NETWORK)), ShopActions())
             },

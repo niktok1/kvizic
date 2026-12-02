@@ -43,6 +43,7 @@ import io.ntole.kvizic.core.domain.lobby.LobbyKind
 import io.ntole.kvizic.core.domain.lobby.LobbySessionState
 import io.ntole.kvizic.core.domain.lobby.LobbySettings
 import io.ntole.kvizic.core.domain.lobby.LobbyVisibility
+import io.ntole.kvizic.core.domain.player.ShopItemKind
 import io.ntole.kvizic.core.domain.region.Country
 import io.ntole.kvizic.core.domain.session.CurrentSession
 import io.ntole.kvizic.core.domain.topic.GetTopics
@@ -206,7 +207,11 @@ private fun Screens(usage: UsageTracker) {
             }
 
             Screen.Profile -> {
-                Profile(onBack = { navigator.back() }, onShop = { navigator.open(Screen.Shop) })
+                val shop = koinViewModel<ShopViewModel>()
+                Profile(onBack = { navigator.back() }) { tab ->
+                    tab?.let(shop::selectTab)
+                    navigator.open(Screen.Shop)
+                }
             }
 
             Screen.Shop -> {
@@ -337,18 +342,19 @@ private fun shopActions(viewModel: ShopViewModel): ShopActions =
         selectTab = viewModel::selectTab,
         select = viewModel::select,
         act = viewModel::act,
+        explain = viewModel::explain,
         retry = viewModel::shown,
         dismissFailure = viewModel::dismissFailure,
     )
 
 /**
- * The player's profile, read as Home reads it, with their coins in its bar, which open the shop; their avatar picked
- * is sent at once when it is left.
+ * The player's profile, read as Home reads it, with their coins in its bar, which open the shop, or on a tab of its
+ * own; their avatar picked is sent at once when it is left.
  */
 @Composable
 private fun ColumnScope.Profile(
     onBack: () -> Unit,
-    onShop: () -> Unit,
+    onShop: (ShopItemKind?) -> Unit,
 ) {
     val viewModel = koinViewModel<HomeViewModel>()
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -358,14 +364,14 @@ private fun ColumnScope.Profile(
     BackTopBar(
         onBack = onBack,
         title = LocalStrings.current.game.profile,
-        actions = { state.profile?.let { Balance(it.coins, onClick = tapped("profile.balance", onClick = onShop)) } },
+        actions = { state.profile?.let { Balance(it.coins, onClick = tapped("profile.balance") { onShop(null) }) } },
     )
     Below {
         ProfileScreen(
             state,
             topics,
             onWear = viewModel::wear,
-            onShop = onShop,
+            onShop = { onShop(null) },
             onPlayGames = viewModel::linkPlayGames,
         )
     }

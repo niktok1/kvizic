@@ -73,6 +73,10 @@ class ShopViewModelTest {
                 )
             shop.shown()
             testScheduler.advanceUntilIdle()
+            assertEquals(ShopItemKind.AVATAR, shop.state.value.tab)
+            shop.explain(true)
+            shop.selectTab(ShopItemKind.FRAME)
+            assertEquals(false, shop.state.value.explaining)
             shop.select("frame.iron")
 
             repeat(3) {

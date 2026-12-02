@@ -205,12 +205,17 @@ the shop, **Дућан** (Dućan; Trgovina in Slovenian, Дуќан in Macedonia
   host's head and the title under the name (`MemberView.frame`, `crown`, `title`), never on the podium (the
   owner chose "just the coins earned" for the results).
 - **The client**: Home's balance, a coin pill (`Balance` with a tap), opens Дућан, with no plus (2026-11-30)
-  (`ShopScreen`, the owner's pick of three mockups): a stage where the player stands on a pedestal wearing what
-  they try on, the tabs as raised keys (Оквири, Круне, Звери; `StageButton`s, wrapping where they cannot all
-  fit), the open tab's items in a row from the plain one to the richest, and one button that buys (the
-  price and a ducat, no verb), puts on or takes off. The coin is a **ducat** (`Ducat`): gold in its own tones, a
-  beaded rim and the game's К, never tinted. The profile's picker shows the free avatars and those bought. Words
-  are `EconomyStrings`, in all six languages. Analytics: `item_bought` (`item`, `price`) and `item_equipped`
+  (`ShopScreen`, redone on the owner's word, 2026-12-02): a stage taking the height the rest leaves, the item
+  picked alone and large on a pedestal, its name under it, the player in a seat in its corner wearing it; the tabs
+  as raised keys (Аватари, Оквири, Круне, the locker's order; `StageButton`s shrinking alike to stay on one row,
+  wrapping only past the least size); all of the open tab's items in a grid with no names, each with its price, a
+  check for one owned (lit for the one worn) or nothing for the plain one; and one button that buys (the price and
+  a ducat, no verb), puts on or takes off. Short of coins it shows what the player has of the price („170 / 200“)
+  and, tapped, opens a bubble: how many they still need and how coins are earned. Nothing is explained unasked.
+  Another screen may open the shop on a tab (`ShopViewModel.selectTab`). The coin is a **ducat** (`Ducat`): gold
+  in its own tones, a beaded rim and the game's К, never tinted. The profile's picker shows the free avatars and
+  those bought. Words are `EconomyStrings`, in all six languages, as a friend would say them (the owner,
+  2026-12-02): short, to the player, everyday words, a room's games „игре са пријатељима“. Analytics: `item_bought` (`item`, `price`) and `item_equipped`
   (`item`).
 - **Guests can lose coins**: a reinstall, cleared data or 90 days away loses a guest's account; iOS and the web
   have no sign-in. „Сачувај напредак“ is the nudge. The terms and the privacy page say nothing of coins yet: the

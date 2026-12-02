@@ -1,12 +1,12 @@
 package io.ntole.kvizic.shop
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -21,6 +21,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.Placeable
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -28,7 +33,9 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.min
 import io.ntole.kvizic.analytics.tapped
 import io.ntole.kvizic.analytics.tappedAt
 import io.ntole.kvizic.core.domain.player.Profile
@@ -47,6 +54,7 @@ import io.ntole.kvizic.design.component.KvizicIcon
 import io.ntole.kvizic.design.component.KvizicText
 import io.ntole.kvizic.design.component.Panel
 import io.ntole.kvizic.design.component.PanelKind
+import io.ntole.kvizic.design.component.SettingBubble
 import io.ntole.kvizic.design.component.StageButton
 import io.ntole.kvizic.design.icon.KvizicIcons
 import io.ntole.kvizic.design.skin.KvizicTheme
@@ -59,6 +67,7 @@ import io.ntole.kvizic.language.LocalStrings
 import io.ntole.kvizic.language.failureText
 import io.ntole.kvizic.language.fill
 import io.ntole.kvizic.loading.LoadingSpinner
+import kotlin.math.max
 
 /** What the shop's buttons do. */
 @Immutable
@@ -66,18 +75,20 @@ class ShopActions(
     val selectTab: (ShopItemKind) -> Unit = {},
     val select: (String) -> Unit = {},
     val act: () -> Unit = {},
+    val explain: (Boolean) -> Unit = {},
     val retry: () -> Unit = {},
     val dismissFailure: () -> Unit = {},
 )
 
-/** The shop's tabs, in their order. */
-private val TABS = listOf(ShopItemKind.FRAME, ShopItemKind.CROWN, ShopItemKind.AVATAR)
+/** The shop's tabs, in their order: the locker's. */
+private val TABS = listOf(ShopItemKind.AVATAR, ShopItemKind.FRAME, ShopItemKind.CROWN)
 
 /**
- * The shop: a stage where the player stands on a pedestal wearing what they try on, a crown over their head while
- * the crowns are open; the tabs as raised keys; the open tab's items in a row, from the plain one everybody has
- * to the richest, each with its price or marked as the player's; and the one button that buys, puts on or takes
- * off the item tried on.
+ * The shop: a stage with the item picked alone on a pedestal, its name under it and the player wearing it in a seat
+ * in its corner; the tabs as raised keys; all of the open tab's items in a grid, each with its price, a check for one
+ * the player owns or nothing for the plain one everybody has; and the one button that buys, puts on or takes off the
+ * item picked. Short of coins, the button shows what the player has of the price and, tapped, says how coins are
+ * earned. The stage takes the height the rest leaves.
  */
 @Composable
 fun ShopScreen(
@@ -88,8 +99,6 @@ fun ShopScreen(
     val strings = LocalStrings.current
     val words = strings.economy
     val space = KvizicTheme.space
-    val type = KvizicTheme.type
-    val colors = KvizicTheme.colors
     val profile = state.profile
     Box(modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         val failure = state.failure
@@ -108,6 +117,10 @@ fun ShopScreen(
         }
         val plain = listOf(ShopState.PLAIN).filter { state.tab != ShopItemKind.AVATAR }
         val shown = plain + state.items.filter { it.kind == state.tab && it.isDrawn() }.map { it.id }
+        val staged =
+            state.selected ?: shown.firstOrNull { it == (profile.worn(state.tab) ?: ShopState.PLAIN) }
+                ?: shown.firstOrNull()
+        val picked = if (state.selected == null) state.copy(selected = staged) else state
         val pick = tappedAt("shop.item") { index -> actions.select(shown[index]) }
         Column(
             Modifier
@@ -116,97 +129,246 @@ fun ShopScreen(
                 .padding(horizontal = space.screen, vertical = space.md),
             verticalArrangement = Arrangement.spacedBy(space.md),
         ) {
-            Column(
-                Modifier.weight(1f).verticalScroll(rememberScrollState()),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(space.md),
-            ) {
-                ShopStage(state, profile)
-                KvizicText(
-                    words.howToEarn,
-                    style = type.caption,
-                    color = colors.onPageMuted,
-                    textAlign = TextAlign.Center,
-                )
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(space.xs, Alignment.CenterHorizontally),
-                    verticalArrangement = Arrangement.spacedBy(space.xs),
+            BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+                StageOverRest(
+                    room = maxHeight,
+                    least = space.avatar.xl * STAGE_LEAST,
+                    gap = space.md,
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
                 ) {
-                    TABS.forEach { kind ->
-                        StageButton(
-                            words.tabOf(kind),
-                            onClick = tapped("shop.tab") { actions.selectTab(kind) },
-                            modifier = Modifier.semantics { selected = kind == state.tab },
-                            kind = if (kind == state.tab) ButtonKind.PRIMARY else ButtonKind.DARK,
-                            size = ButtonSize.SMALL,
-                        )
-                    }
-                }
-                if (failure != null) {
-                    Notice(
-                        strings.failureText(failure.error, failure.retryAfter),
-                        onDismiss = tapped("shop.failure_ok", onClick = actions.dismissFailure),
-                    )
-                }
-                val next = state.items.firstOrNull { it.kind == state.tab && it.id !in profile.items }?.id
-                Row(
-                    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(space.sm),
-                ) {
-                    shown.forEachIndexed { index, id ->
-                        ItemCard(id, state, profile, next = id == next, onClick = { pick(index) })
+                    ShopStage(state, profile, staged)
+                    Column(
+                        Modifier.fillMaxWidth(),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(space.md),
+                    ) {
+                        TabKeys {
+                            TABS.forEach { kind ->
+                                StageButton(
+                                    words.tabOf(kind),
+                                    onClick = tapped("shop.tab") { actions.selectTab(kind) },
+                                    modifier = Modifier.semantics { selected = kind == state.tab },
+                                    kind = if (kind == state.tab) ButtonKind.PRIMARY else ButtonKind.DARK,
+                                    size = ButtonSize.SMALL,
+                                )
+                            }
+                        }
+                        if (failure != null) {
+                            Notice(
+                                strings.failureText(failure.error, failure.retryAfter),
+                                onDismiss = tapped("shop.failure_ok", onClick = actions.dismissFailure),
+                            )
+                        }
+                        ItemGrid(Modifier.fillMaxWidth()) {
+                            shown.forEachIndexed { index, id ->
+                                ItemCard(id, state, profile, picked = id == staged, onClick = { pick(index) })
+                            }
+                        }
                     }
                 }
             }
-            ActionButton(state, onClick = actions.act)
+            ActionButton(
+                picked,
+                profile.coins,
+                onAct = {
+                    if (state.selected == null && staged != null) actions.select(staged)
+                    actions.act()
+                },
+                onExplain = actions.explain,
+            )
         }
     }
 }
 
-/** The player on a pedestal, wearing what they try on, with its name under them. */
+@Composable
+private fun StageOverRest(
+    room: Dp,
+    least: Dp,
+    gap: Dp,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    Layout(content, modifier) { measurables, constraints ->
+        val width = constraints.maxWidth
+        val gapPx = gap.roundToPx()
+        val rest = measurables[1].measure(Constraints(maxWidth = width))
+        val height = max(least.roundToPx(), room.roundToPx() - rest.height - gapPx)
+        val stage = measurables[0].measure(Constraints.fixed(width, height))
+        layout(width, height + gapPx + rest.height) {
+            stage.place(0, 0)
+            rest.place(0, height + gapPx)
+        }
+    }
+}
+
+/**
+ * The item [staged] alone on a pedestal, as large as the stage's height allows, its name under it, and the player
+ * in its corner at a seat's size, wearing it with what they wear of the other kinds.
+ */
 @Composable
 private fun ShopStage(
     state: ShopState,
     profile: Profile,
+    staged: String?,
 ) {
     val words = LocalStrings.current.economy
     val space = KvizicTheme.space
     val type = KvizicTheme.type
     val colors = KvizicTheme.colors
     val tried = { kind: ShopItemKind, worn: String? ->
-        if (state.tab == kind && state.selected != null) state.selected.ifEmpty { null } else worn
+        if (state.tab == kind && staged != null) staged.ifEmpty { null } else worn
     }
-    val animal = state.selectedItem?.takeIf { it.kind == ShopItemKind.AVATAR }?.id ?: profile.avatarId
-    val whole = space.avatar.xl
     Panel(Modifier.fillMaxWidth(), kind = PanelKind.SCREEN, padding = space.md) {
-        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-            Spacer(Modifier.height(space.xl))
+        Box(Modifier.fillMaxSize()) {
+            Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+                BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.BottomCenter) {
+                    val hero = min(maxHeight / (1 + PEDESTAL_HEIGHT), space.avatar.xl * HERO_MOST)
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        if (staged != null) ItemAlone(state.tab, staged, hero)
+                        Canvas(Modifier.size(hero * PEDESTAL_WIDTH, hero * PEDESTAL_HEIGHT)) {
+                            drawOval(colors.raisedSide)
+                        }
+                    }
+                }
+                Spacer(Modifier.height(space.xs))
+                KvizicText(
+                    staged?.let { nameOf(it, state.tab) } ?: words.tabOf(state.tab),
+                    style = type.bodyStrong,
+                    color = colors.onRaised,
+                    maxLines = 1,
+                )
+            }
             Avatar(
-                animal,
+                tried(ShopItemKind.AVATAR, profile.avatarId) ?: profile.avatarId,
                 seat = 0,
-                size = AvatarSize.XL,
+                modifier = Modifier.align(Alignment.BottomEnd),
+                size = AvatarSize.MD,
                 host = state.tab == ShopItemKind.CROWN,
                 frame = tried(ShopItemKind.FRAME, profile.frameId),
                 crown = tried(ShopItemKind.CROWN, profile.crownId),
-            )
-            Canvas(Modifier.size(whole * PEDESTAL_WIDTH, whole * PEDESTAL_HEIGHT)) { drawOval(colors.raisedSide) }
-            Spacer(Modifier.height(space.xs))
-            KvizicText(
-                state.selected?.let { nameOf(it, state.tab) } ?: words.tabOf(state.tab),
-                style = type.caption,
-                color = colors.onRaisedMuted,
             )
         }
     }
 }
 
-/** One item of the open tab: drawn on the player, its name, and its price or what the player has of it. */
+@Composable
+private fun ItemAlone(
+    kind: ShopItemKind,
+    id: String,
+    size: Dp,
+) {
+    val skin = KvizicTheme.skin
+    val part = skin.parts.avatar
+    val seat = skin.colors.seat(if (kind == ShopItemKind.AVATAR) AvatarArt.SHOP.indexOf(id) + 1 else 0)
+    when (kind) {
+        ShopItemKind.CROWN -> {
+            if (CrownArt.isDrawn(id)) {
+                Spacer(
+                    Modifier.size(size).drawBehind {
+                        with(CrownArt) { drawCrown(id, skin.metals, skin.avatarPalette.ink) }
+                    },
+                )
+            } else {
+                KvizicIcon(KvizicIcons.Crown, contentDescription = null, tint = part.hostCrown, size = size)
+            }
+        }
+
+        ShopItemKind.AVATAR -> {
+            Box(Modifier.size(size), contentAlignment = Alignment.Center) {
+                Spacer(Modifier.matchParentSize().drawBehind { with(part) { drawUnder(seat, false) } })
+                Image(
+                    painter = rememberVectorPainter(AvatarArt.of(id, skin.avatarPalette)),
+                    contentDescription = null,
+                    modifier = Modifier.size(size - part.artInset * 2).clip(skin.shapes.avatar),
+                )
+                Spacer(Modifier.matchParentSize().drawBehind { with(part) { drawOver(seat, false) } })
+            }
+        }
+
+        else -> {
+            Spacer(
+                Modifier.size(size).drawBehind {
+                    with(part) {
+                        drawUnder(seat, false)
+                        drawOver(seat, false)
+                    }
+                    with(FrameArt) { drawFrame(id, part.artInset.toPx(), skin.metals, skin.avatarPalette.ink) }
+                },
+            )
+        }
+    }
+}
+
+@Composable
+private fun TabKeys(content: @Composable () -> Unit) {
+    val space = KvizicTheme.space
+    val type = KvizicTheme.type
+    val least = type.answerMin.style.fontSize.value / type.buttonSmall.style.fontSize.value
+    Layout(content) { measurables, constraints ->
+        val width = constraints.maxWidth
+        val gap = space.xs.roundToPx()
+        val pad = space.button.paddingHorizontal.roundToPx() * 2
+        val words = measurables.map { it.maxIntrinsicWidth(Constraints.Infinity) - pad }
+        val room = width - gap * (measurables.size - 1) - pad * measurables.size
+        val scale = (room.toFloat() / words.sum().coerceAtLeast(1)).coerceAtMost(1f)
+        val keys =
+            measurables.mapIndexed { i, key ->
+                val alike = (words[i] * scale).toInt() + pad
+                key.measure(if (scale < least) Constraints(maxWidth = width) else Constraints(alike, alike))
+            }
+        val rows = mutableListOf<MutableList<Placeable>>()
+        keys.forEach { key ->
+            val row = rows.lastOrNull()?.takeIf { row -> row.sumOf { it.width + gap } + key.width <= width }
+            if (row != null) row += key else rows += mutableListOf(key)
+        }
+        val heights = rows.map { row -> row.maxOf { it.height } }
+        layout(width, heights.sum() + gap * (rows.size - 1)) {
+            var y = 0
+            rows.forEachIndexed { index, row ->
+                var x = (width - row.sumOf { it.width } - gap * (row.size - 1)) / 2
+                row.forEach { key ->
+                    key.place(x, y)
+                    x += key.width + gap
+                }
+                y += heights[index] + gap
+            }
+        }
+    }
+}
+
+@Composable
+private fun ItemGrid(
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    val gap = KvizicTheme.space.sm
+    Layout(content, modifier) { measurables, constraints ->
+        val width = constraints.maxWidth
+        val gapPx = gap.roundToPx()
+        val cell = (width - gapPx * (COLUMNS - 1)) / COLUMNS
+        val rows = (measurables.size + COLUMNS - 1) / COLUMNS
+        val across = if (rows == 0) 1 else (measurables.size + rows - 1) / rows
+        val tall = measurables.maxOfOrNull { it.maxIntrinsicHeight(cell) } ?: 0
+        val cards = measurables.map { it.measure(Constraints.fixed(cell, tall)) }
+        layout(width, rows * tall + (rows - 1).coerceAtLeast(0) * gapPx) {
+            cards.chunked(across).forEachIndexed { row, line ->
+                val start = (width - line.size * cell - (line.size - 1) * gapPx) / 2
+                line.forEachIndexed { i, card -> card.place(start + i * (cell + gapPx), row * (tall + gapPx)) }
+            }
+        }
+    }
+}
+
+/**
+ * One item of the open tab, drawn alone, with its price, a check for one the player owns (lit for the one they
+ * wear), or nothing for the plain one; its name and standing are said to a screen reader.
+ */
 @Composable
 private fun ItemCard(
     id: String,
     state: ShopState,
     profile: Profile,
-    next: Boolean,
+    picked: Boolean,
     onClick: () -> Unit,
 ) {
     val words = LocalStrings.current.economy
@@ -216,7 +378,8 @@ private fun ItemCard(
     val colors = KvizicTheme.colors
     val item = state.items.firstOrNull { it.id == id }
     val worn = if (item == null) profile.worn(state.tab) == null else profile.wears(item)
-    val price = item?.takeUnless { it.id in profile.items }?.price
+    val owned = item != null && item.id in profile.items
+    val price = item?.takeUnless { owned }?.price
     val name = nameOf(id, state.tab)
     val standing =
         when {
@@ -228,55 +391,33 @@ private fun ItemCard(
         Modifier
             .semantics(mergeDescendants = true) {
                 contentDescription = "$name, $standing"
-                selected = id == state.selected
+                selected = picked
             }.clickable(role = Role.Button, onClick = cued(Cue.TAP_SOFT, onClick)),
-        kind = if (id == state.selected) PanelKind.OWN else PanelKind.PLAIN,
+        kind = if (picked) PanelKind.OWN else PanelKind.PLAIN,
         padding = space.sm,
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(space.xxs),
+            verticalArrangement = Arrangement.spacedBy(space.xs),
         ) {
-            when (state.tab) {
-                ShopItemKind.AVATAR -> {
-                    Avatar(id, seat = AvatarArt.SHOP.indexOf(id) + 1, size = AvatarSize.MD)
+            ItemAlone(state.tab, id, space.avatar.md)
+            when {
+                worn || owned -> {
+                    KvizicIcon(
+                        KvizicIcons.Check,
+                        contentDescription = null,
+                        tint = if (worn) colors.primary else colors.onRaisedMuted,
+                        size = space.icon.small,
+                    )
                 }
 
-                ShopItemKind.CROWN -> {
-                    Spacer(Modifier.height(space.sm))
-                    Avatar(profile.avatarId, seat = 0, size = AvatarSize.MD, host = true, crown = id.ifEmpty { null })
-                }
-
-                else -> {
-                    Avatar(profile.avatarId, seat = 0, size = AvatarSize.MD, frame = id.ifEmpty { null })
-                }
-            }
-            KvizicText(name, style = type.caption, maxLines = 1)
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(space.xxs),
-            ) {
-                when {
-                    worn -> {
-                        KvizicIcon(
-                            KvizicIcons.Check,
-                            contentDescription = null,
-                            tint = colors.primary,
-                            size = space.icon.small,
-                        )
-                    }
-
-                    price == null -> {
-                        KvizicText(words.owned, style = type.caption, color = colors.onRaisedMuted)
-                    }
-
-                    else -> {
+                price != null -> {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(space.xxs),
+                    ) {
                         Ducat(space.icon.small)
-                        KvizicText(
-                            price.toString(),
-                            style = type.caption,
-                            color = if (next) colors.primary else colors.onRaised,
-                        )
+                        KvizicText(price.toString(), style = type.caption, color = colors.onRaised, maxLines = 1)
                     }
                 }
             }
@@ -284,40 +425,54 @@ private fun ItemCard(
     }
 }
 
-/** The shop's one button for the item tried on: its price, how many coins are lacking above it, or on or off. */
+/**
+ * The shop's one button for the item [state] picks: its price, on or off; short of coins, what the player has of
+ * the price, which opens or puts away a bubble saying how many they lack and how coins are earned.
+ */
 @Composable
 private fun ActionButton(
     state: ShopState,
-    onClick: () -> Unit,
+    coins: Int,
+    onAct: () -> Unit,
+    onExplain: (Boolean) -> Unit,
 ) {
     val words = LocalStrings.current.economy
     val language = LocalLanguage.current
     val space = KvizicTheme.space
-    val type = KvizicTheme.type
-    val colors = KvizicTheme.colors
     val action = state.action ?: return
     val buy = action as? ShopAction.Buy
+    val short = buy?.takeIf { it.missing > 0 }
+    val missing = short?.let { words.missing.fill(words.coins.of(it.missing, language)) }
     val (text, element) =
-        when (action) {
-            is ShopAction.Buy -> action.price.toString() to "shop.buy"
-            ShopAction.Wear -> words.wear to "shop.wear"
-            ShopAction.TakeOff -> words.takeOff to "shop.take_off"
+        when {
+            short != null -> "$coins / ${short.price}" to "shop.short"
+            action is ShopAction.Buy -> action.price.toString() to "shop.buy"
+            action == ShopAction.Wear -> words.wear to "shop.wear"
+            else -> words.takeOff to "shop.take_off"
         }
-    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        if (buy != null && buy.missing > 0) {
-            KvizicText(
-                words.missing.fill(words.coins.of(buy.missing, language)),
-                style = type.caption,
-                color = colors.onPageMuted,
+    Column(Modifier.fillMaxWidth()) {
+        if (missing != null && state.explaining) {
+            SettingBubble(
+                title = missing,
+                text = words.howToEarn,
+                index = 0,
+                count = 1,
+                gap = space.sm,
+                onClose = tapped("shop.explain") { onExplain(false) },
+                modifier = Modifier.fillMaxWidth(),
             )
-            Spacer(Modifier.height(space.xs))
         }
         StageButton(
             text,
-            onClick = tapped(element, onClick = onClick),
-            modifier = Modifier.fillMaxWidth(),
-            kind = if (action == ShopAction.TakeOff) ButtonKind.SECONDARY else ButtonKind.PRIMARY,
-            enabled = !state.busy && (buy == null || buy.missing == 0),
+            onClick = tapped(element) { if (short != null) onExplain(!state.explaining) else onAct() },
+            modifier = Modifier.fillMaxWidth().semantics { missing?.let { contentDescription = it } },
+            kind =
+                when {
+                    short != null -> ButtonKind.DARK
+                    action == ShopAction.TakeOff -> ButtonKind.SECONDARY
+                    else -> ButtonKind.PRIMARY
+                },
+            enabled = !state.busy,
             trailing = buy?.let { { Ducat(space.icon.medium) } },
         )
     }
@@ -405,10 +560,15 @@ internal fun nameOf(
 private fun EconomyStrings.tabOf(kind: ShopItemKind): String =
     when (kind) {
         ShopItemKind.CROWN -> crowns
-        ShopItemKind.AVATAR -> animals
+        ShopItemKind.AVATAR -> avatars
         else -> frames
     }
 
-/** The pedestal's size, in shares of the avatar's. */
+private const val COLUMNS = 4
+
+private const val STAGE_LEAST = 2f
+private const val HERO_MOST = 2f
+
+/** The pedestal's size, in shares of the item's. */
 private const val PEDESTAL_WIDTH = 1.4f
 private const val PEDESTAL_HEIGHT = 0.18f
