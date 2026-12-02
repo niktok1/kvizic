@@ -29,7 +29,6 @@ import androidx.compose.ui.unit.max
 import io.ntole.kvizic.design.avatar.AvatarArt
 import io.ntole.kvizic.design.avatar.CrownArt
 import io.ntole.kvizic.design.avatar.FrameArt
-import io.ntole.kvizic.design.icon.KvizicIcons
 import io.ntole.kvizic.design.skin.KvizicTheme
 import io.ntole.kvizic.design.skin.SkinSpace
 
@@ -81,33 +80,19 @@ fun Avatar(
         )
         Spacer(
             Modifier.matchParentSize().drawBehind {
-                with(part) { drawOver(seatColor, dimmed) }
                 if (frame != null && FrameArt.isDrawn(frame)) {
                     greyedIf(dimmed) {
-                        with(FrameArt) { drawFrame(frame, part.artInset.toPx(), skin.metals, skin.avatarPalette.ink) }
+                        with(FrameArt) { drawFrame(frame, part.artInset.toPx(), skin.avatarPalette) }
                     }
+                } else {
+                    with(part) { drawOver(seatColor, dimmed) }
                 }
             },
         )
         if (host) {
             // A crown worn above the head, over the avatar's top edge, so nothing crowds the face.
             val worn = whole * CROWN_FRACTION
-            val above = Modifier.align(Alignment.TopCenter).offset(y = -worn * CROWN_LIFT)
-            if (crown != null && CrownArt.isDrawn(crown)) {
-                Spacer(
-                    above.size(worn).drawBehind {
-                        with(CrownArt) { drawCrown(crown, skin.metals, skin.avatarPalette.ink) }
-                    },
-                )
-            } else {
-                KvizicIcon(
-                    KvizicIcons.Crown,
-                    contentDescription = null,
-                    tint = part.hostCrown,
-                    size = worn,
-                    modifier = above,
-                )
-            }
+            CrownAlone(crown, Modifier.align(Alignment.TopCenter).offset(y = -worn * CROWN_LIFT).size(worn))
         }
         if (level != null) {
             // The same badge as the host's, wider for two digits, with a number on it.

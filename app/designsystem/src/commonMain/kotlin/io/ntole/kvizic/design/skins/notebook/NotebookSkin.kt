@@ -29,7 +29,7 @@ internal val NotebookSkin: Skin =
         parts = NotebookParts,
         backdrop = NotebookBackdrop,
         avatarPalette = NotebookAvatars,
-        metals = NotebookMetals,
+        ducat = NotebookDucat,
     )
 
 /** Squared paper: a light blue grid, and the red margin line down the left of the page. */

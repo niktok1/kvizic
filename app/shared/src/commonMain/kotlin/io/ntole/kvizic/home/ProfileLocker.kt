@@ -20,10 +20,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -46,12 +42,13 @@ import io.ntole.kvizic.design.component.Avatar
 import io.ntole.kvizic.design.component.AvatarSize
 import io.ntole.kvizic.design.component.Chip
 import io.ntole.kvizic.design.component.ChipTone
-import io.ntole.kvizic.design.component.KvizicIcon
+import io.ntole.kvizic.design.component.CrownAlone
+import io.ntole.kvizic.design.component.Explainer
 import io.ntole.kvizic.design.component.KvizicText
 import io.ntole.kvizic.design.component.Panel
 import io.ntole.kvizic.design.component.PanelKind
-import io.ntole.kvizic.design.component.SettingBubble
 import io.ntole.kvizic.design.component.StageIconButton
+import io.ntole.kvizic.design.component.explainedBy
 import io.ntole.kvizic.design.icon.KvizicIcons
 import io.ntole.kvizic.design.skin.KvizicTheme
 import io.ntole.kvizic.design.sound.Cue
@@ -70,61 +67,49 @@ internal val SLOTS = listOf(ShopItemKind.AVATAR, ShopItemKind.FRAME, ShopItemKin
 internal fun Slots(
     state: HomeState,
     profile: Profile,
+    explainer: Explainer,
     onOpen: (ShopItemKind) -> Unit,
 ) {
     val space = KvizicTheme.space
     val titled = profile.achievements.any { it.earned && it.titled }
-    var explained by rememberSaveable { mutableStateOf(false) }
     val open =
         tappedAt("profile.slot") { index ->
-            if (SLOTS[index] == ShopItemKind.TITLE && !titled) explained = !explained else onOpen(SLOTS[index])
+            if (SLOTS[index] == ShopItemKind.TITLE && !titled) explainer.toggle(TITLE_SLOT) else onOpen(SLOTS[index])
         }
-    Box(Modifier.fillMaxWidth()) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(space.sm)) {
-            SLOTS.forEachIndexed { index, kind ->
-                val said = "${slotName(kind)}: ${wornName(kind, state, profile)}"
-                val tap = cued(Cue.TAP_SOFT) { open(index) }
-                Panel(
-                    Modifier
-                        .weight(if (kind == ShopItemKind.TITLE) TITLE_WIDE else 1f)
-                        .clearAndSetSemantics {
-                            contentDescription = said
-                            role = Role.Button
-                            onClick {
-                                tap()
-                                true
-                            }
-                        }.clickable(onClick = tap),
-                    padding = space.xs,
-                ) {
-                    Column(
-                        Modifier.fillMaxWidth(),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(space.xxs),
-                    ) {
-                        Box(Modifier.height(space.avatar.md + space.md), contentAlignment = Alignment.Center) {
-                            ItemArt(kind, state.wornOf(kind, profile), seat = 0, wornName(kind, state, profile))
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(space.sm)) {
+        SLOTS.forEachIndexed { index, kind ->
+            val said = "${slotName(kind)}: ${wornName(kind, state, profile)}"
+            val tap = cued(Cue.TAP_SOFT) { open(index) }
+            Panel(
+                Modifier
+                    .weight(if (kind == ShopItemKind.TITLE) TITLE_WIDE else 1f)
+                    .then(if (kind == ShopItemKind.TITLE) Modifier.explainedBy(explainer, TITLE_SLOT) else Modifier)
+                    .clearAndSetSemantics {
+                        contentDescription = said
+                        role = Role.Button
+                        onClick {
+                            tap()
+                            true
                         }
-                        KvizicText(
-                            slotName(kind),
-                            style = KvizicTheme.type.caption,
-                            color = KvizicTheme.colors.onRaisedMuted,
-                            maxLines = 1,
-                        )
+                    }.clickable(onClick = tap),
+                padding = space.xs,
+            ) {
+                Column(
+                    Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(space.xxs),
+                ) {
+                    Box(Modifier.height(space.avatar.md + space.md), contentAlignment = Alignment.Center) {
+                        ItemArt(kind, state.wornOf(kind, profile), seat = 0, wornName(kind, state, profile))
                     }
+                    KvizicText(
+                        slotName(kind),
+                        style = KvizicTheme.type.caption,
+                        color = KvizicTheme.colors.onRaisedMuted,
+                        maxLines = 1,
+                    )
                 }
             }
-        }
-        if (explained) {
-            SettingBubble(
-                title = slotName(ShopItemKind.TITLE),
-                text = LocalStrings.current.profile.titlesFrom,
-                index = SLOTS.lastIndex,
-                count = SLOTS.size,
-                gap = space.sm,
-                onClose = tapped("profile.slot") { explained = false },
-                modifier = Modifier.fillMaxWidth(),
-            )
         }
     }
 }
@@ -149,22 +134,14 @@ private fun ItemArt(
                 Modifier.size(across).drawBehind {
                     with(part) { drawUnder(skin.colors.seat(0), dimmed = true) }
                     if (id != null) {
-                        with(FrameArt) { drawFrame(id, part.artInset.toPx(), skin.metals, skin.avatarPalette.ink) }
+                        with(FrameArt) { drawFrame(id, part.artInset.toPx(), skin.avatarPalette) }
                     }
                 },
             )
         }
 
         ShopItemKind.CROWN -> {
-            if (id != null && CrownArt.isDrawn(id)) {
-                Spacer(
-                    Modifier.size(across).drawBehind {
-                        with(CrownArt) { drawCrown(id, skin.metals, skin.avatarPalette.ink) }
-                    },
-                )
-            } else {
-                KvizicIcon(KvizicIcons.Crown, contentDescription = null, tint = part.hostCrown, size = across)
-            }
+            CrownAlone(id, Modifier.size(across))
         }
 
         else -> {
@@ -364,6 +341,8 @@ private fun optionName(
         }
     }
 }
+
+internal const val TITLE_SLOT = "slot.title"
 
 private const val SCRIM = 0.6f
 private const val SHEET_SHARE = 0.75f

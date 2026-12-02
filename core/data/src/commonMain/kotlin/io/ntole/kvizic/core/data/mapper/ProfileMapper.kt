@@ -2,12 +2,15 @@ package io.ntole.kvizic.core.data.mapper
 
 import io.ntole.kvizic.core.domain.lobby.LobbyDifficulty
 import io.ntole.kvizic.core.domain.player.Achievement
+import io.ntole.kvizic.core.domain.player.AchievementGroup
+import io.ntole.kvizic.core.domain.player.Mate
 import io.ntole.kvizic.core.domain.player.NameSource
 import io.ntole.kvizic.core.domain.player.PlayerLevel
 import io.ntole.kvizic.core.domain.player.PlayerStats
 import io.ntole.kvizic.core.domain.player.Profile
 import io.ntole.kvizic.core.domain.player.ShopItem
 import io.ntole.kvizic.core.domain.player.ShopItemKind
+import io.ntole.kvizic.core.domain.player.TopicShare
 import io.ntole.kvizic.core.player.AchievementDto
 import io.ntole.kvizic.core.player.PlayerLevelDto
 import io.ntole.kvizic.core.player.PlayerStatsDto
@@ -32,10 +35,22 @@ internal fun ProfileDto.toDomain(): Profile =
         titleId = titleId,
         crownId = crownId,
         achievements = achievements.map { it.toDomain() },
+        achievementGroups = achievementGroups.map { AchievementGroup(it.id, it.names) },
+        mates = stats.partners.map { Mate(name = it.name, avatarId = it.avatarId, games = it.games) },
     )
 
 internal fun AchievementDto.toDomain(): Achievement =
-    Achievement(id = id, title = title, how = how, progress = progress, goal = goal, earned = earned)
+    Achievement(
+        id = id,
+        title = title,
+        how = how,
+        progress = progress,
+        goal = goal,
+        earned = earned,
+        group = group,
+        titled = titled,
+        icon = icon,
+    )
 
 internal fun ShopItemDto.toDomain(): ShopItem =
     ShopItem(
@@ -81,4 +96,5 @@ internal fun PlayerStatsDto.toDomain(): PlayerStats =
         soloAnswersCorrect = soloAnswersCorrect,
         podiums = podiums,
         bestRoomScore = bestRoomScore,
+        bestTopics = topTopics.map { TopicShare(it.topicId, it.answered, it.correct) },
     )

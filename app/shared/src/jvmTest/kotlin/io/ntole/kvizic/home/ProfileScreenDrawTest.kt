@@ -52,8 +52,8 @@ class ProfileScreenDrawTest {
             val words = strings.profile
             assertEquals(AvatarArt.DRAWN.size - AvatarArt.SHOP.size, game.avatarNames.size, "$language: avatar names")
             assertEquals(AvatarArt.SHOP.size, strings.economy.animalNames.size, "$language: shop animal names")
-            assertEquals(FrameArt.DRAWN.size, strings.economy.tiers.size, "$language: a name for each frame")
-            assertEquals(CrownArt.DRAWN.size, strings.economy.tiers.size, "$language: a name for each crown")
+            assertEquals(FrameArt.DRAWN.size, strings.economy.frameNames.size, "$language: a name for each frame")
+            assertEquals(CrownArt.DRAWN.size, strings.economy.crownNames.size, "$language: a name for each crown")
             listOf(Density(1f), Density(1f, 1.3f)).forEach { density ->
                 val where = "$language at ${density.fontScale}"
                 val scene = scene(language, density = density)
@@ -74,7 +74,7 @@ class ProfileScreenDrawTest {
                         "${words.podiums}: 5",
                         "${words.best}: 1210",
                         game.xpProgress.fill(40, 130),
-                        "${words.frame}: ${strings.economy.tiers[3]}",
+                        "${words.frame}: ${strings.economy.frameNames[3]}",
                     ).forEach { assertTrue(it in said, "$where: \"$it\" is not said in $said") }
                     val crew = ", ${game.games.of(14, language)}"
                     assertTrue(said.any { it.endsWith(crew) }, "$where: \"$crew\" is not said in $said")
@@ -94,10 +94,10 @@ class ProfileScreenDrawTest {
         val worn = mutableListOf<Pair<ShopItemKind, String?>>()
         val scene = scene(Language.DEFAULT, onWear = { kind, id -> worn += kind to id })
         try {
-            scene.tap("${words.frame}: ${economy.tiers[3]}")
+            scene.tap("${words.frame}: ${economy.frameNames[3]}")
             write("profile-frames") { scene.renderSettled() }
             assertTrue(economy.plainFrame in scene.everyText(), "the plain frame is offered")
-            assertFalse(economy.tiers[0] in scene.everyText(), "a frame not bought is not offered")
+            assertFalse(economy.frameNames[0] in scene.everyText(), "a frame not bought is not offered")
             scene.tap(economy.plainFrame)
             scene.tap(strings.reactions.close)
             scene.tap("${words.avatar}: ${strings.avatarName("hedgehog")}")
@@ -279,7 +279,7 @@ class ProfileScreenDrawTest {
                     ),
                 mates =
                     listOf(
-                        Mate("Ана", "fox", FrameArt.DRAWN[0], 14),
+                        Mate("Ана", "fox", games = 14),
                         Mate("Маркоманија1999", "bear", games = 9),
                         Mate("Стефан", "owl", games = 4),
                     ),

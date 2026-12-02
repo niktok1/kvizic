@@ -189,7 +189,7 @@ interface AvatarPart {
         dimmed: Boolean,
     )
 
-    /** Over the animal: whatever frames it on top. */
+    /** Over the animal: whatever frames it on top; not drawn while the member wears a frame from the shop. */
     fun DrawScope.drawOver(
         seat: Color,
         dimmed: Boolean,

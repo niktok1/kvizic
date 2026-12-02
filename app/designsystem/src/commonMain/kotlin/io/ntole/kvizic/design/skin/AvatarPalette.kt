@@ -30,6 +30,12 @@ data class AvatarPalette(
     /** A frog, a tortoise. */
     val green: Color,
     val greenDark: Color,
+    /** A toadstool's cap, a scarf, a party light: what the shop's frames and crowns wear, never an animal. */
+    val red: Color,
+    val redDark: Color,
+    /** Pond water, a beanie, a party light. */
+    val blue: Color,
+    val blueDark: Color,
     /**
      * The disc behind the animal of one who is away, whose seat's colour it no longer shows, and the silhouette
      * drawn for an avatar this build cannot draw.

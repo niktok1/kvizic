@@ -63,13 +63,13 @@ class ShopStoreTest {
 
     @Test
     fun `a buy takes the price once, and one the coins do not cover takes nothing`() {
-        give(120)
-        buy("frame.iron")
-        buy("frame.iron")
-        assertEquals(ErrorCode.NOT_ENOUGH_COINS, failure { buy("crown.iron") })
+        give(250)
+        buy("frame.scarf")
+        buy("frame.scarf")
+        assertEquals(ErrorCode.NOT_ENOUGH_COINS, failure { buy("crown.beanie") })
 
-        assertEquals(20, profile().first())
-        assertEquals(mapOf("frame.iron" to 100), paid())
+        assertEquals(50, profile().first())
+        assertEquals(mapOf("frame.scarf" to 200), paid())
         read { AccountDeletion.delete("ana") }
         assertEquals(emptyMap(), paid(), "what a player bought goes with their account")
     }
@@ -92,19 +92,19 @@ class ShopStoreTest {
 
     @Test
     fun `only a frame and a crown of theirs, and a title they earned, are worn`() {
-        give(300)
-        buy("frame.iron")
-        buy("crown.iron")
+        give(400)
+        buy("frame.scarf")
+        buy("crown.beanie")
         read { Profiles.update({ Profiles.playerId eq "ana" }) { it[gamesWon] = 1 } }
 
-        assertTrue(read { ShopStore.wear("ana", "frame.iron", "title.lucky", "crown.iron") })
-        assertEquals(listOf(120, "frame.iron", "title.lucky", "crown.iron"), profile())
+        assertTrue(read { ShopStore.wear("ana", "frame.scarf", "title.lucky", "crown.beanie") })
+        assertEquals(listOf(50, "frame.scarf", "title.lucky", "crown.beanie"), profile())
         val refused =
             listOf(
-                Triple("frame.bronze", null, null),
-                Triple("crown.iron", null, null),
-                Triple(null, "frame.iron", null),
-                Triple(null, null, "frame.iron"),
+                Triple("frame.spring", null, null),
+                Triple("crown.beanie", null, null),
+                Triple(null, "frame.scarf", null),
+                Triple(null, null, "frame.scarf"),
                 Triple(null, "no.such", null),
                 Triple(null, "title.star", null),
             )
@@ -113,6 +113,6 @@ class ShopStoreTest {
             assertEquals(ErrorCode.VALIDATION_FAILED, code, "$frame $title $crown")
         }
         read { ShopStore.wear("ana", null, null, null) }
-        assertEquals(listOf(120, null, null, null), profile())
+        assertEquals(listOf(50, null, null, null), profile())
     }
 }

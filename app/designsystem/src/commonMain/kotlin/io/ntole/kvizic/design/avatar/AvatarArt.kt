@@ -50,8 +50,8 @@ object AvatarArt {
     const val SILHOUETTE: String = "silhouette"
 
     /**
-     * The avatars bought with coins in the shop, never handed out, the cheapest first: a player picks one only once
-     * it is theirs. Predators all, each unlike any of the free ones.
+     * The avatars bought with coins in the shop, never handed out: a player picks one only once it is theirs.
+     * Predators all, each unlike any of the free ones.
      */
     val SHOP: List<String> = listOf(EAGLE, PANTHER, CROCODILE, SHARK, TIGER, LION)
 

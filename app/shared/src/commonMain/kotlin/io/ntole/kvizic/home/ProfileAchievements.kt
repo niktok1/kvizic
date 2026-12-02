@@ -7,13 +7,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -25,16 +22,18 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
-import io.ntole.kvizic.analytics.tapped
 import io.ntole.kvizic.analytics.tappedAt
 import io.ntole.kvizic.core.domain.player.Achievement
 import io.ntole.kvizic.core.domain.player.AchievementGroup
 import io.ntole.kvizic.core.region.ContentLanguages
 import io.ntole.kvizic.design.component.Avatar
 import io.ntole.kvizic.design.component.AvatarSize
+import io.ntole.kvizic.design.component.Explainer
+import io.ntole.kvizic.design.component.Explanation
 import io.ntole.kvizic.design.component.KvizicText
-import io.ntole.kvizic.design.component.SettingBubble
+import io.ntole.kvizic.design.component.LevelBar
 import io.ntole.kvizic.design.component.TopicDisc
+import io.ntole.kvizic.design.component.explainedBy
 import io.ntole.kvizic.design.icon.KvizicIcons
 import io.ntole.kvizic.design.icon.TopicIcons
 import io.ntole.kvizic.design.skin.KvizicTheme
@@ -50,6 +49,7 @@ import io.ntole.kvizic.room.nameIn
 internal fun AchievementGrid(
     achievements: List<Achievement>,
     groups: List<AchievementGroup>,
+    explainer: Explainer,
 ) {
     val words = LocalStrings.current.profile
     val language = LocalLanguage.current
@@ -60,8 +60,7 @@ internal fun AchievementGrid(
     val shelves =
         groups.map { group -> wordsIn(group.names, language) to achievements.filter { it.group == group.id } } +
             (words.achievements to achievements.filter { it.group !in known })
-    var open by rememberSaveable { mutableStateOf<String?>(null) }
-    val pick = tappedAt("profile.achievement") { index -> open = achievements[index].id.takeIf { it != open } }
+    val pick = tappedAt("profile.achievement") { index -> explainer.toggle(achievements[index].id) }
     shelves.filter { (_, shelf) -> shelf.isNotEmpty() }.forEach { (name, shelf) ->
         if (groups.isNotEmpty()) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -74,33 +73,43 @@ internal fun AchievementGrid(
             }
         }
         shelf.chunked(COLUMNS).forEach { row ->
-            Box(Modifier.fillMaxWidth()) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(space.sm)) {
-                    row.forEach { achievement ->
-                        val index = achievements.indexOf(achievement)
-                        Cell(achievement, index, Modifier.weight(1f), onClick = { pick(index) })
-                    }
-                    repeat(COLUMNS - row.size) { Spacer(Modifier.weight(1f)) }
-                }
-                row.firstOrNull { it.id == open }?.let { shown ->
-                    SettingBubble(
-                        title = shown.titleIn(language),
-                        text =
-                            listOfNotNull(
-                                wordsIn(shown.how, language),
-                                standingOf(shown),
-                                words.givesTitle.takeIf { shown.titled },
-                            ).joinToString("\n"),
-                        index = row.indexOf(shown),
-                        count = COLUMNS,
-                        gap = space.sm,
-                        onClose = tapped("profile.achievement") { open = null },
-                        modifier = Modifier.fillMaxWidth(),
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(space.sm)) {
+                row.forEach { achievement ->
+                    val index = achievements.indexOf(achievement)
+                    Cell(
+                        achievement,
+                        index,
+                        Modifier.weight(1f).explainedBy(explainer, achievement.id),
+                        onClick = { pick(index) },
                     )
                 }
+                repeat(COLUMNS - row.size) { Spacer(Modifier.weight(1f)) }
             }
         }
     }
+}
+
+@Composable
+internal fun explanationOf(achievement: Achievement): Explanation {
+    val words = LocalStrings.current.profile
+    val language = LocalLanguage.current
+    return Explanation(
+        listOfNotNull(
+            wordsIn(achievement.how, language),
+            standingOf(achievement),
+            words.givesTitle.takeIf { achievement.titled },
+        ).joinToString("\n"),
+        achievement.titleIn(language),
+    )
+}
+
+@Composable
+internal fun AchievementProgress(achievement: Achievement) {
+    if (achievement.earned || achievement.goal <= 1) return
+    LevelBar(
+        achievement.progress.toFloat() / achievement.goal,
+        Modifier.fillMaxWidth().padding(top = KvizicTheme.space.xs),
+    )
 }
 
 @Composable

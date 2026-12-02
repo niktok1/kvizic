@@ -75,6 +75,8 @@ import io.ntole.kvizic.design.component.ButtonSize
 import io.ntole.kvizic.design.component.Chip
 import io.ntole.kvizic.design.component.ChipTone
 import io.ntole.kvizic.design.component.CodeDisplay
+import io.ntole.kvizic.design.component.ExplainerBox
+import io.ntole.kvizic.design.component.Explanation
 import io.ntole.kvizic.design.component.FlapSize
 import io.ntole.kvizic.design.component.FlipNumber
 import io.ntole.kvizic.design.component.KvizicIcon
@@ -93,6 +95,7 @@ import io.ntole.kvizic.design.component.StageButton
 import io.ntole.kvizic.design.component.StageDialog
 import io.ntole.kvizic.design.component.StageIconButton
 import io.ntole.kvizic.design.component.WinnerBanner
+import io.ntole.kvizic.design.component.rememberExplainer
 import io.ntole.kvizic.design.component.rememberTilePlaces
 import io.ntole.kvizic.design.component.signed
 import io.ntole.kvizic.design.icon.KvizicIcons
@@ -382,120 +385,136 @@ private fun Waiting(
     val invite = { actions.share(words.shareText.fill(lobby.code, InviteLink.of(lobby.code))) }
     val editing = hosting && countdown == null
     val press = remember { MutableInteractionSource() }
-    val bubble = remember { ChipBubble() }
+    val chips = settingsChips(lobby.settings, topics, whole = true)
+    val explaining = lobby.kind != LobbyKind.SOLO && !hosting && countdown == null
+    val explainer = rememberExplainer()
 
-    // One column: the stage lays its content out as a box, where the bar would sit over the page.
-    Column(Modifier.fillMaxSize().closingOnPress(bubble)) {
-        if (lobby.kind == LobbyKind.SOLO) {
-            BackTopBar(onBack = onLeave, title = words.soloRun)
-        } else {
-            BackTopBar(
-                onBack = onLeave,
-                titleContent = { RoomCode(lobby, onCopy = { actions.copyCode(lobby.code) }) },
-                actions =
-                    if (editing) {
-                        {
-                            StageIconButton(
-                                KvizicIcons.Sliders,
-                                contentDescription = words.settings,
-                                onClick = tapped("room.settings", onClick = actions.openSettings),
-                                small = true,
-                                interactionSource = press,
-                            )
-                        }
-                    } else {
-                        null
-                    },
-            )
-        }
-        Page {
+    ExplainerBox(
+        explainer,
+        explanationOf = { key ->
+            chips.firstOrNull { it.id == key && explaining }?.let { Explanation(it.said, it.name) }
+        },
+        modifier = Modifier.fillMaxSize(),
+        onBubbleTap = tapped("room.explain", mapOf("setting" to explainer.open)) { explainer.close() },
+    ) {
+        // One column: the stage lays its content out as a box, where the bar would sit over the page.
+        Column(Modifier.fillMaxSize()) {
             if (lobby.kind == LobbyKind.SOLO) {
-                SoloDesk(lobby.settings.difficulty, soloStats, actions.chooseDifficulty.takeIf { countdown == null })
+                BackTopBar(onBack = onLeave, title = words.soloRun)
             } else {
-                // The host chooses what to do with a member at any time; the rest may vote one out while the room
-                // waits.
-                val choosing = hosting || countdown == null
-                lobby.settings.name?.let { name ->
-                    val type = KvizicTheme.type
-                    KvizicText(
-                        shown(name),
-                        Modifier.fillMaxWidth(),
-                        style = type.headline,
-                        textAlign = TextAlign.Center,
-                        maxLines = 1,
-                        // As large as the width lets it be, and never cut: the longest a name may be fits, at a
-                        // large font too, down to a chip's size.
-                        autoSize =
-                            TextAutoSize.StepBased(
-                                minFontSize = type.chip.style.fontSize,
-                                maxFontSize = type.headline.style.fontSize,
-                            ),
+                BackTopBar(
+                    onBack = onLeave,
+                    titleContent = { RoomCode(lobby, onCopy = { actions.copyCode(lobby.code) }) },
+                    actions =
+                        if (editing) {
+                            {
+                                StageIconButton(
+                                    KvizicIcons.Sliders,
+                                    contentDescription = words.settings,
+                                    onClick = tapped("room.settings", onClick = actions.openSettings),
+                                    small = true,
+                                    interactionSource = press,
+                                )
+                            }
+                        } else {
+                            null
+                        },
+                )
+            }
+            Page {
+                if (lobby.kind == LobbyKind.SOLO) {
+                    SoloDesk(
+                        lobby.settings.difficulty,
+                        soloStats,
+                        actions.chooseDifficulty.takeIf { countdown == null },
+                    )
+                } else {
+                    // The host chooses what to do with a member at any time; the rest may vote one out while the room
+                    // waits.
+                    val choosing = hosting || countdown == null
+                    lobby.settings.name?.let { name ->
+                        val type = KvizicTheme.type
+                        KvizicText(
+                            shown(name),
+                            Modifier.fillMaxWidth(),
+                            style = type.headline,
+                            textAlign = TextAlign.Center,
+                            maxLines = 1,
+                            // As large as the width lets it be, and never cut: the longest a name may be fits, at a
+                            // large font too, down to a chip's size.
+                            autoSize =
+                                TextAutoSize.StepBased(
+                                    minFontSize = type.chip.style.fontSize,
+                                    maxFontSize = type.headline.style.fontSize,
+                                ),
+                        )
+                        Spacer(Modifier.height(space.md))
+                    }
+                    Seats(
+                        lobby,
+                        state.you,
+                        bursts,
+                        onChoose = if (choosing) ({ chosen = it }) else null,
+                        onInvite = if (inviting) invite else null,
                     )
                     Spacer(Modifier.height(space.md))
-                }
-                Seats(
-                    lobby,
-                    state.you,
-                    bursts,
-                    onChoose = if (choosing) ({ chosen = it }) else null,
-                    onInvite = if (inviting) invite else null,
-                )
-                Spacer(Modifier.height(space.md))
-                // The host's chips open the settings as one button, so its rows stand as close as a member's: a
-                // touch target's height for each chip would take a row's worth off a small phone. The chips wrap
-                // onto another line rather than squeeze one another to nothing.
-                val openSettings = cued(Cue.TAP_SOFT, tapped("room.settings", onClick = actions.openSettings))
-                LobbyChips(
-                    settingsChips(lobby.settings, topics, whole = true),
-                    press,
-                    onSettings = openSettings.takeIf { editing },
-                    bubble = bubble.takeIf { !hosting && countdown == null },
-                )
-                Spacer(Modifier.weight(1f))
-                Emotes("room.reaction", Modifier.fillMaxWidth(), onReact = actions.react)
-                Spacer(Modifier.height(space.md))
-            }
-            if (inviting) {
-                StageButton(
-                    words.invite,
-                    onClick = tapped("room.share", onClick = invite),
-                    modifier = Modifier.fillMaxWidth(),
-                    kind = ButtonKind.SECONDARY,
-                    // Smaller than Start, which stays the one thing the lobby is for.
-                    size = ButtonSize.SMALL,
-                    icon = KvizicIcons.Share,
-                )
-                Spacer(Modifier.height(space.sm))
-            }
-            when {
-                countdown != null -> {
-                    Countdown(countdown)
-                }
-
-                hosting -> {
-                    StageButton(
-                        words.start,
-                        onClick = tapped("room.start", onClick = actions.start),
-                        modifier = Modifier.fillMaxWidth(),
+                    // The host's chips open the settings as one button, so its rows stand as close as a member's: a
+                    // touch target's height for each chip would take a row's worth off a small phone. The chips wrap
+                    // onto another line rather than squeeze one another to nothing.
+                    val openSettings = cued(Cue.TAP_SOFT, tapped("room.settings", onClick = actions.openSettings))
+                    LobbyChips(
+                        chips,
+                        press,
+                        onSettings = openSettings.takeIf { editing },
+                        explainer = explainer.takeIf { explaining },
                     )
+                    Spacer(Modifier.weight(1f))
+                    Emotes("room.reaction", Modifier.fillMaxWidth(), onReact = actions.react)
+                    Spacer(Modifier.height(space.md))
                 }
-
-                lobby.kind != LobbyKind.SOLO -> {
-                    // A member's way to tell the host the room is ready: the nudge bursts as a bell over their seat.
+                if (inviting) {
                     StageButton(
-                        words.reactionNudge,
-                        onClick =
-                            tapped("room.reaction", mapOf("reaction" to LobbyRules.NUDGE)) {
-                                actions.react(LobbyRules.NUDGE)
-                            },
+                        words.invite,
+                        onClick = tapped("room.share", onClick = invite),
                         modifier = Modifier.fillMaxWidth(),
                         kind = ButtonKind.SECONDARY,
-                        icon = KvizicIcons.Bell,
+                        // Smaller than Start, which stays the one thing the lobby is for.
+                        size = ButtonSize.SMALL,
+                        icon = KvizicIcons.Share,
                     )
+                    Spacer(Modifier.height(space.sm))
                 }
+                when {
+                    countdown != null -> {
+                        Countdown(countdown)
+                    }
 
-                else -> {
-                    Unit
+                    hosting -> {
+                        StageButton(
+                            words.start,
+                            onClick = tapped("room.start", onClick = actions.start),
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+
+                    lobby.kind != LobbyKind.SOLO -> {
+                        // A member's way to tell the host the room is ready: the nudge bursts as a bell over their
+                        // seat.
+                        StageButton(
+                            words.reactionNudge,
+                            onClick =
+                                tapped("room.reaction", mapOf("reaction" to LobbyRules.NUDGE)) {
+                                    actions.react(LobbyRules.NUDGE)
+                                },
+                            modifier = Modifier.fillMaxWidth(),
+                            kind = ButtonKind.SECONDARY,
+                            icon = KvizicIcons.Bell,
+                        )
+                    }
+
+                    else -> {
+                        Unit
+                    }
                 }
             }
         }

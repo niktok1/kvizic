@@ -5,13 +5,15 @@ import io.ntole.kvizic.core.player.ShopItemDto
 import io.ntole.kvizic.core.player.ShopItemKind
 
 /**
- * What the shop sells, in the order it shows them: frames and host crowns, each a ladder from iron to diamond,
- * and the predators, all drawn by the client, which hides an item it has no drawing for, so a new one goes on
- * sale once a release draws it; and the packs of questions, sold in the topic picker. `SHOP_PRICES` sets any
- * price on a server ([priced]).
+ * What the shop sells, in the order it shows them: frames and host crowns, eight things friends know each, in pairs
+ * that go together, and the predators, every item of a kind at one price, so nothing worn shows who played more,
+ * all drawn by the client, which hides an item it has no drawing for, so a new one goes on sale once a release
+ * draws it; and the packs of questions, sold in the topic picker. `SHOP_PRICES` sets any price on a server
+ * ([priced]).
  */
 object Shop {
-    private val TIERS = listOf("iron", "bronze", "silver", "gold", "platinum", "diamond")
+    private val FRAMES = listOf("spring", "swimring", "autumn", "scarf", "lights", "donut", "doily", "lily")
+    private val CROWNS = listOf("daisies", "hat", "mushroom", "beanie", "party", "dzezva", "cards", "nest")
 
     /**
      * The packs of questions, each the id of the topic its questions are filed under, at about 1.5 coins for each
@@ -49,15 +51,9 @@ object Shop {
         )
 
     val ITEMS: List<ShopItemDto> =
-        TIERS.zip(listOf(100, 250, 500, 1_000, 2_000, 4_000)) { tier, price ->
-            ShopItemDto("frame.$tier", ShopItemKind.FRAME, price)
-        } +
-            TIERS.zip(listOf(80, 200, 400, 800, 1_600, 3_200)) { tier, price ->
-                ShopItemDto("crown.$tier", ShopItemKind.CROWN, price)
-            } +
-            Avatars.SHOP.zip(listOf(300, 400, 500, 600, 700, 800)) { id, price ->
-                ShopItemDto(id, ShopItemKind.AVATAR, price)
-            } +
+        FRAMES.map { ShopItemDto("frame.$it", ShopItemKind.FRAME, 200) } +
+            CROWNS.map { ShopItemDto("crown.$it", ShopItemKind.CROWN, 150) } +
+            Avatars.SHOP.map { ShopItemDto(it, ShopItemKind.AVATAR, 400) } +
             PACKS.map { (id, price) -> ShopItemDto(id, ShopItemKind.PACK, price) }
 
     private val byId = ITEMS.associateBy { it.id }

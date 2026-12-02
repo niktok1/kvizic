@@ -16,19 +16,20 @@ import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.Dp
 import io.ntole.kvizic.design.component.AnswerTile
 import io.ntole.kvizic.design.component.AnswerTileState
 import io.ntole.kvizic.design.component.CardStackArt
 import io.ntole.kvizic.design.component.ClockArt
 import io.ntole.kvizic.design.component.CodeDisplay
+import io.ntole.kvizic.design.component.Explainer
+import io.ntole.kvizic.design.component.ExplainerBox
+import io.ntole.kvizic.design.component.Explanation
 import io.ntole.kvizic.design.component.FlipNumber
 import io.ntole.kvizic.design.component.GaugeArt
 import io.ntole.kvizic.design.component.PenaltyArt
 import io.ntole.kvizic.design.component.QuestionTimer
 import io.ntole.kvizic.design.component.ReactionBurst
 import io.ntole.kvizic.design.component.RoundTableArt
-import io.ntole.kvizic.design.component.SettingBubble
 import io.ntole.kvizic.design.component.Spinner
 import io.ntole.kvizic.design.component.Stage
 import io.ntole.kvizic.design.component.StageButton
@@ -37,6 +38,7 @@ import io.ntole.kvizic.design.component.TileSwitch
 import io.ntole.kvizic.design.component.TimerPhase
 import io.ntole.kvizic.design.component.VisibilityArt
 import io.ntole.kvizic.design.component.Wordmark
+import io.ntole.kvizic.design.component.explainedBy
 import io.ntole.kvizic.design.icon.KvizicIcons
 import io.ntole.kvizic.design.skin.KvizicSkin
 import io.ntole.kvizic.design.skin.Skin
@@ -112,9 +114,9 @@ class MotionCompositionTest {
         Skins.ALL.forEach { skin ->
             var step by mutableIntStateOf(1)
             var on by mutableStateOf(false)
-            var explained by mutableStateOf<Int?>(null)
+            val explainer = Explainer()
             motion(skin, {
-                Box(Modifier.fillMaxSize()) {
+                ExplainerBox(explainer, { Explanation("15 с", "Време") }, Modifier.fillMaxSize()) {
                     Row {
                         CardStackArt(step * 5, 5, 20)
                         ClockArt(10 + step * 5)
@@ -124,23 +126,18 @@ class MotionCompositionTest {
                         PenaltyArt(on)
                     }
                     TileSwitch(on, {}, "Јавна", Modifier.align(Alignment.Center))
-                    StepKey({}, {}, "мање", "више", Modifier.align(Alignment.BottomCenter))
-                    explained?.let {
-                        SettingBubble(
-                            "Време",
-                            "15 с",
-                            it,
-                            3,
-                            Dp.Hairline,
-                            {},
-                            Modifier.align(Alignment.BottomCenter),
-                        )
-                    }
+                    StepKey(
+                        {},
+                        {},
+                        "мање",
+                        "више",
+                        Modifier.align(Alignment.BottomCenter).explainedBy(explainer, "time"),
+                    )
                 }
             }) {
                 step("a step up", start = { step = 3 }, millis = LONG)
                 step("a switch flipped", start = { on = true }, millis = LONG)
-                step("a bubble coming in", start = { explained = 1 }, millis = LONG)
+                step("a bubble coming in", start = { explainer.toggle("time") }, millis = LONG)
             }
         }
     }

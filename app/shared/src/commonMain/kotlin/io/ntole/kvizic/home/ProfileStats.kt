@@ -2,16 +2,11 @@ package io.ntole.kvizic.home
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -21,7 +16,6 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
-import io.ntole.kvizic.analytics.tapped
 import io.ntole.kvizic.analytics.tappedAt
 import io.ntole.kvizic.core.domain.player.Mate
 import io.ntole.kvizic.core.domain.player.PlayerStats
@@ -29,6 +23,8 @@ import io.ntole.kvizic.core.domain.player.TopicShare
 import io.ntole.kvizic.core.domain.topic.Topic
 import io.ntole.kvizic.design.component.Avatar
 import io.ntole.kvizic.design.component.AvatarSize
+import io.ntole.kvizic.design.component.Explainer
+import io.ntole.kvizic.design.component.Explanation
 import io.ntole.kvizic.design.component.FlapSize
 import io.ntole.kvizic.design.component.FlipNumber
 import io.ntole.kvizic.design.component.KvizicIcon
@@ -36,8 +32,8 @@ import io.ntole.kvizic.design.component.KvizicText
 import io.ntole.kvizic.design.component.LevelBar
 import io.ntole.kvizic.design.component.Panel
 import io.ntole.kvizic.design.component.PanelKind
-import io.ntole.kvizic.design.component.SettingBubble
 import io.ntole.kvizic.design.component.TopicDisc
+import io.ntole.kvizic.design.component.explainedBy
 import io.ntole.kvizic.design.icon.KvizicIcons
 import io.ntole.kvizic.design.icon.TopicIcons
 import io.ntole.kvizic.design.skin.KvizicTheme
@@ -48,7 +44,7 @@ import io.ntole.kvizic.language.LocalStrings
 import io.ntole.kvizic.room.shown
 import io.ntole.kvizic.room.topicNameOf
 
-private class Stat(
+internal class Stat(
     val icon: ImageVector,
     val tint: Color,
     val word: String,
@@ -57,62 +53,63 @@ private class Stat(
 )
 
 @Composable
-internal fun StatTiles(stats: PlayerStats) {
+internal fun statsOf(stats: PlayerStats): List<Stat> {
     val words = LocalStrings.current.profile
-    val space = KvizicTheme.space
     val colors = KvizicTheme.colors
-    val tiles =
-        listOf(
-            Stat(
-                TopicIcons.of(GAMES_TOPIC),
-                colors.onPage,
-                words.games,
-                Figure(stats.roomGames),
-                words.gamesHow,
-            ),
-            Stat(
-                KvizicIcons.Check,
-                colors.gain,
-                words.right,
-                share(stats.roomAnswersCorrect, stats.roomAnswersGiven),
-                words.rightHow,
-            ),
-            Stat(KvizicIcons.Trophy, colors.primary, words.wins, Figure(stats.gamesWon), words.winsHow),
-            Stat(KvizicIcons.Podium, colors.onPage, words.podiums, Figure(stats.podiums), words.podiumsHow),
-            Stat(
-                KvizicIcons.Bolt,
-                colors.primary,
-                words.best,
-                stats.bestRoomScore?.let(::Figure),
-                words.bestHow,
-            ),
-        )
-    var explained by rememberSaveable { mutableStateOf<Int?>(null) }
-    val explain = tappedAt("profile.stat") { index -> explained = if (explained == index) null else index }
+    return listOf(
+        Stat(
+            TopicIcons.of(GAMES_TOPIC),
+            colors.onPage,
+            words.games,
+            Figure(stats.roomGames),
+            words.gamesHow,
+        ),
+        Stat(
+            KvizicIcons.Check,
+            colors.gain,
+            words.right,
+            share(stats.roomAnswersCorrect, stats.roomAnswersGiven),
+            words.rightHow,
+        ),
+        Stat(KvizicIcons.Trophy, colors.primary, words.wins, Figure(stats.gamesWon), words.winsHow),
+        Stat(KvizicIcons.Podium, colors.onPage, words.podiums, Figure(stats.podiums), words.podiumsHow),
+        Stat(
+            KvizicIcons.Bolt,
+            colors.primary,
+            words.best,
+            stats.bestRoomScore?.let(::Figure),
+            words.bestHow,
+        ),
+    )
+}
+
+internal fun List<Stat>.explanationOf(key: String): Explanation? =
+    indices.firstOrNull { statKey(it) == key }?.let { Explanation(this[it].counts, this[it].word) }
+
+@Composable
+internal fun StatTiles(
+    tiles: List<Stat>,
+    explainer: Explainer,
+) {
+    val space = KvizicTheme.space
+    val explain = tappedAt("profile.stat") { index -> explainer.toggle(statKey(index)) }
     Column(verticalArrangement = Arrangement.spacedBy(space.sm)) {
         tiles.chunked(IN_A_ROW).forEachIndexed { row, pair ->
-            Box(Modifier.fillMaxWidth()) {
-                Row(horizontalArrangement = Arrangement.spacedBy(space.sm)) {
-                    pair.forEachIndexed { column, tile ->
-                        val at = row * IN_A_ROW + column
-                        StatTile(tile, Modifier.weight(1f), onClick = { explain(at) })
-                    }
-                }
-                explained?.takeIf { it / IN_A_ROW == row }?.let { at ->
-                    SettingBubble(
-                        title = tiles[at].word,
-                        text = tiles[at].counts,
-                        index = at % IN_A_ROW,
-                        count = pair.size,
-                        gap = space.sm,
-                        onClose = tapped("profile.stat") { explained = null },
-                        modifier = Modifier.fillMaxWidth(),
+            Row(horizontalArrangement = Arrangement.spacedBy(space.sm)) {
+                pair.forEachIndexed { column, tile ->
+                    val at = row * IN_A_ROW + column
+                    StatTile(
+                        tile,
+                        Modifier.weight(1f).explainedBy(explainer, statKey(at)),
+                        onClick = { explain(at) },
                     )
                 }
             }
         }
     }
 }
+
+private fun statKey(index: Int): String = "stat.$index"
 
 @Composable
 private fun StatTile(
@@ -189,7 +186,7 @@ internal fun Company(players: List<Mate>) {
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(space.sm),
                 ) {
-                    Avatar(player.avatarId, seat = index + 1, size = AvatarSize.SM, frame = player.frameId)
+                    Avatar(player.avatarId, seat = index + 1, size = AvatarSize.SM)
                     KvizicText(
                         name,
                         Modifier.weight(1f),

@@ -43,16 +43,16 @@ class ShopViewModelTest {
     fun `the button buys what the player lacks and puts on or takes off what they own`() {
         val profile =
             PROFILE.copy(
-                items = listOf("frame.iron", "crown.iron", "eagle"),
-                frameId = "frame.iron",
+                items = listOf("frame.spring", "crown.beanie", "eagle"),
+                frameId = "frame.spring",
                 avatarId = "eagle",
             )
         val cases =
             listOf(
-                Triple(ShopItemKind.FRAME, "frame.bronze", ShopAction.Buy(250, missing = 130)),
-                Triple(ShopItemKind.FRAME, "frame.iron", ShopAction.TakeOff),
+                Triple(ShopItemKind.FRAME, "frame.scarf", ShopAction.Buy(250, missing = 130)),
+                Triple(ShopItemKind.FRAME, "frame.spring", ShopAction.TakeOff),
                 Triple(ShopItemKind.FRAME, ShopState.PLAIN, ShopAction.Wear),
-                Triple(ShopItemKind.CROWN, "crown.iron", ShopAction.Wear),
+                Triple(ShopItemKind.CROWN, "crown.beanie", ShopAction.Wear),
                 Triple(ShopItemKind.CROWN, ShopState.PLAIN, null),
                 Triple(ShopItemKind.AVATAR, "eagle", null),
             )
@@ -74,17 +74,15 @@ class ShopViewModelTest {
             shop.shown()
             testScheduler.advanceUntilIdle()
             assertEquals(ShopItemKind.AVATAR, shop.state.value.tab)
-            shop.explain(true)
             shop.selectTab(ShopItemKind.FRAME)
-            assertEquals(false, shop.state.value.explaining)
-            shop.select("frame.iron")
+            shop.select("frame.spring")
 
             repeat(3) {
                 shop.act()
                 testScheduler.advanceUntilIdle()
             }
             assertEquals(
-                listOf("frame.iron") to null,
+                listOf("frame.spring") to null,
                 shop.state.value.profile
                     ?.let { it.items to it.frameId },
             )
@@ -98,18 +96,18 @@ class ShopViewModelTest {
                     Recorded(
                         AnalyticsEvent.ITEM_BOUGHT,
                         mapOf(
-                            AnalyticsProperty.ITEM to "frame.iron",
+                            AnalyticsProperty.ITEM to "frame.spring",
                             AnalyticsProperty.PRICE to 100,
                         ),
                     ),
-                    Recorded(AnalyticsEvent.ITEM_EQUIPPED, mapOf(AnalyticsProperty.ITEM to "frame.iron")),
+                    Recorded(AnalyticsEvent.ITEM_EQUIPPED, mapOf(AnalyticsProperty.ITEM to "frame.spring")),
                 ),
                 analytics.recorded,
             )
 
             players.refuse = KvizicException(GameError.NOT_ENOUGH_COINS)
             shop.selectTab(ShopItemKind.CROWN)
-            shop.select("crown.iron")
+            shop.select("crown.beanie")
             shop.act()
             testScheduler.advanceUntilIdle()
             assertEquals(
@@ -177,9 +175,9 @@ class ShopViewModelTest {
     private companion object {
         val ITEMS =
             listOf(
-                ShopItem("frame.iron", ShopItemKind.FRAME, 100),
-                ShopItem("frame.bronze", ShopItemKind.FRAME, 250),
-                ShopItem("crown.iron", ShopItemKind.CROWN, 80),
+                ShopItem("frame.spring", ShopItemKind.FRAME, 100),
+                ShopItem("frame.scarf", ShopItemKind.FRAME, 250),
+                ShopItem("crown.beanie", ShopItemKind.CROWN, 80),
                 ShopItem("eagle", ShopItemKind.AVATAR, 300),
             )
 

@@ -285,7 +285,7 @@ data class ServerConfig(
 
         /**
          * `SHOP_PRICES`: items' prices in place of the shop's own, `id=price` comma-separated, such as
-         * `frame.gold=800,eagle=500`; unset or blank is none. Anything else fails at boot, naming the variable.
+         * `frame.scarf=250,eagle=300`; unset or blank is none. Anything else fails at boot, naming the variable.
          */
         internal fun parseShopPrices(raw: String?): Map<String, Int> {
             val trimmed = raw?.trim().orEmpty()

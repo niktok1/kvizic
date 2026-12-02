@@ -32,7 +32,7 @@ import kotlin.test.assertTrue
 /**
  * Every avatar the server hands out or sells is drawn, each its own drawing, and so is every frame and every crown,
  * in every skin; with `KVIZIC_DESIGN_DIR` set, sheets of them are written there for the owner to judge: the animals
- * large and at a lobby strip's size, the ladder of frames and crowns, and every animal on every seat's colour.
+ * large and at a lobby strip's size, each frame with the crown it goes with, and every animal on every seat's colour.
  */
 class AvatarsTest {
     @Test
@@ -48,10 +48,10 @@ class AvatarsTest {
             val drawn = AvatarArt.DRAWN.map { id -> AvatarArt.of(id, skin.avatarPalette) }
             assertEquals(drawn.size, drawn.map { it.root.toString() }.toSet().size, skin.id)
             val frames: (String) -> List<Int> = { id ->
-                pixels { with(FrameArt) { drawFrame(id, FRAME_BAND, skin.metals, skin.avatarPalette.ink) } }
+                pixels { with(FrameArt) { drawFrame(id, FRAME_BAND, skin.avatarPalette) } }
             }
             val crowns: (String) -> List<Int> = { id ->
-                pixels { with(CrownArt) { drawCrown(id, skin.metals, skin.avatarPalette.ink) } }
+                pixels { with(CrownArt) { drawCrown(id, skin.avatarPalette) } }
             }
             listOf(FrameArt.DRAWN to frames, CrownArt.DRAWN to crowns).forEach { (ids, draw) ->
                 val each = ids.map(draw)
@@ -72,7 +72,7 @@ class AvatarsTest {
         Skins.ALL.forEach { skin ->
             val plain = hostPixels(skin, frame = null, crown = null)
             assertContentEquals(plain, hostPixels(skin, frame = UNKNOWN, crown = UNKNOWN), skin.id)
-            assertTrue(!plain.contentEquals(hostPixels(skin, FrameArt.IRON, CrownArt.IRON)), skin.id)
+            assertTrue(!plain.contentEquals(hostPixels(skin, FrameArt.SPRING, CrownArt.DAISIES)), skin.id)
         }
     }
 
@@ -90,7 +90,7 @@ class AvatarsTest {
                     Row(horizontalArrangement = Arrangement.spacedBy(space.xs)) {
                         AvatarArt.DRAWN.forEachIndexed { seat, id -> Avatar(id, seat, size = AvatarSize.XS) }
                     }
-                    (listOf(null) + FrameArt.DRAWN.indices).forEach { tier ->
+                    (listOf(null) + FrameArt.DRAWN.indices).forEach { pair ->
                         Row(
                             horizontalArrangement = Arrangement.spacedBy(space.md),
                             verticalAlignment = Alignment.CenterVertically,
@@ -100,12 +100,12 @@ class AvatarsTest {
                                     val seat = size == AvatarSize.MD
                                     Avatar(
                                         id,
-                                        (tier ?: 0) + i,
+                                        (pair ?: 0) + i,
                                         size = size,
                                         host = seat && i == 0,
                                         level = LEVEL.takeIf { seat },
-                                        frame = tier?.let { FrameArt.DRAWN[it] },
-                                        crown = tier?.let { CrownArt.DRAWN[it] },
+                                        frame = pair?.let { FrameArt.DRAWN[it] },
+                                        crown = pair?.let { CrownArt.DRAWN[it] },
                                         dimmed = seat && i == FRAMED.lastIndex,
                                     )
                                 }
@@ -183,7 +183,7 @@ class AvatarsTest {
 
     private companion object {
         const val SHEET_WIDTH = 1_500
-        const val SHEET_HEIGHT = 2_000
+        const val SHEET_HEIGHT = 2_400
         const val SEATS_WIDTH = 1_500
         const val SEATS_HEIGHT = 920
         const val HOST_CANVAS = 240

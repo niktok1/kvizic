@@ -49,13 +49,19 @@ import io.ntole.kvizic.design.component.AvatarSize
 import io.ntole.kvizic.design.component.ButtonKind
 import io.ntole.kvizic.design.component.ButtonSize
 import io.ntole.kvizic.design.component.Chip
+import io.ntole.kvizic.design.component.CrownAlone
 import io.ntole.kvizic.design.component.Ducat
+import io.ntole.kvizic.design.component.Explainer
+import io.ntole.kvizic.design.component.ExplainerBox
+import io.ntole.kvizic.design.component.Explanation
+import io.ntole.kvizic.design.component.FrameAlone
 import io.ntole.kvizic.design.component.KvizicIcon
 import io.ntole.kvizic.design.component.KvizicText
 import io.ntole.kvizic.design.component.Panel
 import io.ntole.kvizic.design.component.PanelKind
-import io.ntole.kvizic.design.component.SettingBubble
 import io.ntole.kvizic.design.component.StageButton
+import io.ntole.kvizic.design.component.explainedBy
+import io.ntole.kvizic.design.component.rememberExplainer
 import io.ntole.kvizic.design.icon.KvizicIcons
 import io.ntole.kvizic.design.skin.KvizicTheme
 import io.ntole.kvizic.design.sound.Cue
@@ -67,6 +73,7 @@ import io.ntole.kvizic.language.LocalStrings
 import io.ntole.kvizic.language.failureText
 import io.ntole.kvizic.language.fill
 import io.ntole.kvizic.loading.LoadingSpinner
+import io.ntole.kvizic.navigation.BackTopBar
 import kotlin.math.max
 
 /** What the shop's buttons do. */
@@ -75,7 +82,6 @@ class ShopActions(
     val selectTab: (ShopItemKind) -> Unit = {},
     val select: (String) -> Unit = {},
     val act: () -> Unit = {},
-    val explain: (Boolean) -> Unit = {},
     val retry: () -> Unit = {},
     val dismissFailure: () -> Unit = {},
 )
@@ -84,98 +90,129 @@ class ShopActions(
 private val TABS = listOf(ShopItemKind.AVATAR, ShopItemKind.FRAME, ShopItemKind.CROWN)
 
 /**
- * The shop: a stage with the item picked alone on a pedestal, its name under it and the player wearing it in a seat
- * in its corner; the tabs as raised keys; all of the open tab's items in a grid, each with its price, a check for one
- * the player owns or nothing for the plain one everybody has; and the one button that buys, puts on or takes off the
- * item picked. Short of coins, the button shows what the player has of the price and, tapped, says how coins are
- * earned. The stage takes the height the rest leaves.
+ * The shop under its bar, with the way back ([onBack]) and the player's coins: a stage with the item picked alone on
+ * a pedestal, its name under it and the player wearing it in a seat in its corner; the tabs as raised keys; all of
+ * the open tab's items in a grid, each with its price, a check for one the player owns or nothing for the plain one
+ * everybody has; and the one button that buys, puts on or takes off the item picked. Short of coins, the button
+ * shows what the player has of the price. A tap on it, or on the coins, says how coins are earned, and how many the
+ * item picked lacks. The stage takes the height the rest leaves.
  */
 @Composable
 fun ShopScreen(
     state: ShopState,
     actions: ShopActions,
     modifier: Modifier = Modifier,
+    onBack: () -> Unit = {},
 ) {
     val strings = LocalStrings.current
     val words = strings.economy
+    val language = LocalLanguage.current
     val space = KvizicTheme.space
     val profile = state.profile
-    Box(modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-        val failure = state.failure
-        if (profile == null) {
-            if (failure != null) {
-                StageButton(
-                    strings.tryAgain,
-                    onClick = tapped("shop.try_again", onClick = actions.retry),
-                    modifier = Modifier.padding(space.xl),
-                    kind = ButtonKind.QUIET,
-                )
-            } else {
-                LoadingSpinner(name = strings.loading, modifier = Modifier.padding(space.xl))
+    val explainer = rememberExplainer()
+    val plain = listOf(ShopState.PLAIN).filter { state.tab != ShopItemKind.AVATAR }
+    val shown = plain + state.items.filter { it.kind == state.tab && it.isDrawn() }.map { it.id }
+    val staged =
+        state.selected ?: shown.firstOrNull { it == (profile?.worn(state.tab) ?: ShopState.PLAIN) }
+            ?: shown.firstOrNull()
+    val picked = if (state.selected == null) state.copy(selected = staged) else state
+    val missing =
+        (picked.action as? ShopAction.Buy)
+            ?.takeIf { it.missing > 0 }
+            ?.let { words.missing.fill(words.coins.of(it.missing, language)) }
+    ExplainerBox(
+        explainer,
+        explanationOf = { key -> Explanation(words.howToEarn, missing).takeIf { key == COINS || missing != null } },
+        modifier = modifier.fillMaxSize(),
+        onBubbleTap = tapped("shop.explain", onClick = explainer::close),
+    ) {
+        Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+            BackTopBar(
+                onBack = onBack,
+                title = words.shop,
+                actions = {
+                    profile?.let {
+                        Balance(
+                            it.coins,
+                            Modifier.explainedBy(explainer, COINS),
+                            onClick = tapped("shop.balance") { explainer.toggle(COINS) },
+                            explanation = words.howToEarn,
+                        )
+                    }
+                },
+            )
+            val failure = state.failure
+            if (profile == null) {
+                if (failure != null) {
+                    StageButton(
+                        strings.tryAgain,
+                        onClick = tapped("shop.try_again", onClick = actions.retry),
+                        modifier = Modifier.padding(space.xl),
+                        kind = ButtonKind.QUIET,
+                    )
+                } else {
+                    LoadingSpinner(name = strings.loading, modifier = Modifier.padding(space.xl))
+                }
+                return@Column
             }
-            return@Box
-        }
-        val plain = listOf(ShopState.PLAIN).filter { state.tab != ShopItemKind.AVATAR }
-        val shown = plain + state.items.filter { it.kind == state.tab && it.isDrawn() }.map { it.id }
-        val staged =
-            state.selected ?: shown.firstOrNull { it == (profile.worn(state.tab) ?: ShopState.PLAIN) }
-                ?: shown.firstOrNull()
-        val picked = if (state.selected == null) state.copy(selected = staged) else state
-        val pick = tappedAt("shop.item") { index -> actions.select(shown[index]) }
-        Column(
-            Modifier
-                .widthIn(max = space.contentWidth)
-                .fillMaxSize()
-                .padding(horizontal = space.screen, vertical = space.md),
-            verticalArrangement = Arrangement.spacedBy(space.md),
-        ) {
-            BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
-                StageOverRest(
-                    room = maxHeight,
-                    least = space.avatar.xl * STAGE_LEAST,
-                    gap = space.md,
-                    modifier = Modifier.verticalScroll(rememberScrollState()),
-                ) {
-                    ShopStage(state, profile, staged)
-                    Column(
-                        Modifier.fillMaxWidth(),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(space.md),
+            val pick = tappedAt("shop.item") { index -> actions.select(shown[index]) }
+            Column(
+                Modifier
+                    .widthIn(max = space.contentWidth)
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .padding(horizontal = space.screen, vertical = space.md),
+                verticalArrangement = Arrangement.spacedBy(space.md),
+            ) {
+                BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+                    StageOverRest(
+                        room = maxHeight,
+                        least = space.avatar.xl * STAGE_LEAST,
+                        gap = space.md,
+                        modifier = Modifier.verticalScroll(rememberScrollState()),
                     ) {
-                        TabKeys {
-                            TABS.forEach { kind ->
-                                StageButton(
-                                    words.tabOf(kind),
-                                    onClick = tapped("shop.tab") { actions.selectTab(kind) },
-                                    modifier = Modifier.semantics { selected = kind == state.tab },
-                                    kind = if (kind == state.tab) ButtonKind.PRIMARY else ButtonKind.DARK,
-                                    size = ButtonSize.SMALL,
+                        ShopStage(state, profile, staged)
+                        Column(
+                            Modifier.fillMaxWidth(),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(space.md),
+                        ) {
+                            TabKeys {
+                                TABS.forEach { kind ->
+                                    StageButton(
+                                        words.tabOf(kind),
+                                        onClick = tapped("shop.tab") { actions.selectTab(kind) },
+                                        modifier = Modifier.semantics { selected = kind == state.tab },
+                                        kind = if (kind == state.tab) ButtonKind.PRIMARY else ButtonKind.DARK,
+                                        size = ButtonSize.SMALL,
+                                    )
+                                }
+                            }
+                            if (failure != null) {
+                                Notice(
+                                    strings.failureText(failure.error, failure.retryAfter),
+                                    onDismiss = tapped("shop.failure_ok", onClick = actions.dismissFailure),
                                 )
                             }
-                        }
-                        if (failure != null) {
-                            Notice(
-                                strings.failureText(failure.error, failure.retryAfter),
-                                onDismiss = tapped("shop.failure_ok", onClick = actions.dismissFailure),
-                            )
-                        }
-                        ItemGrid(Modifier.fillMaxWidth()) {
-                            shown.forEachIndexed { index, id ->
-                                ItemCard(id, state, profile, picked = id == staged, onClick = { pick(index) })
+                            ItemGrid(Modifier.fillMaxWidth()) {
+                                shown.forEachIndexed { index, id ->
+                                    ItemCard(id, state, profile, picked = id == staged, onClick = { pick(index) })
+                                }
                             }
                         }
                     }
                 }
+                ActionButton(
+                    picked,
+                    profile.coins,
+                    missing,
+                    explainer,
+                    onAct = {
+                        if (state.selected == null && staged != null) actions.select(staged)
+                        actions.act()
+                    },
+                )
             }
-            ActionButton(
-                picked,
-                profile.coins,
-                onAct = {
-                    if (state.selected == null && staged != null) actions.select(staged)
-                    actions.act()
-                },
-                onExplain = actions.explain,
-            )
         }
     }
 }
@@ -259,21 +296,13 @@ private fun ItemAlone(
 ) {
     val skin = KvizicTheme.skin
     val part = skin.parts.avatar
-    val seat = skin.colors.seat(if (kind == ShopItemKind.AVATAR) AvatarArt.SHOP.indexOf(id) + 1 else 0)
     when (kind) {
         ShopItemKind.CROWN -> {
-            if (CrownArt.isDrawn(id)) {
-                Spacer(
-                    Modifier.size(size).drawBehind {
-                        with(CrownArt) { drawCrown(id, skin.metals, skin.avatarPalette.ink) }
-                    },
-                )
-            } else {
-                KvizicIcon(KvizicIcons.Crown, contentDescription = null, tint = part.hostCrown, size = size)
-            }
+            CrownAlone(id, Modifier.size(size))
         }
 
         ShopItemKind.AVATAR -> {
+            val seat = skin.colors.seat(AvatarArt.SHOP.indexOf(id) + 1)
             Box(Modifier.size(size), contentAlignment = Alignment.Center) {
                 Spacer(Modifier.matchParentSize().drawBehind { with(part) { drawUnder(seat, false) } })
                 Image(
@@ -286,15 +315,7 @@ private fun ItemAlone(
         }
 
         else -> {
-            Spacer(
-                Modifier.size(size).drawBehind {
-                    with(part) {
-                        drawUnder(seat, false)
-                        drawOver(seat, false)
-                    }
-                    with(FrameArt) { drawFrame(id, part.artInset.toPx(), skin.metals, skin.avatarPalette.ink) }
-                },
-            )
+            FrameAlone(id, Modifier.size(size))
         }
     }
 }
@@ -427,72 +448,68 @@ private fun ItemCard(
 
 /**
  * The shop's one button for the item [state] picks: its price, on or off; short of coins, what the player has of
- * the price, which opens or puts away a bubble saying how many they lack and how coins are earned.
+ * the price, said as what they lack ([missing]), which opens or puts away [explainer]'s bubble.
  */
 @Composable
 private fun ActionButton(
     state: ShopState,
     coins: Int,
+    missing: String?,
+    explainer: Explainer,
     onAct: () -> Unit,
-    onExplain: (Boolean) -> Unit,
 ) {
     val words = LocalStrings.current.economy
-    val language = LocalLanguage.current
     val space = KvizicTheme.space
     val action = state.action ?: return
     val buy = action as? ShopAction.Buy
-    val short = buy?.takeIf { it.missing > 0 }
-    val missing = short?.let { words.missing.fill(words.coins.of(it.missing, language)) }
     val (text, element) =
         when {
-            short != null -> "$coins / ${short.price}" to "shop.short"
-            action is ShopAction.Buy -> action.price.toString() to "shop.buy"
+            buy != null && missing != null -> "$coins / ${buy.price}" to "shop.short"
+            buy != null -> buy.price.toString() to "shop.buy"
             action == ShopAction.Wear -> words.wear to "shop.wear"
             else -> words.takeOff to "shop.take_off"
         }
-    Column(Modifier.fillMaxWidth()) {
-        if (missing != null && state.explaining) {
-            SettingBubble(
-                title = missing,
-                text = words.howToEarn,
-                index = 0,
-                count = 1,
-                gap = space.sm,
-                onClose = tapped("shop.explain") { onExplain(false) },
-                modifier = Modifier.fillMaxWidth(),
-            )
-        }
-        StageButton(
-            text,
-            onClick = tapped(element) { if (short != null) onExplain(!state.explaining) else onAct() },
-            modifier = Modifier.fillMaxWidth().semantics { missing?.let { contentDescription = it } },
-            kind =
-                when {
-                    short != null -> ButtonKind.DARK
-                    action == ShopAction.TakeOff -> ButtonKind.SECONDARY
-                    else -> ButtonKind.PRIMARY
-                },
-            enabled = !state.busy,
-            trailing = buy?.let { { Ducat(space.icon.medium) } },
-        )
-    }
+    StageButton(
+        text,
+        onClick = tapped(element) { if (missing != null) explainer.toggle(SHORT) else onAct() },
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .explainedBy(explainer, SHORT)
+                .semantics { missing?.let { contentDescription = it } },
+        kind =
+            when {
+                missing != null -> ButtonKind.DARK
+                action == ShopAction.TakeOff -> ButtonKind.SECONDARY
+                else -> ButtonKind.PRIMARY
+            },
+        enabled = !state.busy,
+        trailing = buy?.let { { Ducat(space.icon.medium) } },
+    )
 }
 
 /**
- * A balance: a ducat and how many, said in words to a screen reader; [onClick] makes it the shop's door.
+ * A balance: a ducat and how many, said in words to a screen reader; [onClick] makes it the shop's door, or, with
+ * the [explanation] a tap opens, said after the balance, a button that explains it.
  */
 @Composable
 fun Balance(
     coins: Int,
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
+    explanation: String? = null,
 ) {
     val words = LocalStrings.current.economy
     val said = words.coins.of(coins, LocalLanguage.current)
     val tap = onClick?.let { cued(Cue.TAP_SOFT, it) }
     Box(
         modifier.clearAndSetSemantics {
-            contentDescription = if (tap != null) "${words.shop}, $said" else said
+            contentDescription =
+                when {
+                    tap == null -> said
+                    explanation != null -> "$said, $explanation"
+                    else -> "${words.shop}, $said"
+                }
             if (tap != null) {
                 role = Role.Button
                 onClick {
@@ -543,16 +560,17 @@ internal fun nameOf(
     kind: ShopItemKind,
 ): String {
     val words = LocalStrings.current.economy
-    val tier = {
+    val named = {
         drawn: List<String>,
+        names: List<String>,
         plain: String,
         ->
-        if (id.isEmpty()) plain else words.tiers.getOrNull(drawn.indexOf(id))
+        if (id.isEmpty()) plain else names.getOrNull(drawn.indexOf(id))
     }
     return when (kind) {
         ShopItemKind.AVATAR -> words.animalNames.getOrNull(AvatarArt.SHOP.indexOf(id))
-        ShopItemKind.CROWN -> tier(CrownArt.DRAWN, words.plainCrown)
-        else -> tier(FrameArt.DRAWN, words.plainFrame)
+        ShopItemKind.CROWN -> named(CrownArt.DRAWN, words.crownNames, words.plainCrown)
+        else -> named(FrameArt.DRAWN, words.frameNames, words.plainFrame)
     } ?: id
 }
 
@@ -565,6 +583,9 @@ private fun EconomyStrings.tabOf(kind: ShopItemKind): String =
     }
 
 private const val COLUMNS = 4
+
+private const val COINS = "coins"
+private const val SHORT = "short"
 
 private const val STAGE_LEAST = 2f
 private const val HERO_MOST = 2f

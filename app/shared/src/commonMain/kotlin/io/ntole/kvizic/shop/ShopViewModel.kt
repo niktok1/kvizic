@@ -22,8 +22,7 @@ import kotlinx.coroutines.launch
 /**
  * What the shop shows: the [items] it sells, the player's [profile] with their coins and what they own and wear,
  * the [tab] open, the item [selected] in it and tried on ([PLAIN] for the plain frame or crown everyone has),
- * whether a read or a buy is in flight ([busy]), why the last failed, and whether the bubble saying how coins are
- * earned is open ([explaining]).
+ * whether a read or a buy is in flight ([busy]), and why the last failed.
  */
 data class ShopState(
     val items: List<ShopItem> = emptyList(),
@@ -32,7 +31,6 @@ data class ShopState(
     val selected: String? = null,
     val busy: Boolean = false,
     val failure: HomeFailure? = null,
-    val explaining: Boolean = false,
 ) {
     /** The item selected, among those sold. */
     val selectedItem: ShopItem? get() = items.firstOrNull { it.id == selected }
@@ -116,14 +114,10 @@ class ShopViewModel(
         }
 
     /** The tab of [kind] is opened, nothing in it tried on yet. */
-    fun selectTab(kind: ShopItemKind) =
-        mutableState.update { it.copy(tab = kind, selected = null, failure = null, explaining = false) }
+    fun selectTab(kind: ShopItemKind) = mutableState.update { it.copy(tab = kind, selected = null, failure = null) }
 
     /** The item [id], or [ShopState.PLAIN], is tried on. */
-    fun select(id: String) = mutableState.update { it.copy(selected = id, failure = null, explaining = false) }
-
-    /** The bubble saying how coins are earned is opened, or put away. */
-    fun explain(open: Boolean) = mutableState.update { it.copy(explaining = open) }
+    fun select(id: String) = mutableState.update { it.copy(selected = id, failure = null) }
 
     /** The button: buys the item selected, or puts it on, or takes it off. */
     fun act() {

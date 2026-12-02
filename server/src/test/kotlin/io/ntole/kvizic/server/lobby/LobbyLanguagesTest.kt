@@ -45,17 +45,17 @@ class LobbyLanguagesTest {
                 lobby
                     .player("ana")
                     .also {
-                        it.frame = "frame.gold"
+                        it.frame = "frame.scarf"
                         it.titleId = "title.lucky"
-                        it.crown = "crown.gold"
+                        it.crown = "crown.beanie"
                     }.join()
             val boris = lobby.reader("boris", language = ContentLanguages.CROATIAN).join()
 
             fun TestPlayer.seen() = checkNotNull(lastSnapshot()).lobby.members.first { it.player == "ana" }
 
             fun TestPlayer.worn() = seen().let { listOf(it.frame, it.title, it.crown) }
-            assertEquals(listOf("frame.gold", "Срећна рука", "crown.gold"), ana.worn())
-            assertEquals(listOf("frame.gold", "Sretna ruka", "crown.gold"), boris.worn())
+            assertEquals(listOf("frame.scarf", "Срећна рука", "crown.beanie"), ana.worn())
+            assertEquals(listOf("frame.scarf", "Sretna ruka", "crown.beanie"), boris.worn())
         }
 
     @Test

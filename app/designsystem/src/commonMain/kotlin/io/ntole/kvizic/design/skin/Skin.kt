@@ -26,7 +26,8 @@ data class Skin(
     val parts: SkinParts,
     val backdrop: Backdrop,
     val avatarPalette: AvatarPalette,
-    val metals: Metals,
+    /** The gold a coin is struck in. */
+    val ducat: Metal,
 ) {
     /** This skin with its display face swapped for [face], to compare faces in one look. */
     fun withDisplay(face: Face): Skin = copy(fonts = fonts.copy(display = face))

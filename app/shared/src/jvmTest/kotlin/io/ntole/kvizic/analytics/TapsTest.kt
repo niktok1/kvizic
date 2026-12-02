@@ -387,7 +387,14 @@ class TapsTest {
     @Test
     fun `every tap on the profile is reported`() {
         assertEquals(
-            setOf("profile.stat", "profile.slot", "profile.item", "profile.close", "profile.achievement"),
+            setOf(
+                "profile.stat",
+                "profile.explain",
+                "profile.slot",
+                "profile.item",
+                "profile.close",
+                "profile.achievement",
+            ),
             elementsTapped {
                 val linked = PROFILE.copy(playGamesLinked = true, achievements = listOf(EARNED))
                 ProfileScreen(HomeState(profile = linked), TOPICS)
@@ -397,6 +404,7 @@ class TapsTest {
         assertEquals(
             setOf(
                 "profile.stat",
+                "profile.explain",
                 "profile.slot",
                 "profile.item",
                 "profile.close",
@@ -420,36 +428,36 @@ class TapsTest {
 
     @Test
     fun `every tap in the shop is reported`() {
-        val owner = PROFILE.copy(coins = 300, items = listOf("frame.iron", "crown.iron"), frameId = "frame.iron")
+        val owner = PROFILE.copy(coins = 300, items = listOf("frame.spring", "crown.beanie"), frameId = "frame.spring")
         val items =
             listOf(
-                ShopItem("frame.iron", ShopItemKind.FRAME, 100),
-                ShopItem("frame.bronze", ShopItemKind.FRAME, 250),
-                ShopItem("crown.iron", ShopItemKind.CROWN, 80),
+                ShopItem("frame.spring", ShopItemKind.FRAME, 100),
+                ShopItem("frame.scarf", ShopItemKind.FRAME, 250),
+                ShopItem("crown.beanie", ShopItemKind.CROWN, 80),
                 ShopItem(AvatarArt.EAGLE, ShopItemKind.AVATAR, 400),
             )
         val shown = { tab: ShopItemKind, selected: String? -> ShopState(items, owner, tab, selected) }
+        val always = setOf("top_bar.back", "shop.balance", "shop.explain", "shop.tab", "shop.item")
         listOf(
             ShopState(items, owner) to setOf("shop.short"),
-            ShopState(items, owner, explaining = true) to setOf("shop.short", "shop.explain"),
             shown(ShopItemKind.FRAME, null) to setOf("shop.take_off"),
-            shown(ShopItemKind.FRAME, "frame.bronze") to setOf("shop.buy"),
-            shown(ShopItemKind.CROWN, "crown.iron") to setOf("shop.wear"),
+            shown(ShopItemKind.FRAME, "frame.scarf") to setOf("shop.buy"),
+            shown(ShopItemKind.CROWN, "crown.beanie") to setOf("shop.wear"),
         ).forEach { (state, button) ->
             assertEquals(
-                setOf("shop.tab", "shop.item") + button,
+                always + button,
                 elementsTapped { ShopScreen(state, ShopActions()) },
                 "${state.tab} ${state.selected}",
             )
         }
         assertEquals(
-            setOf("shop.tab", "shop.item", "shop.short", "shop.failure_ok"),
+            always + setOf("shop.short", "shop.failure_ok"),
             elementsTapped {
                 ShopScreen(ShopState(items, owner, failure = HomeFailure(CoreError.NETWORK)), ShopActions())
             },
         )
         assertEquals(
-            setOf("shop.try_again"),
+            setOf("top_bar.back", "shop.try_again"),
             elementsTapped { ShopScreen(ShopState(failure = HomeFailure(CoreError.NETWORK)), ShopActions()) },
         )
     }

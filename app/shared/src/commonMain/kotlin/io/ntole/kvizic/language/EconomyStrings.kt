@@ -28,8 +28,9 @@ data class EconomyStrings(
     /** The plain frame and the plain crown, which everybody has. */
     val plainFrame: String,
     val plainCrown: String,
-    /** The tiers of frames and crowns, from iron to diamond, in the order `FrameArt.DRAWN` and `CrownArt.DRAWN` draw them. */
-    val tiers: List<String>,
+    /** Each frame and each crown the shop sells, as `FrameArt.DRAWN` and `CrownArt.DRAWN`. */
+    val frameNames: List<String>,
+    val crownNames: List<String>,
     /** Each animal the shop sells, as `AvatarArt.SHOP`. */
     val animalNames: List<String>,
 ) {
@@ -49,7 +50,8 @@ data class EconomyStrings(
             missing = transform(missing),
             plainFrame = transform(plainFrame),
             plainCrown = transform(plainCrown),
-            tiers = tiers.map(transform),
+            frameNames = frameNames.map(transform),
+            crownNames = crownNames.map(transform),
             animalNames = animalNames.map(transform),
         )
 }
@@ -78,7 +80,8 @@ internal val SerbianCyrillicEconomyStrings: EconomyStrings =
         missing = "Треба ти још {0}",
         plainFrame = "Обичан",
         plainCrown = "Обична",
-        tiers = listOf("Гвожђе", "Бронза", "Сребро", "Злато", "Платина", "Дијамант"),
+        frameNames = listOf("Пролеће", "Шлауф", "Јесен", "Шал", "Лампице", "Крофна", "Миље", "Локвањ"),
+        crownNames = listOf("Венчић", "Шешир", "Печурка", "Капа", "Журка", "Џезва", "Карте", "Гнездо"),
         animalNames = listOf("Орао", "Пантер", "Крокодил", "Ајкула", "Тигар", "Лав"),
     )
 
@@ -97,7 +100,8 @@ internal val CroatianEconomyStrings: EconomyStrings =
         missing = "Treba ti još {0}",
         plainFrame = "Običan",
         plainCrown = "Obična",
-        tiers = listOf("Željezo", "Bronca", "Srebro", "Zlato", "Platina", "Dijamant"),
+        frameNames = listOf("Proljeće", "Šlauf", "Jesen", "Šal", "Lampice", "Krafna", "Milje", "Lopoč"),
+        crownNames = listOf("Vjenčić", "Šešir", "Gljiva", "Kapa", "Tulum", "Džezva", "Karte", "Gnijezdo"),
         animalNames = listOf("Orao", "Pantera", "Krokodil", "Morski pas", "Tigar", "Lav"),
     )
 
@@ -116,7 +120,8 @@ internal val BosnianEconomyStrings: EconomyStrings =
         missing = "Treba ti još {0}",
         plainFrame = "Običan",
         plainCrown = "Obična",
-        tiers = listOf("Željezo", "Bronza", "Srebro", "Zlato", "Platina", "Dijamant"),
+        frameNames = listOf("Proljeće", "Šlauf", "Jesen", "Šal", "Lampice", "Krofna", "Milje", "Lokvanj"),
+        crownNames = listOf("Vjenčić", "Šešir", "Pečurka", "Kapa", "Žurka", "Džezva", "Karte", "Gnijezdo"),
         animalNames = listOf("Orao", "Panter", "Krokodil", "Ajkula", "Tigar", "Lav"),
     )
 
@@ -135,7 +140,8 @@ internal val SlovenianEconomyStrings: EconomyStrings =
         missing = "Rabiš še {0}",
         plainFrame = "Navaden",
         plainCrown = "Navadna",
-        tiers = listOf("Železo", "Bron", "Srebro", "Zlato", "Platina", "Diamant"),
+        frameNames = listOf("Pomlad", "Rešilec", "Jesen", "Šal", "Lučke", "Krof", "Prtiček", "Lokvanj"),
+        crownNames = listOf("Venček", "Klobuk", "Goba", "Kapa", "Zabava", "Džezva", "Karte", "Gnezdo"),
         animalNames = listOf("Orel", "Panter", "Krokodil", "Morski pes", "Tiger", "Lev"),
     )
 
@@ -154,7 +160,8 @@ internal val MacedonianEconomyStrings: EconomyStrings =
         missing = "Ти треба уште {0}",
         plainFrame = "Обична",
         plainCrown = "Обична",
-        tiers = listOf("Железо", "Бронза", "Сребро", "Злато", "Платина", "Дијамант"),
+        frameNames = listOf("Пролет", "Шлауф", "Есен", "Шал", "Светилки", "Крофна", "Миље", "Локвањ"),
+        crownNames = listOf("Венче", "Шешир", "Печурка", "Капа", "Журка", "Џезве", "Карти", "Гнездо"),
         animalNames = listOf("Орел", "Пантер", "Крокодил", "Ајкула", "Тигар", "Лав"),
     )
 
@@ -173,6 +180,9 @@ internal val EnglishEconomyStrings: EconomyStrings =
         missing = "You need {0} more",
         plainFrame = "Plain",
         plainCrown = "Plain",
-        tiers = listOf("Iron", "Bronze", "Silver", "Gold", "Platinum", "Diamond"),
+        frameNames =
+            listOf("Spring", "Swim ring", "Autumn", "Scarf", "Fairy lights", "Doughnut", "Doily", "Water lily"),
+        crownNames =
+            listOf("Daisy chain", "Straw hat", "Mushroom", "Beanie", "Party hat", "Coffee pot", "Cards", "Nest"),
         animalNames = listOf("Eagle", "Panther", "Crocodile", "Shark", "Tiger", "Lion"),
     )

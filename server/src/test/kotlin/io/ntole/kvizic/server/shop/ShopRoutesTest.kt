@@ -87,7 +87,7 @@ class ShopRoutesTest {
                 Profiles.update({ Profiles.playerId eq ana.playerId }) { it[coins] = 1_000 }
             }
             val bought: ProfileDto = server.post(ana, KvizicApi.Paths.SHOP_ITEMS, BuyItemRequest("eagle")).bodyOrFail()
-            assertEquals(700 to listOf("eagle"), bought.coins to bought.items)
+            assertEquals(600 to listOf("eagle"), bought.coins to bought.items)
             val wearing: ProfileDto =
                 server
                     .post(
@@ -101,11 +101,11 @@ class ShopRoutesTest {
     @Test
     fun `SHOP_PRICES sets a price, and anything but id=price pairs, or an item not sold, refuses to start`() {
         assertEquals(
-            mapOf("frame.gold" to 800, "eagle" to 0),
-            ServerConfig.fromEnvironment(mapOf("SHOP_PRICES" to " frame.gold=800, eagle = 0")::get).shopPrices,
+            mapOf("frame.scarf" to 800, "eagle" to 0),
+            ServerConfig.fromEnvironment(mapOf("SHOP_PRICES" to " frame.scarf=800, eagle = 0")::get).shopPrices,
         )
-        assertEquals(800, Shop.priced(mapOf("frame.gold" to 800)).single { it.id == "frame.gold" }.price)
-        listOf("frame.gold", "frame.gold=-1", "=5", "frame.gold=5,").forEach { raw ->
+        assertEquals(800, Shop.priced(mapOf("frame.scarf" to 800)).single { it.id == "frame.scarf" }.price)
+        listOf("frame.scarf", "frame.scarf=-1", "=5", "frame.scarf=5,").forEach { raw ->
             val refusal =
                 assertFailsWith<IllegalArgumentException>(raw) {
                     ServerConfig.fromEnvironment(mapOf("SHOP_PRICES" to raw)::get)

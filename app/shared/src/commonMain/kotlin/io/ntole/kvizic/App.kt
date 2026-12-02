@@ -328,13 +328,8 @@ private fun ColumnScope.Shop(onBack: () -> Unit) {
     val viewModel = koinViewModel<ShopViewModel>()
     val state by viewModel.state.collectAsStateWithLifecycle()
     LaunchedEffect(viewModel) { viewModel.shown() }
-    BackTopBar(
-        onBack = onBack,
-        title = LocalStrings.current.economy.shop,
-        actions = { state.profile?.let { Balance(it.coins) } },
-    )
     val actions = remember(viewModel) { shopActions(viewModel) }
-    Below { ShopScreen(state, actions) }
+    Below { ShopScreen(state, actions, onBack = onBack) }
 }
 
 private fun shopActions(viewModel: ShopViewModel): ShopActions =
@@ -342,7 +337,6 @@ private fun shopActions(viewModel: ShopViewModel): ShopActions =
         selectTab = viewModel::selectTab,
         select = viewModel::select,
         act = viewModel::act,
-        explain = viewModel::explain,
         retry = viewModel::shown,
         dismissFailure = viewModel::dismissFailure,
     )
@@ -371,7 +365,7 @@ private fun ColumnScope.Profile(
             state,
             topics,
             onWear = viewModel::wear,
-            onShop = { onShop(null) },
+            onShop = onShop,
             onPlayGames = viewModel::linkPlayGames,
         )
     }

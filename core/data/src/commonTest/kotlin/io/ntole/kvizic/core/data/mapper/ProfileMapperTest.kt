@@ -1,13 +1,21 @@
 package io.ntole.kvizic.core.data.mapper
 
 import io.ntole.kvizic.core.domain.lobby.LobbyDifficulty
+import io.ntole.kvizic.core.domain.player.Achievement
+import io.ntole.kvizic.core.domain.player.AchievementGroup
+import io.ntole.kvizic.core.domain.player.Mate
 import io.ntole.kvizic.core.domain.player.NameSource
 import io.ntole.kvizic.core.domain.player.PlayerLevel
 import io.ntole.kvizic.core.domain.player.PlayerStats
 import io.ntole.kvizic.core.domain.player.Profile
+import io.ntole.kvizic.core.domain.player.TopicShare
+import io.ntole.kvizic.core.player.AchievementDto
+import io.ntole.kvizic.core.player.AchievementGroupDto
+import io.ntole.kvizic.core.player.PartnerDto
 import io.ntole.kvizic.core.player.PlayerLevelDto
 import io.ntole.kvizic.core.player.PlayerStatsDto
 import io.ntole.kvizic.core.player.ProfileDto
+import io.ntole.kvizic.core.player.TopicStatDto
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import io.ntole.kvizic.core.player.NameSource as WireNameSource
@@ -37,7 +45,22 @@ class ProfileMapperTest {
                         soloAnswersCorrect = 15,
                         podiums = 4,
                         bestRoomScore = 1210,
+                        partners = listOf(PartnerDto("Бора", "wolf", 6)),
+                        topTopics = listOf(TopicStatDto("MUSIC", 30, 24)),
                     ),
+                achievements =
+                    listOf(
+                        AchievementDto(
+                            "ach.first_game",
+                            mapOf("sr-Cyrl" to "Прва партија"),
+                            progress = 1,
+                            earned = true,
+                            group = "start",
+                            titled = false,
+                            icon = "flag",
+                        ),
+                    ),
+                achievementGroups = listOf(AchievementGroupDto("start", mapOf("sr-Cyrl" to "Почетак"))),
             )
 
         assertEquals(
@@ -61,7 +84,24 @@ class ProfileMapperTest {
                         soloAnswersCorrect = 15,
                         podiums = 4,
                         bestRoomScore = 1210,
+                        bestTopics = listOf(TopicShare("MUSIC", 30, 24)),
                     ),
+                achievements =
+                    listOf(
+                        Achievement(
+                            "ach.first_game",
+                            mapOf("sr-Cyrl" to "Прва партија"),
+                            emptyMap(),
+                            progress = 1,
+                            goal = 1,
+                            earned = true,
+                            group = "start",
+                            titled = false,
+                            icon = "flag",
+                        ),
+                    ),
+                achievementGroups = listOf(AchievementGroup("start", mapOf("sr-Cyrl" to "Почетак"))),
+                mates = listOf(Mate("Бора", "wolf", games = 6)),
             ),
             dto.toDomain(),
         )

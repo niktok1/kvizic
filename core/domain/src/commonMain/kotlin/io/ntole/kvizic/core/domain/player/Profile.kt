@@ -35,11 +35,10 @@ public data class Profile(
     public val mates: List<Mate> = emptyList(),
 )
 
-/** A player finished [games] games with, as others see them now: their [name], [avatarId] and [frameId]. */
+/** A player finished [games] games with, as others see them now: their [name] and [avatarId]. */
 public data class Mate(
     public val name: String,
     public val avatarId: String,
-    public val frameId: String? = null,
     public val games: Int,
 )
 

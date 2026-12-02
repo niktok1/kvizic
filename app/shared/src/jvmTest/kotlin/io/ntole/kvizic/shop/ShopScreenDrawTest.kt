@@ -1,7 +1,5 @@
 package io.ntole.kvizic.shop
 
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.Modifier
@@ -18,25 +16,29 @@ import io.ntole.kvizic.design.avatar.FrameArt
 import io.ntole.kvizic.design.component.Stage
 import io.ntole.kvizic.design.skin.Skin
 import io.ntole.kvizic.design.skin.Skins
+import io.ntole.kvizic.everyText
 import io.ntole.kvizic.language.Language
 import io.ntole.kvizic.language.stringsOf
-import io.ntole.kvizic.navigation.BackTopBar
 import io.ntole.kvizic.renderSettled
+import io.ntole.kvizic.tap
 import io.ntole.kvizic.testThread
 import io.ntole.kvizic.theme.GameTheme
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 class ShopScreenDrawTest {
     @Test
     fun `the shop cuts no word on a small phone, nor at a large font in any language`() {
+        val short = STATE.copy(tab = ShopItemKind.FRAME, selected = FrameArt.DRAWN[1])
         val stills =
             listOf(
                 "avatar" to STATE.copy(tab = ShopItemKind.AVATAR, selected = AvatarArt.SHOP.first()),
                 "frame" to STATE.copy(tab = ShopItemKind.FRAME, selected = FrameArt.DRAWN.first()),
                 "crown" to STATE.copy(tab = ShopItemKind.CROWN, selected = CrownArt.DRAWN[3]),
-                "short" to STATE.copy(tab = ShopItemKind.FRAME, selected = FrameArt.DRAWN[1], explaining = true),
+                "short" to short,
+                "coins" to short,
             )
         val runs =
             Skins.ALL.flatMap { skin -> stills.map { Run(skin, Language.DEFAULT, it, 1f) } } +
@@ -51,20 +53,19 @@ class ShopScreenDrawTest {
                     density = Density(1f, fontScale),
                     coroutineContext = testThread(),
                 ) {
-                    GameTheme(language, skin) {
-                        Stage(Modifier.fillMaxSize()) {
-                            Column(Modifier.fillMaxSize()) {
-                                BackTopBar(
-                                    onBack = {},
-                                    title = stringsOf(language).economy.shop,
-                                    actions = { Balance(COINS, onClick = {}) },
-                                )
-                                Box(Modifier.weight(1f)) { ShopScreen(state, ShopActions()) }
-                            }
-                        }
-                    }
+                    GameTheme(language, skin) { Stage(Modifier.fillMaxSize()) { ShopScreen(state, ShopActions()) } }
                 }
             try {
+                val words = stringsOf(language).economy
+                when (name) {
+                    "short" -> "$COINS / $FRAME_PRICE"
+                    "coins" -> "${words.coins.of(COINS, language)}, ${words.howToEarn}"
+                    else -> null
+                }?.let {
+                    scene.renderSettled()
+                    scene.tap(it)
+                    assertTrue(words.howToEarn in scene.everyText(), "$where: no bubble")
+                }
                 val image = scene.renderSettled()
                 System.getenv("KVIZIC_DESIGN_DIR")?.takeIf { it.isNotBlank() }?.let(::File)?.let { directory ->
                     directory.mkdirs()
@@ -87,10 +88,11 @@ class ShopScreenDrawTest {
 
     private companion object {
         const val COINS = 170
+        const val FRAME_PRICE = 200
         const val LARGE_FONT = 1.3f
 
         val ITEMS =
-            FrameArt.DRAWN.map { ShopItem(it, ShopItemKind.FRAME, 200) } +
+            FrameArt.DRAWN.map { ShopItem(it, ShopItemKind.FRAME, FRAME_PRICE) } +
                 CrownArt.DRAWN.map { ShopItem(it, ShopItemKind.CROWN, 150) } +
                 AvatarArt.SHOP.map { ShopItem(it, ShopItemKind.AVATAR, 400) }
 

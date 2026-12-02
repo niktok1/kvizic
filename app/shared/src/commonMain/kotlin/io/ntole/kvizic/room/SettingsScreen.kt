@@ -26,10 +26,11 @@ import io.ntole.kvizic.core.domain.topic.Topic
 import io.ntole.kvizic.core.domain.topic.TopicGroup
 import io.ntole.kvizic.design.component.CardStackArt
 import io.ntole.kvizic.design.component.ClockArt
+import io.ntole.kvizic.design.component.ExplainerBox
+import io.ntole.kvizic.design.component.Explanation
 import io.ntole.kvizic.design.component.GaugeArt
 import io.ntole.kvizic.design.component.PenaltyArt
 import io.ntole.kvizic.design.component.RoundTableArt
-import io.ntole.kvizic.design.component.SettingBubble
 import io.ntole.kvizic.design.component.SettingTile
 import io.ntole.kvizic.design.component.StageButton
 import io.ntole.kvizic.design.component.StepKey
@@ -37,6 +38,8 @@ import io.ntole.kvizic.design.component.TextInput
 import io.ntole.kvizic.design.component.TileSwitch
 import io.ntole.kvizic.design.component.TopicsButton
 import io.ntole.kvizic.design.component.VisibilityArt
+import io.ntole.kvizic.design.component.explainedBy
+import io.ntole.kvizic.design.component.rememberExplainer
 import io.ntole.kvizic.design.icon.KvizicIcons
 import io.ntole.kvizic.design.skin.KvizicTheme
 import io.ntole.kvizic.language.LocalLanguage
@@ -94,10 +97,10 @@ fun SettingsScreen(
     val words = LocalStrings.current.game
     val language = LocalLanguage.current
     val space = KvizicTheme.space
-    var explained by rememberSaveable { mutableStateOf<Int?>(null) }
+    val explainer = rememberExplainer()
     val tiles =
         settingTiles(settings, minPlayers) { changed ->
-            explained = null
+            explainer.close()
             onChange(changed)
         }
     val pool =
@@ -109,64 +112,57 @@ fun SettingsScreen(
             topics.filter { it.id in settings.topics }
         }
     PageUnderBar(title = title, onBack = onBack, above = notice) {
-        Column(
-            modifier.weight(1f).verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(space.sm),
+        ExplainerBox(
+            explainer,
+            explanationOf = { key -> tiles.firstOrNull { it.id == key }?.let { Explanation(it.said, it.name) } },
+            modifier = modifier.weight(1f),
+            onBubbleTap = tapped("settings.explain", mapOf("setting" to explainer.open)) { explainer.close() },
         ) {
-            TopicsButton(
-                label = words.topics,
-                names = topicsSummary(settings.topics, topics, language, words.allTopics),
-                detail =
-                    pool.takeIf { it.isNotEmpty() }?.let {
-                        words.topicCount.of(it.size, language) + " · " +
-                            words.questionCount.of(it.sumOf { topic -> topic.questionCount }, language)
-                    },
-                onClick = tapped("settings.topics") { picking = true },
-            )
-            tiles.chunked(TILES_IN_A_ROW).forEachIndexed { row, three ->
-                Box(Modifier.fillMaxWidth()) {
+            Column(
+                Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(space.sm),
+            ) {
+                TopicsButton(
+                    label = words.topics,
+                    names = topicsSummary(settings.topics, topics, language, words.allTopics),
+                    detail =
+                        pool.takeIf { it.isNotEmpty() }?.let {
+                            words.topicCount.of(it.size, language) + " · " +
+                                words.questionCount.of(it.sumOf { topic -> topic.questionCount }, language)
+                        },
+                    onClick = tapped("settings.topics") { picking = true },
+                )
+                tiles.chunked(TILES_IN_A_ROW).forEach { three ->
                     Row(horizontalArrangement = Arrangement.spacedBy(space.sm)) {
-                        three.forEachIndexed { column, tile ->
-                            val at = row * TILES_IN_A_ROW + column
+                        three.forEach { tile ->
                             SettingTile(
                                 name = tile.name,
                                 said = tile.said,
                                 onExplain =
                                     tapped("settings.explain", mapOf("setting" to tile.id)) {
-                                        explained = if (explained == at) null else at
+                                        explainer.toggle(tile.id)
                                     },
                                 control = tile.control,
-                                modifier = Modifier.weight(1f),
-                                explained = explained == at,
+                                modifier = Modifier.weight(1f).explainedBy(explainer, tile.id),
+                                explained = explainer.open == tile.id,
                                 art = { tile.art() },
                             )
                         }
                     }
-                    explained?.takeIf { it / TILES_IN_A_ROW == row }?.let { at ->
-                        SettingBubble(
-                            title = tiles[at].name,
-                            text = tiles[at].said,
-                            index = at % TILES_IN_A_ROW,
-                            count = TILES_IN_A_ROW,
-                            gap = space.sm,
-                            onClose = tapped("settings.explain", mapOf("setting" to tiles[at].id)) { explained = null },
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                    }
                 }
+                TextInput(
+                    value = settings.name.orEmpty(),
+                    onValueChange = {
+                        onChange(
+                            settings.copy(
+                                name = it.take(LobbyRules.MAX_ROOM_NAME_LENGTH).takeIf { name -> name.isNotEmpty() },
+                            ),
+                        )
+                    },
+                    label = words.roomName,
+                    placeholder = hostName?.let { shown(it) } ?: words.roomNameHint,
+                )
             }
-            TextInput(
-                value = settings.name.orEmpty(),
-                onValueChange = {
-                    onChange(
-                        settings.copy(
-                            name = it.take(LobbyRules.MAX_ROOM_NAME_LENGTH).takeIf { name -> name.isNotEmpty() },
-                        ),
-                    )
-                },
-                label = words.roomName,
-                placeholder = hostName?.let { shown(it) } ?: words.roomNameHint,
-            )
         }
         Spacer(Modifier.height(space.md))
         StageButton(

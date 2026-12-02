@@ -186,17 +186,25 @@ the shop, **Дућан** (Dućan; Trgovina in Slovenian, Дуќан in Macedonia
   `Lobby.finishGame` works it out beside the experience, `FinalStandingView.coinsEarned` shows it to the room,
   and `ResultWriter` adds it in the game's transaction (`profiles.coins`, and `match_players.coins` beside the
   standing, so every coin earned is kept with its game).
-- **The shop** (`Shop`, server code; the owner's redesign, 2026-11-27): frames and host crowns, each a ladder like
-  League of Legends' borders where every next one looks richer (iron, bronze, silver, gold, platinum, diamond;
-  frames 100 to 4 000, crowns 80 to 3 200), and six predators (eagle, panther, crocodile, shark, tiger, lion;
-  300 to 800). Everybody starts the same: a plain gray ring and the plain crown, free; the seat's colour fills the
-  disc behind the animal, so two players with the same one are still told apart. The sixteen free avatars stay
-  free. **Prices change with no code change**: `SHOP_PRICES` (a Render variable, `id=price` comma-separated,
-  `ServerConfig.parseShopPrices`) overrides any item's price, and an id the shop does not sell fails at boot
-  (`Shop.priced`). A client hides an item it has no drawing for, so a new one goes on sale after a release draws
-  it. **Titles are no longer sold** (the owner: earned through achievements, §7b), and the room sends each reader
-  a title's words in their language (`MemberView.title`). V15 paid back what the first catalogue sold (the titles, six older frames, boar, beaver
-  and jackal; dev alone had them) and took it off.
+- **The shop** (`Shop`, server code; the owner's set, 2026-12-02): eight host crowns and eight frames, things
+  friends know, in pairs that go together (Венчић and Пролеће, Шешир and Шлауф, Печурка and Јесен, Капа and Шал,
+  Журка and Лампице, Џезва and Крофна, Карте and Миље, Гнездо and Локвањ), and six predators (eagle, panther,
+  crocodile, shark, tiger, lion). **One price per kind**, so nothing worn shows who played more: a crown 150, a
+  frame 200, an animal 400. Never metal, gems, laurels or stars, nothing that reads as a rank, and no club's or
+  flag's colours (no red and white scarf, no blue with white or yellow). Everybody starts the same: a plain gray
+  ring and the plain crown, free; the seat's colour fills the disc behind the animal, so two players with the same
+  one are still told apart. The sixteen free avatars stay free. The art is `CrownArt` and `FrameArt`, a file for
+  each pair in `avatar/wear`, in the skin's `AvatarPalette`: a crown sits on the head, so the host still reads as
+  host; a frame covers the plain ring's band (the doughnut, the swim ring, the scarf and the leaves grow in over
+  the animal's edge), keeps off the crown's top and the level badge's corner, and while one is worn the skin draws
+  no plain ring over the animal. **Prices change with no code change**: `SHOP_PRICES` (a Render variable,
+  `id=price` comma-separated, `ServerConfig.parseShopPrices`) overrides any item's price, and an id the shop does
+  not sell fails at boot (`Shop.priced`). A client hides an item it has no drawing for, so a new one goes on sale
+  after a release draws it. **Titles are no longer sold** (the owner: earned through achievements, §7b), and the
+  room sends each reader a title's words in their language (`MemberView.title`). V15 paid back what the first
+  catalogue sold (the titles, six older frames, boar, beaver and jackal; dev alone had them) and took it off; V21
+  took off the second, a ladder of metal frames and crowns, with no refund (dev alone had coins), and a worn one
+  with it.
 - **Buying** (`ShopStore`, V13): the player's row is locked first, as the writer locks it, then one
   compare-and-set takes the price (`coins >= price`), and `player_items`' key refuses a second row, so an item is
   never paid twice; one owned already costs nothing. `player_items` keeps what it cost. Wearing (`/v1/me/worn`)
@@ -211,7 +219,8 @@ the shop, **Дућан** (Dućan; Trgovina in Slovenian, Дуќан in Macedonia
   wrapping only past the least size); all of the open tab's items in a grid with no names, each with its price, a
   check for one owned (lit for the one worn) or nothing for the plain one; and one button that buys (the price and
   a ducat, no verb), puts on or takes off. Short of coins it shows what the player has of the price („170 / 200“)
-  and, tapped, opens a bubble: how many they still need and how coins are earned. Nothing is explained unasked.
+  and, tapped, opens a bubble: how many they still need and how coins are earned; a tap on the coins in the shop's
+  bar opens the same one (`Explainer`). Nothing is explained unasked.
   Another screen may open the shop on a tab (`ShopViewModel.selectTab`). The coin is a **ducat** (`Ducat`): gold
   in its own tones, a beaded rim and the game's К, never tinted. The profile's picker shows the free avatars and
   those bought. Words are `EconomyStrings`, in all six languages, as a friend would say them (the owner,
@@ -277,12 +286,12 @@ designed: moments with friends and curiosity, never effort or rank.
   `icon`: a `KvizicIcons` name in snake case, `topic.<id>` or `avatar.<id>`, a key this build does not know falling
   back. Wearing (`ShopStore.wear`) takes only an earned achievement that gives a title, and the room shows only a
   title's words (`Achievements.titleIn`).
-- **The client**: `ProfileDto.achievements` feeds the profile's „Титуле“: each title, what earns it, a bar „7 / 25“,
-  and one button that puts an earned title on or takes it off (`ProfileTitles`, the shop's „Стави“ and „Скини“). The
-  worn title stands under the name. Home tells of a title once, the first time it reads it earned, in a notice
-  taken down by its OK (`HomeState.newTitle`); this device keeps what it told under `kvizic.titles_told`. Words are
-  `TitleStrings`. Analytics: putting a title on stays `item_equipped`. It does not read `titled` or the groups yet,
-  so it lists a badge as a title, which the server refuses to put on.
+- **The client**: the profile shows the achievements in a grid under their groups (`AchievementGrid`), each with
+  its picture, and a tap tells what earns it, how far the player is, on a bar too, and whether it gives a title. The
+  Locker's title slot offers only the titles earned, and the worn one stands under the name. Home tells of each
+  achievement once, the first time it reads it earned, in a notice taken down by its OK (`HomeState.newAchievement`,
+  „Нова титула“ for a title, „Ново достигнуће“ for a badge); this device keeps what it told under
+  `kvizic.titles_told`. Words are `TitleStrings`. Analytics: putting a title on stays `item_equipped`.
 - **The profile's Друштво and Теме** (the owner's B, 2026-12-02): `PlayerStatsDto.partners`, the three players the
   most room games were finished with, both to the end (a name, an avatar and the count, ties to the latest game),
   and `topTopics`, the three best topics by share right, packs left out, of those with 20 answers or more
@@ -539,7 +548,7 @@ domain a pinned copy of `Country`.
   lights coming up again as it changes; difficulty is a gauge whose last step is in the loss colour; seats are
   chairs round a table. Each moves a step at a time on a key split into − and + (`StepKey`), off at its ends. Who
   may come in („Улаз“, the lock or the globe) and the minus are switches across the tile (`TileSwitch`). A tap on a
-  tile's name or picture says what it is in a bubble over it (`SettingBubble`, on an answer tile's plate), put away
+  tile's name or picture says what it is in a bubble over it (`Explainer`, every screen's one bubble), put away
   by a change or a tap on it. The room's name field shows the host's name while it has none, since an unnamed room
   is listed by its host's. Every picture moves in the draw alone; the words are `RoomSettingsStrings`. At 360×640
   the tiles fit over the done button at the font's own size and the name scrolls. The lobby's chips stay as they
@@ -554,13 +563,17 @@ domain a pinned copy of `Country`.
   player in a room or taking a seat stays where they are (`RoomViewModel.joinByLink`), and a room that cannot be
   joined is said on Home (`EntryWay.LINK`). Without the game the site's `j/index.html` shows the code and
   one button, Android's `intent:` to the game or Google Play. No install referrer: a fresh install types the code.
-- **The profile** (the owner, 2026-11-30): a strip with the player's animal wearing its frame and crown, the level
-  on it, the name, the title and best topic on chips, and the level's bar; a split-flap board with a column for rooms
-  and one for solo (games, the share right, wins, podium finishes, the best room score, then the best solo run at each
-  level under its gauge), each line one sentence to a screen reader; the Locker („Ормар“), four slots (animal, frame,
-  crown, title) each opening a panel of what the player has of it, a tap putting it on, with a way to the Shop; the
-  achievements on a shelf, earned first, the one tapped (at first the next to earn) told under it. No sections that
-  collapse. **The Shop sells, the Locker dresses**: every kind is put on from the profile, and the Shop still puts on
+- **The profile** (the owner, 2026-11-30, redone 2026-12-02): a strip with the player's animal wearing its frame and
+  crown, the level on it, the name, the title worn on a chip, and the level's bar; their games with friends as five
+  tiles on flaps (games, the share right, wins, podium finishes, then the best score across), a tap on one opening a
+  bubble that says what it counts the way a friend would („Колико пута си био први. Нерешено се не рачуна.“), never
+  like a rule book, and a room's games called игре са пријатељима; Друштво, the three players they finished the most
+  games with, and Теме, their three best topics with the share right (`Profile.mates`, `PlayerStats.bestTopics`);
+  the Locker („Ормар“), four slots (avatar, frame, crown, title) each showing its own thing alone, the frame round an
+  empty disc, each opening a panel of what the player has of it under the player wearing all of it, a tap putting it
+  on, with a way to the Shop, and the title slot with no title yet saying where titles come from; the achievements in
+  a grid by group, a tap on one telling what earns it, how far the player is and whether it gives a title, the only
+  ones the Locker offers. No sections that collapse. **The Shop sells, the Locker dresses**: every kind is put on from the profile, and the Shop still puts on
   what was just bought. A podium is the first three places of four players or more; the counters by mode are V18's,
   worked out from the games kept.
 - **Home** (the owner, 2026-10-02; its top a game's top bar since 2026-11-30, the owner's pick of three mockups):

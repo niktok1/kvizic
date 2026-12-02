@@ -26,11 +26,14 @@ import io.ntole.kvizic.design.component.AvatarSize
 import io.ntole.kvizic.design.component.ButtonSize
 import io.ntole.kvizic.design.component.Chip
 import io.ntole.kvizic.design.component.ChipTone
+import io.ntole.kvizic.design.component.ExplainerBox
+import io.ntole.kvizic.design.component.Explanation
 import io.ntole.kvizic.design.component.KvizicText
 import io.ntole.kvizic.design.component.LevelBar
 import io.ntole.kvizic.design.component.Panel
 import io.ntole.kvizic.design.component.PanelKind
 import io.ntole.kvizic.design.component.StageButton
+import io.ntole.kvizic.design.component.rememberExplainer
 import io.ntole.kvizic.design.skin.KvizicTheme
 import io.ntole.kvizic.language.LocalLanguage
 import io.ntole.kvizic.language.LocalStrings
@@ -46,7 +49,7 @@ import io.ntole.kvizic.room.shown
  * level; for a guest a card that says what Play Games keeps and connects it ([onPlayGames]); their games with
  * friends in figures, each saying what it counts at a tap, the players they play with most and their best
  * [topics]; the four slots of what they wear, each opening what they have of it to put on ([onWear]) or more from
- * the shop ([onShop]); and the achievements by group.
+ * the shop on its own tab ([onShop]); and the achievements by group.
  */
 @Composable
 fun ProfileScreen(
@@ -54,7 +57,7 @@ fun ProfileScreen(
     topics: List<Topic>,
     modifier: Modifier = Modifier,
     onWear: (ShopItemKind, String?) -> Unit = { _, _ -> },
-    onShop: () -> Unit = {},
+    onShop: (ShopItemKind) -> Unit = {},
     onPlayGames: () -> Unit = {},
 ) {
     val strings = LocalStrings.current
@@ -63,46 +66,61 @@ fun ProfileScreen(
     val colors = KvizicTheme.colors
     val profile = state.profile
     var open by rememberSaveable { mutableStateOf<ShopItemKind?>(null) }
+    val explainer = rememberExplainer()
     Box(modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         if (profile == null) {
             LoadingSpinner(name = strings.loading, modifier = Modifier.padding(space.xl))
             return@Box
         }
-        Column(
-            Modifier
-                .widthIn(max = space.contentWidth)
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = space.screen, vertical = space.md),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(space.md),
+        val figures = statsOf(profile.stats)
+        val explanation =
+            explainer.open?.let { key ->
+                figures.explanationOf(key)
+                    ?: Explanation(strings.profile.titlesFrom, strings.profile.title).takeIf { key == TITLE_SLOT }
+                    ?: profile.achievements.firstOrNull { it.id == key }?.let { explanationOf(it) }
+            }
+        ExplainerBox(
+            explainer,
+            explanationOf = { explanation },
+            modifier = Modifier.widthIn(max = space.contentWidth).fillMaxSize(),
+            footer = { key -> profile.achievements.firstOrNull { it.id == key }?.let { AchievementProgress(it) } },
+            onBubbleTap = tapped("profile.explain", mapOf("what" to explainer.open), onClick = explainer::close),
         ) {
-            Identity(state, profile)
-            if (state.offersPlayGames) {
-                GuestCard(state, onConnect = tapped("profile.play_games", onClick = onPlayGames))
-            }
-            StatTiles(profile.stats)
-            Company(profile.mates)
-            BestTopics(profile.stats.bestTopics, topics)
-            Heading(strings.profile.locker)
-            (state.avatarFailure ?: state.wearFailure)?.let { failure ->
-                KvizicText(
-                    strings.failureText(failure.error, failure.retryAfter),
-                    style = type.caption,
-                    color = colors.loss,
-                )
-            }
-            Slots(state, profile, onOpen = { open = it })
-            if (profile.achievements.isNotEmpty()) {
-                Heading(
-                    strings.profile.achievements,
-                    "${profile.achievements.count { it.earned }} / ${profile.achievements.size}",
-                )
-                AchievementGrid(profile.achievements, profile.achievementGroups)
+            Column(
+                Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = space.screen, vertical = space.md),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(space.md),
+            ) {
+                Identity(state, profile)
+                if (state.offersPlayGames) {
+                    GuestCard(state, onConnect = tapped("profile.play_games", onClick = onPlayGames))
+                }
+                StatTiles(figures, explainer)
+                Company(profile.mates)
+                BestTopics(profile.stats.bestTopics, topics)
+                Heading(strings.profile.locker)
+                (state.avatarFailure ?: state.wearFailure)?.let { failure ->
+                    KvizicText(
+                        strings.failureText(failure.error, failure.retryAfter),
+                        style = type.caption,
+                        color = colors.loss,
+                    )
+                }
+                Slots(state, profile, explainer, onOpen = { open = it })
+                if (profile.achievements.isNotEmpty()) {
+                    Heading(
+                        strings.profile.achievements,
+                        "${profile.achievements.count { it.earned }} / ${profile.achievements.size}",
+                    )
+                    AchievementGrid(profile.achievements, profile.achievementGroups, explainer)
+                }
             }
         }
         open?.let { kind ->
-            LockerSheet(kind, state, profile, onWear = onWear, onShop = onShop, onClose = { open = null })
+            LockerSheet(kind, state, profile, onWear = onWear, onShop = { onShop(kind) }, onClose = { open = null })
         }
     }
 }

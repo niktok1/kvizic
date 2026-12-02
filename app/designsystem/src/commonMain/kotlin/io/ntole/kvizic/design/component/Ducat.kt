@@ -30,7 +30,7 @@ fun Ducat(
     size: Dp,
     modifier: Modifier = Modifier,
 ) {
-    val gold = KvizicTheme.skin.metals.gold
+    val gold = KvizicTheme.skin.ducat
     Spacer(modifier.size(size).drawBehind { drawDucat(gold) })
 }
 
