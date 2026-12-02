@@ -19,6 +19,7 @@ import io.ntole.kvizic.language.GameStrings
 import io.ntole.kvizic.language.Language
 import io.ntole.kvizic.language.LocalLanguage
 import io.ntole.kvizic.language.LocalStrings
+import io.ntole.kvizic.language.RoomSettingsStrings
 import io.ntole.kvizic.language.Strings
 import io.ntole.kvizic.language.failureText
 import io.ntole.kvizic.language.fill
@@ -257,9 +258,23 @@ internal fun GameStrings.levelName(level: LobbyDifficulty): String =
         LobbyDifficulty.HARD -> hard
     }
 
-/** One of a room's settings on its chip: a few words, and an icon before them where one says it. */
+internal fun RoomSettingsStrings.levelSaid(level: LobbyDifficulty): String =
+    when (level) {
+        LobbyDifficulty.VERY_EASY -> veryEasySaid
+        LobbyDifficulty.EASY -> easySaid
+        LobbyDifficulty.MEDIUM -> mediumSaid
+        LobbyDifficulty.HARD -> hardSaid
+    }
+
+/**
+ * One of a room's settings on its chip: a few words, and an icon before them where one says it; [name] and [said]
+ * are what a bubble over the chip, or the setting's tile, tells of it, and [id] which setting it is.
+ */
 internal data class SettingChip(
+    val id: String,
     val text: String,
+    val name: String,
+    val said: String,
     val icon: ImageVector? = null,
 )
 
@@ -276,18 +291,48 @@ internal fun settingsChips(
     whole: Boolean = false,
 ): List<SettingChip> {
     val words = LocalStrings.current.game
+    val said = LocalStrings.current.roomSettings
     val language = LocalLanguage.current
     val public = settings.visibility == LobbyVisibility.PUBLIC
+    val questions = words.questionCount.of(settings.questionCount, language)
+    val seconds = words.seconds.fill(settings.secondsPerQuestion)
+    val penalty = settings.wrongAnswerPenalty
     return listOfNotNull(
-        SettingChip(words.questionCount.of(settings.questionCount, language)),
-        SettingChip(words.seconds.fill(settings.secondsPerQuestion), KvizicIcons.Clock),
-        SettingChip(topicsSummary(settings.topics, topics, language, words.allTopics)),
-        settings.difficulty.takeIf { whole || it != LobbyDifficulty.MEDIUM }?.let { SettingChip(words.levelName(it)) },
-        SettingChip(if (settings.wrongAnswerPenalty) words.penaltyOn else words.penaltyOff),
-        if (whole) SettingChip(words.seatCount.of(settings.maxPlayers, language), KvizicIcons.Person) else null,
+        SettingChip("questions", questions, words.questions, said.questionsSaid.fill(questions)),
+        SettingChip("time", seconds, words.time, said.timeSaid.fill(seconds), KvizicIcons.Clock),
+        SettingChip(
+            "topics",
+            topicsSummary(settings.topics, topics, language, words.allTopics),
+            words.topics,
+            topicsSummary(settings.topics, topics, language, words.allTopics, BUBBLE_TOPICS),
+        ),
+        settings.difficulty.takeIf { whole || it != LobbyDifficulty.MEDIUM }?.let {
+            val level = words.levelName(it)
+            SettingChip("difficulty", level, words.difficulty, "$level: ${said.levelSaid(it)}")
+        },
+        SettingChip(
+            "penalty",
+            if (penalty) words.penaltyOn else words.penaltyOff,
+            words.penaltyOn,
+            if (penalty) said.penaltyOnSaid else said.penaltyOffSaid,
+        ),
         if (whole) {
             SettingChip(
+                "players",
+                words.seatCount.of(settings.maxPlayers, language),
+                words.players,
+                said.playersSaid.fill(settings.maxPlayers),
+                KvizicIcons.Person,
+            )
+        } else {
+            null
+        },
+        if (whole) {
+            SettingChip(
+                "visibility",
                 if (public) words.publicShort else words.privateShort,
+                said.entry,
+                if (public) said.publicSaid else said.privateSaid,
                 if (public) KvizicIcons.Globe else KvizicIcons.Lock,
             )
         } else {
@@ -295,3 +340,5 @@ internal fun settingsChips(
         },
     )
 }
+
+private const val BUBBLE_TOPICS = 6

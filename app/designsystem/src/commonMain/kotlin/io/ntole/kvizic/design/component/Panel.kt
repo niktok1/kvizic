@@ -55,7 +55,8 @@ fun Panel(
 /**
  * A small label on a pill, of [tone], with an [icon] before it, or a [leading] drawing in its place (a coin), and a
  * [trailing] drawing after it (a plus): a setting, a topic, points won. With an [onClick] it is a button, of a touch target's height at the least, and [selected] marks it chosen, which a
- * screen reader is told. A [tall] one is as tall as a small round button, to stand beside one in a bar.
+ * screen reader is told. A [tall] one is as tall as a small round button, to stand beside one in a bar. One given an
+ * [interactionSource] sinks with whatever shares its press.
  */
 @Composable
 fun Chip(
@@ -68,11 +69,12 @@ fun Chip(
     leading: (@Composable () -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
     tall: Boolean = false,
+    interactionSource: MutableInteractionSource? = null,
 ) {
     val skin = KvizicTheme.skin
     val space = skin.space
     val part = skin.parts.chip
-    val source = remember { MutableInteractionSource() }
+    val source = interactionSource ?: remember { MutableInteractionSource() }
     // Its word turns with its face as it is picked or left, never ahead of it.
     val content = rememberSettlingColor(part.content(tone, selected))
     val tap =

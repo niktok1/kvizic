@@ -198,6 +198,7 @@ class TapsTest {
                 "room.share",
                 "room.invite_seat",
                 "room.reaction",
+                "room.explain",
                 "room.seat",
                 "room.vote_cancel",
                 "room.vote_kick",

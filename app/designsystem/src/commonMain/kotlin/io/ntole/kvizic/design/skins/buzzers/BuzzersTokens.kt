@@ -137,6 +137,7 @@ internal val BuzzersType =
         delta = TypeSpec(FontRole.DISPLAY, FontWeight.Black, 18.sp, 20.sp, features = "tnum"),
         digits = TypeSpec(FontRole.DISPLAY, FontWeight.Black, 24.sp, 24.sp, features = "tnum"),
         badge = TypeSpec(FontRole.DISPLAY, FontWeight.Black, 12.sp, 14.sp, features = "tnum"),
+        level = TypeSpec(FontRole.DISPLAY, FontWeight.Black, 10.sp, 1.2.em, features = "tnum"),
     )
 
 internal val BuzzersSpace =
@@ -189,6 +190,7 @@ internal val BuzzersSpace =
                 xl = 78.dp,
                 ring = 3.dp,
                 badgeFraction = 0.44f,
+                levelFraction = 0.3f,
                 stackOverlap = 0.3f,
                 crowdOverlap = 0.7f,
             ),

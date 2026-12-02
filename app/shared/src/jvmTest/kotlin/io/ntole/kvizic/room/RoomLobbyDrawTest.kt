@@ -1,11 +1,14 @@
 package io.ntole.kvizic.room
 
 import androidx.compose.ui.ImageComposeScene
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.PointerType
 import io.ntole.kvizic.core.domain.lobby.GamePhase
 import io.ntole.kvizic.core.domain.lobby.LobbyDifficulty
 import io.ntole.kvizic.core.domain.lobby.LobbyKind
 import io.ntole.kvizic.core.domain.lobby.LobbySettings
 import io.ntole.kvizic.core.domain.player.PlayerStats
+import io.ntole.kvizic.core.domain.topic.Topic
 import io.ntole.kvizic.cutTexts
 import io.ntole.kvizic.descriptions
 import io.ntole.kvizic.design.skin.Skins
@@ -238,6 +241,70 @@ class RoomLobbyDrawTest : RoomStills() {
                 assertTrue(words.hostChanged.fill("Нина") in scene.everyText(), "${skin.id}: ${scene.everyText()}")
             }
         }
+    }
+
+    @Test
+    fun `the host's key opens the settings with the code kept in place, and a member's chip explains itself`() {
+        val strings = stringsOf(Language.DEFAULT)
+        val words = strings.game
+        val names =
+            "Географија,Историја,Музика,Филм и серије,Наука и технологија,Храна и пиће,Природа и животиње,Уметност"
+                .split(",")
+        val topics = names.mapIndexed { i, name -> Topic("T$i", name, name, 40) }
+        val settings = LobbySettings(topics = topics.map { it.id })
+        val seconds = words.seconds.fill(settings.secondsPerQuestion)
+        val time = strings.roomSettings.timeSaid.fill(seconds)
+        val summary = "Географија, Историја +6"
+        val named = names.take(6).joinToString(", ") + " +2"
+        val code = words.privateRoom + ", " + words.roomCode + ": 4 8 2 9 1 5"
+        val host = lobby(host = YOU, settings = settings)
+        listOf(Skins.Default to LARGE_FONT, *Skins.ALL.map { it to 1f }.toTypedArray()).forEach { (skin, font) ->
+            val where = "${skin.id} at $font"
+            val suffix = if (font == 1f) "" else "-1.3"
+            val codeAt = mutableListOf<Float>()
+            val waiting = inLobby(GamePhase.Waiting(null), lobby = host)
+            draw(skin, "lobby-key$suffix", waiting, topics = topics, fontScale = font) {
+                assertTrue(words.settings in it.descriptions(), "$where: no key")
+                codeAt += it.centreOf(code)
+                it.touch(seconds, release = false)
+                write("room-${skin.id}-lobby-key-pressed$suffix", it.renderSettled())
+            }
+            val counting = inLobby(GamePhase.Countdown(deadline(3.seconds()), null), lobby = host)
+            draw(skin, "lobby-key-countdown$suffix", counting, topics = topics, fontScale = font) {
+                assertFalse(words.settings in it.descriptions(), "$where: a key in the countdown")
+                codeAt += it.centreOf(code)
+            }
+            val member = inLobby(GamePhase.Waiting(null), lobby = lobby(settings = settings))
+            draw(skin, "lobby-chips$suffix", member, topics = topics, fontScale = font) {
+                codeAt += it.centreOf(code)
+                it.touch(seconds)
+                write("room-${skin.id}-lobby-bubble-time$suffix", it.renderSettled())
+                assertTrue(time in it.everyText(), "$where: ${it.everyText()}")
+                assertEquals(emptyList(), it.cutTexts().filterNot { cut -> MEMBERS.any { m -> m.name == cut } }, where)
+                it.touch(summary)
+                write("room-${skin.id}-lobby-bubble-topics$suffix", it.renderSettled())
+                assertTrue(named in it.everyText() && time !in it.everyText(), "$where: ${it.everyText()}")
+                assertEquals(emptyList(), it.cutTexts().filterNot { cut -> MEMBERS.any { m -> m.name == cut } }, where)
+                it.touch(summary)
+                it.renderSettled()
+                assertFalse(named in it.everyText(), "$where: a second tap leaves the bubble open")
+            }
+            assertEquals(1, codeAt.distinct().size, "$where: the code moves: $codeAt")
+        }
+    }
+
+    private fun ImageComposeScene.centreOf(description: String): Float =
+        nodes()
+            .first { description in it.descriptions }
+            .boundsInRoot.center.x
+
+    private fun ImageComposeScene.touch(
+        text: String,
+        release: Boolean = true,
+    ) {
+        val at = nodes().first { text in it.texts }.boundsInRoot.center
+        sendPointerEvent(PointerEventType.Press, at, type = PointerType.Touch)
+        if (release) sendPointerEvent(PointerEventType.Release, at, type = PointerType.Touch)
     }
 
     @Test

@@ -431,20 +431,21 @@ internal fun searchKey(text: String): String =
         }.joinToString("")
 
 /**
- * The topics picked, as a room's chip names them: Све теме for none, the names of one or two, and two
- * names and how many more past that.
+ * The topics picked, as a room's chip names them: Све теме for none, the names of up to [named], two unless said,
+ * and how many more past that.
  */
 internal fun topicsSummary(
     picked: List<String>,
     topics: List<Topic>,
     language: Language,
     allTopics: String,
+    named: Int = SUMMARY_NAMES,
 ): String {
     if (picked.isEmpty()) return allTopics
     val names = picked.map { topicNameOf(it, topics, language) }
-    if (names.size <= SUMMARY_NAMES) return names.joinToString(", ")
+    if (names.size <= named) return names.joinToString(", ")
     // A count is the same in every language, so it is no string of theirs.
-    return names.take(SUMMARY_NAMES).joinToString(", ") + " +" + (names.size - SUMMARY_NAMES)
+    return names.take(named).joinToString(", ") + " +" + (names.size - named)
 }
 
 /** The id the topics in no group are listed under. */

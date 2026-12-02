@@ -109,6 +109,8 @@ data class AvatarSizes(
     /** The ring in the seat's colour, and the host's badge, as a share of the avatar's size (1 is whole). */
     val ring: Dp,
     val badgeFraction: Float,
+    /** The level's badge as a share of the avatar's size, smaller than an order's. */
+    val levelFraction: Float,
     /** How far each avatar of a stack covers the one before it, as a share of its size. */
     val stackOverlap: Float,
     /**

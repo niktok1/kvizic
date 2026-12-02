@@ -41,7 +41,6 @@ import io.ntole.kvizic.design.icon.KvizicIcons
 import io.ntole.kvizic.design.skin.KvizicTheme
 import io.ntole.kvizic.language.LocalLanguage
 import io.ntole.kvizic.language.LocalStrings
-import io.ntole.kvizic.language.fill
 import io.ntole.kvizic.navigation.BackTopBar
 import io.ntole.kvizic.navigation.SystemBack
 
@@ -180,12 +179,14 @@ fun SettingsScreen(
 }
 
 private class Tile(
-    val id: String,
-    val name: String,
-    val said: String,
+    chip: SettingChip,
     val art: @Composable () -> Unit,
     val control: @Composable () -> Unit,
-)
+) {
+    val id = chip.id
+    val name = chip.name
+    val said = chip.said
+}
 
 @Composable
 private fun settingTiles(
@@ -193,19 +194,10 @@ private fun settingTiles(
     minPlayers: Int,
     change: (LobbySettings) -> Unit,
 ): List<Tile> {
-    val strings = LocalStrings.current
-    val words = strings.game
-    val said = strings.roomSettings
-    val language = LocalLanguage.current
+    val words = LocalStrings.current.game
+    val chips = settingsChips(settings, whole = true).associateBy { it.id }
     val public = settings.visibility == LobbyVisibility.PUBLIC
     val level = settings.difficulty
-    val levelSaid =
-        when (level) {
-            LobbyDifficulty.VERY_EASY -> said.veryEasySaid
-            LobbyDifficulty.EASY -> said.easySaid
-            LobbyDifficulty.MEDIUM -> said.mediumSaid
-            LobbyDifficulty.HARD -> said.hardSaid
-        }
     val seats = (minPlayers.coerceAtLeast(LobbyRules.MIN_PLAYERS)..LobbyRules.MAX_PLAYERS).toList()
     val next = if (public) LobbyVisibility.PRIVATE else LobbyVisibility.PUBLIC
     val flipVisibility =
@@ -216,9 +208,7 @@ private fun settingTiles(
         tapped("settings.penalty") { change(settings.copy(wrongAnswerPenalty = !settings.wrongAnswerPenalty)) }
     return listOf(
         Tile(
-            "questions",
-            words.questions,
-            said.questionsSaid.fill(words.questionCount.of(settings.questionCount, language)),
+            chips.getValue("questions"),
             art = {
                 CardStackArt(
                     settings.questionCount,
@@ -239,9 +229,7 @@ private fun settingTiles(
             },
         ),
         Tile(
-            "time",
-            words.time,
-            said.timeSaid.fill(words.seconds.fill(settings.secondsPerQuestion)),
+            chips.getValue("time"),
             art = { ClockArt(settings.secondsPerQuestion) },
             control = {
                 Steps(LobbyRules.ANSWER_SECONDS, settings.secondsPerQuestion, words.time, "settings.time", "seconds") {
@@ -250,9 +238,7 @@ private fun settingTiles(
             },
         ),
         Tile(
-            "difficulty",
-            words.difficulty,
-            words.levelName(level) + ": " + levelSaid,
+            chips.getValue("difficulty"),
             art = { GaugeArt(level.ordinal, LobbyDifficulty.entries.size) },
             control = {
                 Steps(
@@ -268,9 +254,7 @@ private fun settingTiles(
             },
         ),
         Tile(
-            "players",
-            words.players,
-            said.playersSaid.fill(settings.maxPlayers),
+            chips.getValue("players"),
             art = { RoundTableArt(settings.maxPlayers, LobbyRules.MAX_PLAYERS) },
             control = {
                 Steps(seats, settings.maxPlayers, words.players, "settings.players", "players") {
@@ -279,9 +263,7 @@ private fun settingTiles(
             },
         ),
         Tile(
-            "visibility",
-            said.entry,
-            if (public) said.publicSaid else said.privateSaid,
+            chips.getValue("visibility"),
             art = { VisibilityArt(public) },
             control = {
                 TileSwitch(
@@ -294,9 +276,7 @@ private fun settingTiles(
             },
         ),
         Tile(
-            "penalty",
-            words.penaltyOn,
-            if (settings.wrongAnswerPenalty) said.penaltyOnSaid else said.penaltyOffSaid,
+            chips.getValue("penalty"),
             art = { PenaltyArt(settings.wrongAnswerPenalty) },
             control = { TileSwitch(settings.wrongAnswerPenalty, { flipPenalty() }, words.wrongAnswerPenalty) },
         ),

@@ -522,6 +522,11 @@ domain a pinned copy of `Country`.
   the lock or globe); the room's name is no chip but a headline over the seats, shrinking to a chip's size
   before it is cut. The host's chips are one button to the settings, so their rows stand as close as a member's
   (a touch target each pushed Start off 360×640 under a long name); a change to any of them is said in a snack.
+  The host also has a sliders key at the bar's end (the owner, 2026-12-02), which sinks with the chips as one
+  press and goes in the countdown; a bar's empty end is as wide as its back button, so the code never moves.
+  While the room waits, a member's tap on a chip opens a bubble with the setting's name and what it means, the
+  topics named up to six, and any tap closes it (`LobbyChips`). Every such bubble talks like a friend: short,
+  second person, everyday words.
 - **A room's settings are six tiles** (the owner, 2026-11-27, after chips read as a page of text): New room and a
   room's settings (`SettingsScreen`) show the topics on a fan of question cards (`TopicsButton`) over two rows of
   three tiles (`SettingTile`), each its name across its top (shrinking to stay on one line), a picture and its

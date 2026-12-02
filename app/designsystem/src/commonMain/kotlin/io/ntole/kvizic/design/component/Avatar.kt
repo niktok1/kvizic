@@ -4,7 +4,9 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
@@ -109,7 +111,7 @@ fun Avatar(
         }
         if (level != null) {
             // The same badge as the host's, wider for two digits, with a number on it.
-            val badge = max(whole * skin.space.avatar.badgeFraction, skin.space.icon.small)
+            val badge = max(whole * skin.space.avatar.levelFraction, skin.space.icon.small)
             val across = if (level >= TWO_DIGITS) badge * TWO_DIGIT_BADGE else badge
             Box(
                 modifier =
@@ -119,11 +121,14 @@ fun Avatar(
                         .drawBehind { with(part) { drawLevelBadge() } },
                 contentAlignment = Alignment.Center,
             ) {
+                val type = KvizicTheme.type.level
                 KvizicText(
                     minOf(level, LEVEL_SHOWN_LEAST).toString(),
-                    style = KvizicTheme.type.badge,
+                    modifier = Modifier.padding(horizontal = skin.space.xxs),
+                    style = type,
                     color = part.levelText,
                     maxLines = 1,
+                    autoSize = TextAutoSize.StepBased(type.style.fontSize * LEVEL_LEAST, type.style.fontSize),
                 )
             }
         }
@@ -256,6 +261,7 @@ private const val CROWN_LIFT = 0.7f
 private const val TWO_DIGITS = 10
 private const val TWO_DIGIT_BADGE = 1.2f
 private const val LEVEL_SHOWN_LEAST = 99
+private const val LEVEL_LEAST = 0.7f
 
 /** How far an order's badge hangs past the avatar's corner, as a share of its own size. */
 private const val BADGE_OUT = 4

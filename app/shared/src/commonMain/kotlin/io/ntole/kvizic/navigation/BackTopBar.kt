@@ -13,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.max
 import io.ntole.kvizic.analytics.tapped
 import io.ntole.kvizic.design.component.KvizicText
 import io.ntole.kvizic.design.component.StageIconButton
@@ -64,7 +65,7 @@ fun BackTopBar(
             actions()
         } else {
             // As wide as the back button, so a title stands in the bar's middle.
-            Spacer(Modifier.size(space.button.roundSmall, space.xxs))
+            Spacer(Modifier.size(max(space.button.roundSmall, space.touchTarget), space.xxs))
         }
     }
 }

@@ -67,6 +67,8 @@ data class SkinTypeScale(
     val digits: TypeSpec,
     /** A digit on a badge: the order of the right answers. */
     val badge: TypeSpec,
+    /** A level's number on its badge, smaller than an order's. */
+    val level: TypeSpec,
 )
 
 /** A style ready to set text in, and whether its text is set in capitals. */
@@ -101,6 +103,7 @@ data class SkinType(
     val delta: SkinTextStyle,
     val digits: SkinTextStyle,
     val badge: SkinTextStyle,
+    val level: SkinTextStyle,
 ) {
     internal companion object {
         fun of(
@@ -158,6 +161,7 @@ data class SkinType(
                 delta = resolve(scale.delta),
                 digits = resolve(scale.digits),
                 badge = resolve(scale.badge),
+                level = resolve(scale.level),
             )
         }
     }

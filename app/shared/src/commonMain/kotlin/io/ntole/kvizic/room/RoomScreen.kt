@@ -12,6 +12,7 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -39,6 +40,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -46,7 +48,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onLongClick
@@ -379,15 +380,32 @@ private fun Waiting(
     val inviting =
         lobby.kind != LobbyKind.SOLO && countdown == null && lobby.members.size < lobby.settings.maxPlayers
     val invite = { actions.share(words.shareText.fill(lobby.code, InviteLink.of(lobby.code))) }
+    val editing = hosting && countdown == null
+    val press = remember { MutableInteractionSource() }
+    val bubble = remember { ChipBubble() }
 
     // One column: the stage lays its content out as a box, where the bar would sit over the page.
-    Column(Modifier.fillMaxSize()) {
+    Column(Modifier.fillMaxSize().closingOnPress(bubble)) {
         if (lobby.kind == LobbyKind.SOLO) {
             BackTopBar(onBack = onLeave, title = words.soloRun)
         } else {
             BackTopBar(
                 onBack = onLeave,
                 titleContent = { RoomCode(lobby, onCopy = { actions.copyCode(lobby.code) }) },
+                actions =
+                    if (editing) {
+                        {
+                            StageIconButton(
+                                KvizicIcons.Sliders,
+                                contentDescription = words.settings,
+                                onClick = tapped("room.settings", onClick = actions.openSettings),
+                                small = true,
+                                interactionSource = press,
+                            )
+                        }
+                    } else {
+                        null
+                    },
             )
         }
         Page {
@@ -426,30 +444,13 @@ private fun Waiting(
                 // The host's chips open the settings as one button, so its rows stand as close as a member's: a
                 // touch target's height for each chip would take a row's worth off a small phone. The chips wrap
                 // onto another line rather than squeeze one another to nothing.
-                val editing = hosting && countdown == null
                 val openSettings = cued(Cue.TAP_SOFT, tapped("room.settings", onClick = actions.openSettings))
-                FlowRow(
-                    modifier =
-                        if (editing) {
-                            Modifier
-                                .fillMaxWidth()
-                                .clickable(
-                                    interactionSource = null,
-                                    indication = null,
-                                    role = Role.Button,
-                                    onClickLabel = words.settings,
-                                    onClick = openSettings,
-                                )
-                        } else {
-                            Modifier
-                        },
-                    horizontalArrangement = Arrangement.spacedBy(space.xs),
-                    verticalArrangement = Arrangement.spacedBy(space.xs),
-                ) {
-                    settingsChips(lobby.settings, topics, whole = true).forEach { chip ->
-                        Chip(chip.text, icon = chip.icon)
-                    }
-                }
+                LobbyChips(
+                    settingsChips(lobby.settings, topics, whole = true),
+                    press,
+                    onSettings = openSettings.takeIf { editing },
+                    bubble = bubble.takeIf { !hosting && countdown == null },
+                )
                 Spacer(Modifier.weight(1f))
                 Emotes("room.reaction", Modifier.fillMaxWidth(), onReact = actions.react)
                 Spacer(Modifier.height(space.md))
