@@ -26,6 +26,7 @@ import io.ntole.kvizic.analytics.tappedAt
 import io.ntole.kvizic.core.domain.player.Achievement
 import io.ntole.kvizic.core.domain.player.AchievementGroup
 import io.ntole.kvizic.core.region.ContentLanguages
+import io.ntole.kvizic.design.component.AnswerTileState
 import io.ntole.kvizic.design.component.Avatar
 import io.ntole.kvizic.design.component.AvatarSize
 import io.ntole.kvizic.design.component.Explainer
@@ -89,27 +90,29 @@ internal fun AchievementGrid(
     }
 }
 
-@Composable
-internal fun explanationOf(achievement: Achievement): Explanation {
-    val words = LocalStrings.current.profile
-    val language = LocalLanguage.current
-    return Explanation(
-        listOfNotNull(
-            wordsIn(achievement.how, language),
-            standingOf(achievement),
-            words.givesTitle.takeIf { achievement.titled },
-        ).joinToString("\n"),
-        achievement.titleIn(language),
-    )
-}
+internal fun explanationOf(
+    achievement: Achievement,
+    language: Language,
+): Explanation = Explanation(wordsIn(achievement.how, language), achievement.titleIn(language))
 
 @Composable
 internal fun AchievementProgress(achievement: Achievement) {
     if (achievement.earned || achievement.goal <= 1) return
-    LevelBar(
-        achievement.progress.toFloat() / achievement.goal,
-        Modifier.fillMaxWidth().padding(top = KvizicTheme.space.xs),
-    )
+    val space = KvizicTheme.space
+    Row(
+        Modifier.fillMaxWidth().padding(top = space.xs),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(space.sm),
+    ) {
+        LevelBar(achievement.progress.toFloat() / achievement.goal, Modifier.weight(1f))
+        KvizicText(
+            "${achievement.progress} / ${achievement.goal}",
+            style = KvizicTheme.type.caption,
+            color =
+                KvizicTheme.skin.parts.tile
+                    .content(AnswerTileState.IDLE),
+        )
+    }
 }
 
 @Composable

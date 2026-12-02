@@ -61,6 +61,7 @@ fun ProfileScreen(
     onPlayGames: () -> Unit = {},
 ) {
     val strings = LocalStrings.current
+    val language = LocalLanguage.current
     val space = KvizicTheme.space
     val type = KvizicTheme.type
     val colors = KvizicTheme.colors
@@ -77,7 +78,8 @@ fun ProfileScreen(
             explainer.open?.let { key ->
                 figures.explanationOf(key)
                     ?: Explanation(strings.profile.titlesFrom, strings.profile.title).takeIf { key == TITLE_SLOT }
-                    ?: profile.achievements.firstOrNull { it.id == key }?.let { explanationOf(it) }
+                    ?: Explanation(strings.profile.matesHow, strings.profile.mates).takeIf { key == MATES }
+                    ?: profile.achievements.firstOrNull { it.id == key }?.let { explanationOf(it, language) }
             }
         ExplainerBox(
             explainer,
@@ -99,7 +101,7 @@ fun ProfileScreen(
                     GuestCard(state, onConnect = tapped("profile.play_games", onClick = onPlayGames))
                 }
                 StatTiles(figures, explainer)
-                Company(profile.mates)
+                Company(profile.mates, explainer)
                 BestTopics(profile.stats.bestTopics, topics)
                 Heading(strings.profile.locker)
                 (state.avatarFailure ?: state.wearFailure)?.let { failure ->
@@ -192,10 +194,11 @@ internal fun Dot() {
 internal fun Heading(
     text: String,
     count: String? = null,
+    modifier: Modifier = Modifier,
 ) {
     val type = KvizicTheme.type
     val colors = KvizicTheme.colors
-    Row(Modifier.fillMaxWidth().padding(top = KvizicTheme.space.sm), verticalAlignment = Alignment.CenterVertically) {
+    Row(modifier.fillMaxWidth().padding(top = KvizicTheme.space.sm), verticalAlignment = Alignment.CenterVertically) {
         KvizicText(text, Modifier.weight(1f), style = type.label, color = colors.onPageMuted)
         count?.let { KvizicText(it, style = type.caption, color = colors.onPageMuted) }
     }

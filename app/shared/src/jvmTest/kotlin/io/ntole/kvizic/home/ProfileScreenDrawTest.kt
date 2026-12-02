@@ -118,27 +118,30 @@ class ProfileScreenDrawTest {
     }
 
     @Test
-    fun `a tap on a figure, an achievement or an empty title slot says what it is`() {
+    fun `a tap on a figure, the crew, an achievement or an empty title slot says what it is`() {
         val strings = stringsOf(Language.DEFAULT)
         val words = strings.profile
         val scene = scene(Language.DEFAULT)
         try {
             val said = scene.descriptions()
+            val progress = strings.titles.progress.fill(7, 25)
+            val finger = "Брзи прст: Најбржи тачан одговор 25 пута, $progress"
             val star = "Звезда: 10 победа, ${words.earned}"
-            val badge = "Прва партија: Одиграј прву игру до краја, ${words.earned}"
-            listOf(
-                "Брзи прст: Најбржи тачан одговор 25 пута, ${strings.titles.progress.fill(7, 25)}",
-                star,
-                badge,
-                "Географија, 78%",
-            ).forEach { assertTrue(it in said, "\"$it\" is not said in $said") }
+            listOf(finger, star, "Географија, 78%").forEach { assertTrue(it in said, "\"$it\" is not said in $said") }
             assertTrue("Почетак" in scene.everyText(), "achievements stand under their groups")
             scene.tap("${words.wins}: 3")
             assertTrue(scene.everyText().any { words.winsHow in it }, "a figure says what it counts")
-            scene.tap(badge)
-            assertFalse(scene.everyText().any { words.givesTitle in it }, "a badge gives no title")
+            scene.tap(words.mates)
+            write("profile-mates-bubble") { scene.renderSettled() }
+            assertTrue(words.matesHow in scene.everyText(), "the crew's heading says who they are")
+            scene.tap(finger)
+            write("profile-achievement-bubble") { scene.renderSettled() }
+            assertTrue("Најбржи тачан одговор 25 пута" in scene.everyText(), "an achievement says what earns it")
+            assertTrue("7 / 25" in scene.everyText(), "the bar says how far the player is")
+            assertFalse(progress in scene.everyText(), "the bar's count is the only line of how far")
             scene.tap(star)
-            assertTrue(scene.everyText().any { words.givesTitle in it }, "a title's achievement says it gives one")
+            assertTrue("10 победа" in scene.everyText(), "an earned achievement says what earned it")
+            assertFalse(words.earned in scene.everyText(), "an earned achievement's bubble says only its rule")
         } finally {
             scene.close()
         }

@@ -16,6 +16,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
+import io.ntole.kvizic.analytics.tapped
 import io.ntole.kvizic.analytics.tappedAt
 import io.ntole.kvizic.core.domain.player.Mate
 import io.ntole.kvizic.core.domain.player.PlayerStats
@@ -168,14 +169,21 @@ private fun StatTile(
 }
 
 @Composable
-internal fun Company(players: List<Mate>) {
+internal fun Company(
+    players: List<Mate>,
+    explainer: Explainer,
+) {
     if (players.isEmpty()) return
     val strings = LocalStrings.current
     val language = LocalLanguage.current
     val space = KvizicTheme.space
     val type = KvizicTheme.type
     val colors = KvizicTheme.colors
-    Heading(strings.profile.mates)
+    val explain = cued(Cue.TAP_SOFT, tapped("profile.mates") { explainer.toggle(MATES) })
+    Heading(
+        strings.profile.mates,
+        modifier = Modifier.explainedBy(explainer, MATES).clickable(role = Role.Button, onClick = explain),
+    )
     Panel(Modifier.fillMaxWidth(), kind = PanelKind.WELL, padding = space.sm) {
         Column(verticalArrangement = Arrangement.spacedBy(space.sm)) {
             players.forEachIndexed { index, player ->
@@ -249,6 +257,8 @@ internal fun BestTopics(
         }
     }
 }
+
+internal const val MATES = "mates"
 
 private const val IN_A_ROW = 2
 

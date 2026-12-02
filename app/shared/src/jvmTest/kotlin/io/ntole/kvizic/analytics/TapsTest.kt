@@ -26,6 +26,7 @@ import io.ntole.kvizic.core.domain.lobby.LobbySettings
 import io.ntole.kvizic.core.domain.lobby.PublicLobbies
 import io.ntole.kvizic.core.domain.lobby.PublicLobby
 import io.ntole.kvizic.core.domain.player.Achievement
+import io.ntole.kvizic.core.domain.player.Mate
 import io.ntole.kvizic.core.domain.player.NameSource
 import io.ntole.kvizic.core.domain.player.PlayerStats
 import io.ntole.kvizic.core.domain.player.Profile
@@ -394,9 +395,15 @@ class TapsTest {
                 "profile.item",
                 "profile.close",
                 "profile.achievement",
+                "profile.mates",
             ),
             elementsTapped {
-                val linked = PROFILE.copy(playGamesLinked = true, achievements = listOf(EARNED))
+                val linked =
+                    PROFILE.copy(
+                        playGamesLinked = true,
+                        achievements = listOf(EARNED),
+                        mates = listOf(Mate("Ана", "fox", 3)),
+                    )
                 ProfileScreen(HomeState(profile = linked), TOPICS)
             },
         )
