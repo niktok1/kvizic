@@ -48,7 +48,7 @@ class DbQuestionSourceTest {
     @Test
     fun `only approved questions are asked, whole, with their answers in stored order`() {
         bank {
-            question("q1", listOf("GEOGRAPHY"), correct = 2)
+            question("q1", listOf("SPORT", "GEOGRAPHY"), correct = 2)
             question("q2", listOf("GEOGRAPHY"), status = QuestionStatus.DRAFT)
             question("q3", listOf("HISTORY"), status = QuestionStatus.RETIRED)
             question("q4", listOf("HISTORY"), status = QuestionStatus.SUSPENDED)
@@ -58,7 +58,7 @@ class DbQuestionSourceTest {
         val q1 = picked.questions.single()
         assertEquals(listOf("q1-right", "q1-a", "q1-b", "q1-c"), q1.options)
         assertEquals(2, q1.correct)
-        assertEquals("GEOGRAPHY", q1.topicId)
+        assertEquals("GEOGRAPHY" to listOf("GEOGRAPHY", "SPORT"), q1.topicId to q1.topics, "the oldest first")
         assertTrue(picked.shortened)
     }
 

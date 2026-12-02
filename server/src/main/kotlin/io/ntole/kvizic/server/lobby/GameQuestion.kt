@@ -7,8 +7,9 @@ import io.ntole.kvizic.core.region.Country
 
 /**
  * A question as a game asks it, loaded before the game starts so nothing reads the database while it
- * runs. [options] are in the order they are stored in; the game shuffles them. [difficulty] is the level
- * it plays at (`MeasuredDifficulty`). [text], [options] and [explanation] are in [language], the source's;
+ * runs. [options] are in the order they are stored in; the game shuffles them. [topics] are every topic it is
+ * filed under, the oldest first, which is [topicId]. [difficulty] is the level it plays at (`MeasuredDifficulty`).
+ * [text], [options] and [explanation] are in [language], the source's;
  * [texts] holds its translations by content tag, each with its answers in [options]' order, which a reader
  * gets through [textIn].
  */
@@ -18,6 +19,7 @@ data class GameQuestion(
     val options: List<String>,
     val correct: Int,
     val topicId: String,
+    val topics: List<String> = listOf(topicId),
     val kind: QuestionKind = QuestionKind.CHOICE,
     val difficulty: Difficulty = Difficulty.MEDIUM,
     val explanation: String? = null,

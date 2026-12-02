@@ -4,10 +4,10 @@ package io.ntole.kvizic.server.rules
  * What a room's finished game pays in coins. [pay] is what each place earns for every other player who stayed
  * to the end, first place first; a place past the list earns nothing. Players tied share what their places pay
  * together, each the same, rounded down. A room of one pays nothing, and a solo run is never asked. The default
- * pays the winner alone, 10 for each other finisher; `COIN_PAY` sets it on a server.
+ * pays every place, the winner 10 for each other finisher; `COIN_PAY` sets it on a server.
  */
 data class CoinRules(
-    val pay: List<Int> = listOf(10),
+    val pay: List<Int> = listOf(10, 6, 4, 3, 2, 2, 2, 2),
 ) {
     init {
         require(pay.all { it >= 0 }) { "a place pays 0 coins or more, not $pay" }

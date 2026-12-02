@@ -42,3 +42,6 @@ private fun checkedName(
 
 /** No control character, nor the line and paragraph separators. */
 internal fun isOneLine(text: String): Boolean = text.none { it.isISOControl() || it == ' ' || it == ' ' }
+
+/** Whether [topicId] is a pack's (`Shop.PACKS`): its right answers count toward no achievement and no best topic. */
+fun isPack(topicId: String): Boolean = topicId.startsWith("PACK_")

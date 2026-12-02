@@ -80,12 +80,12 @@ class LobbyLevelsTest {
                 },
             )
             assertEquals(
-                mapOf("ana" to 20, "boris" to 0, "ceca" to 0),
+                mapOf("ana" to 20, "boris" to 8, "ceca" to 12),
                 results.standings.associate { it.player to it.coinsEarned },
-                "the winner earns 10 for each of the two others",
+                "each place earns its pay for each of the two others",
             )
             assertEquals(
-                listOf(20, 0, 0),
+                listOf(20, 12, 8),
                 lobby.records
                     .single()
                     .players

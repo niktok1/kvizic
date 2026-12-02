@@ -35,8 +35,8 @@ class CoinRulesTest {
                 .game.coins.pay
 
         mapOf(
-            null to listOf(10),
-            " " to listOf(10),
+            null to listOf(10, 6, 4, 3, 2, 2, 2, 2),
+            " " to listOf(10, 6, 4, 3, 2, 2, 2, 2),
             "0" to listOf(0),
             " 10, 5 ,2" to listOf(10, 5, 2),
         ).forEach { (raw, expected) ->

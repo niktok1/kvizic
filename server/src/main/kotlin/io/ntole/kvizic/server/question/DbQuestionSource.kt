@@ -356,7 +356,7 @@ class DbQuestionSource(
             val row = rows[id] ?: return@mapNotNull null
             val slots = options[id].orEmpty()
             val correct = slots.indexOfFirst { (slot, _) -> slot == row[Questions.correctSlot] }
-            val topic = topics[id]?.firstOrNull() ?: return@mapNotNull null
+            val filed = topics[id] ?: return@mapNotNull null
             val texts =
                 translations[id]
                     .orEmpty()
@@ -374,7 +374,8 @@ class DbQuestionSource(
                     text = row[Questions.text],
                     options = slots.map { it.second },
                     correct = correct,
-                    topicId = topic,
+                    topicId = filed.first(),
+                    topics = filed,
                     kind = row[Questions.kind],
                     difficulty = levels.getValue(id),
                     explanation = row[Questions.explanation],

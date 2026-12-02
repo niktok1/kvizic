@@ -453,13 +453,25 @@ object PlayerItems : Table("player_items") {
     override val primaryKey = PrimaryKey(playerId, itemId)
 }
 
-/** The titles each player earned by an achievement, and when: kept, so a goal that rises takes none away. */
+/**
+ * The achievements each player earned, by the achievement's id (a title's id for one that gives a title), and
+ * when: kept, so a goal that rises takes none away.
+ */
 object PlayerTitles : Table("player_titles") {
     val playerId = varchar("player_id", 36).references(Players.id, onDelete = ReferenceOption.CASCADE)
     val titleId = varchar("title_id", KvizicApi.Limits.MAX_ID_LENGTH)
     val earnedAt = long("earned_at")
 
     override val primaryKey = PrimaryKey(playerId, titleId)
+}
+
+/** What each player's games add up to that no column keeps, by count id (`Moments`). Moved only by SQL increments. */
+object PlayerCounts : Table("player_counts") {
+    val playerId = varchar("player_id", 36).references(Players.id, onDelete = ReferenceOption.CASCADE)
+    val countId = varchar("count_id", KvizicApi.Limits.MAX_ID_LENGTH)
+    val times = integer("times").default(0)
+
+    override val primaryKey = PrimaryKey(playerId, countId)
 }
 
 /** Every table, in an order a create can follow. */
@@ -488,4 +500,5 @@ val appTables: Array<Table> =
         TopicGroupNames,
         PlayerItems,
         PlayerTitles,
+        PlayerCounts,
     )

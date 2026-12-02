@@ -62,6 +62,11 @@ class LobbyGameTest {
                 )
                 assertEquals(listOf(1, null, null), reveal.results.map { it.order })
                 assertEquals(index == 2, reveal.last)
+                if (index == 0) {
+                    listOf(boris to "oops", ceca to "bravo", ana to "clap", ceca to "oops").forEach { (who, reaction) ->
+                        who.say(ClientMessage.React(reaction))
+                    }
+                }
                 lobby.wait(reveal.nextInMs.milliseconds)
             }
 
@@ -78,14 +83,21 @@ class LobbyGameTest {
 
             val record = lobby.records.single()
             assertEquals(listOf(true, false, false), record.players.map { it.won })
+            assertEquals(listOf(3 to 1, 0 to 1, 0 to 1), record.players.map { it.bestStreak to it.inARow })
+            assertEquals("ana", record.hostId)
+            assertEquals(
+                setOf("boris") to setOf("ceca"),
+                record.laughedOff to record.cheered,
+                "only a wrong answer's oops",
+            )
             assertEquals(3, record.questions.size)
             assertEquals(listOf(1, 1, 1), record.questions.map { it.silent }, "Ceca, there and silent")
             assertEquals(
-                mapOf("ana" to true, "boris" to false),
+                mapOf("ana" to (true to 100), "boris" to (false to -53)),
                 record.questions
                     .first()
                     .answers
-                    .mapValues { it.value.correct },
+                    .mapValues { it.value.correct to it.value.points },
             )
             lobby.assertInvariants()
         }
@@ -267,12 +279,9 @@ class LobbyGameTest {
                 assertEquals(index + 1, revealed().index)
             }
             lobby.wait(revealed().nextInMs.milliseconds)
-            val silent =
-                lobby.records
-                    .single()
-                    .questions
-                    .map { it.silent }
-            assertEquals(listOf(2, 3, 3), silent)
+            val questions = lobby.records.single().questions
+            assertEquals(listOf(2, 3, 3), questions.map { it.silent })
+            assertEquals(setOf("boris", "ceca"), questions.first().passed)
             lobby.assertInvariants()
         }
 
@@ -584,6 +593,54 @@ class LobbyGameTest {
                     .players
                     .map { it.won },
                 "one finisher wins nothing",
+            )
+        }
+
+    @Test
+    fun `the question's tab names its first topic the room picked, else its oldest`() =
+        runTest {
+            mapOf(emptyList<String>() to "GEOGRAPHY", listOf("SPORT") to "SPORT", listOf("HISTORY", "SPORT") to "SPORT")
+                .forEach { (picked, shown) ->
+                    val lobby =
+                        LobbyScenario(
+                            this,
+                            LobbySettingsDto(questionCount = 1, topics = picked),
+                            questions = sampleQuestions(1).map { it.copy(topics = listOf("GEOGRAPHY", "SPORT")) },
+                        )
+                    val ana = lobby.player("ana").join()
+                    lobby.startGame(ana)
+                    assertEquals(shown, ana.last<ServerMessage.QuestionShown>().question.topic, "$picked")
+                }
+        }
+
+    @Test
+    fun `a tie at the top is no win`() =
+        runTest {
+            val lobby = LobbyScenario(this, LobbySettingsDto(questionCount = 1))
+            val ana = lobby.player("ana").join()
+            lobby.player("boris").join()
+            lobby.startGame(ana)
+            lobby.openAnswers(0)
+            lobby.wait(15.seconds + lobby.timings.answerGrace)
+            lobby.wait(
+                ana
+                    .last<ServerMessage.Revealed>()
+                    .reveal.nextInMs.milliseconds,
+            )
+
+            assertEquals(
+                listOf(1, 1),
+                ana
+                    .last<ServerMessage.GameOver>()
+                    .results.standings
+                    .map { it.rank },
+            )
+            assertEquals(
+                listOf(false, false),
+                lobby.records
+                    .single()
+                    .players
+                    .map { it.won },
             )
         }
 

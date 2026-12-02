@@ -2,12 +2,14 @@ package io.ntole.kvizic.server.match
 
 import io.ntole.kvizic.core.lobby.LobbyKind
 import io.ntole.kvizic.server.achievement.AchievementStore
+import io.ntole.kvizic.server.achievement.Moments
 import io.ntole.kvizic.server.achievement.firstRightsOf
 import io.ntole.kvizic.server.achievement.isPerfectFor
 import io.ntole.kvizic.server.db.Db
 import io.ntole.kvizic.server.db.MatchPlayers
 import io.ntole.kvizic.server.db.MatchQuestions
 import io.ntole.kvizic.server.db.Matches
+import io.ntole.kvizic.server.db.PlayerCounts
 import io.ntole.kvizic.server.db.PlayerTopicStats
 import io.ntole.kvizic.server.db.Players
 import io.ntole.kvizic.server.db.Profiles
@@ -35,8 +37,8 @@ import org.slf4j.Logger
 
 /**
  * Writes a finished game, in one transaction, off the lobby's loop: the match, each player's line of it,
- * their profile's totals, the questions' stats, who has now seen what, each player's topics, and the titles
- * their totals now earn. Every
+ * their profile's totals, the questions' stats, who has now seen what, each player's topics and moments
+ * (`Moments`), and the achievements their totals now earn. Every
  * counter is an SQL increment and every row is taken in key order, so two games ending together never
  * lose a count nor deadlock; two inserting the same new row fail on its key, and the rerun counts it.
  *
@@ -176,7 +178,8 @@ class ResultWriter(
         players.forEach { player ->
             val byTopic =
                 questions
-                    .groupBy { it.topicId }
+                    .flatMap { question -> question.topicIds.map { it to question } }
+                    .groupBy({ it.first }, { it.second })
                     .mapValues { (_, asked) -> asked.mapNotNull { it.answers[player.playerId] } }
                     .filterValues { it.isNotEmpty() }
             if (byTopic.isEmpty()) return@forEach
@@ -204,6 +207,28 @@ class ResultWriter(
                     row[answered] = answered + answers.size
                     row[correct] = correct + answers.count { it.correct }
                 }
+            }
+        }
+        val moments = Moments.of(record)
+        players.forEach { player ->
+            val counts = moments[player.playerId] ?: return@forEach
+            val countIds = counts.keys.sorted()
+            val existing =
+                PlayerCounts
+                    .select(PlayerCounts.countId)
+                    .where { (PlayerCounts.playerId eq player.playerId) and (PlayerCounts.countId inList countIds) }
+                    .map { it[PlayerCounts.countId] }
+                    .toSet()
+            countIds.filterNot { it in existing }.forEach { id ->
+                PlayerCounts.insert { row ->
+                    row[playerId] = player.playerId
+                    row[countId] = id
+                }
+            }
+            countIds.forEach { id ->
+                PlayerCounts.update({
+                    (PlayerCounts.playerId eq player.playerId) and (PlayerCounts.countId eq id)
+                }) { row -> row[times] = times + counts.getValue(id) }
             }
         }
         players.forEach { player -> AchievementStore.keep(player.playerId, now) }

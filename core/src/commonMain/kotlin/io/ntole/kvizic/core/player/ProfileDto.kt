@@ -9,7 +9,8 @@ import kotlinx.serialization.Serializable
  * server generated for them. [country] is the one the server last heard from them, none before it has.
  * [coins] is what their games earned less what the shop took, [items] what they own from the shop, and
  * [frameId], [titleId] and [crownId] the frame, the title and the host crown of those they wear, none for none.
- * [achievements] are every achievement on offer and those they earned, each earning the title it names.
+ * [achievements] are every achievement on offer and those they earned, some giving a title, under the headings of
+ * [achievementGroups].
  */
 @Serializable
 public data class ProfileDto(
@@ -27,6 +28,7 @@ public data class ProfileDto(
     public val titleId: String? = null,
     public val crownId: String? = null,
     public val achievements: List<AchievementDto> = emptyList(),
+    public val achievementGroups: List<AchievementGroupDto> = emptyList(),
 )
 
 /**
@@ -75,4 +77,24 @@ public data class PlayerStatsDto(
     public val podiums: Int = 0,
     /** The best score of a room game played to its end, or null before one. */
     public val bestRoomScore: Int? = null,
+    /** The three players they finished the most room games with, both to the end, the most first. */
+    public val partners: List<PartnerDto> = emptyList(),
+    /** The three topics with the best share right of those with enough answers, packs left out, the best first. */
+    public val topTopics: List<TopicStatDto> = emptyList(),
+)
+
+/** A player [games] room games were finished with, both staying to the end. */
+@Serializable
+public data class PartnerDto(
+    public val name: String,
+    public val avatarId: String,
+    public val games: Int,
+)
+
+/** A topic's answers: [correct] of the [answered] given were right. */
+@Serializable
+public data class TopicStatDto(
+    public val topicId: String,
+    public val answered: Int,
+    public val correct: Int,
 )

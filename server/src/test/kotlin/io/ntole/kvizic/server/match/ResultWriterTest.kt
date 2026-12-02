@@ -54,7 +54,7 @@ class ResultWriterTest {
             BankFixtures.topic("SPORT", createdAt = 2)
             listOf("ana", "boris", "ceca", "dana").forEach { BankFixtures.player(it) }
             BankFixtures.question("q1", listOf("GEOGRAPHY"))
-            BankFixtures.question("q2", listOf("SPORT"))
+            BankFixtures.question("q2", listOf("SPORT", "GEOGRAPHY"))
         }
     }
 
@@ -89,11 +89,11 @@ class ResultWriterTest {
             listOf(
                 QuestionRecord(
                     "q1",
-                    "GEOGRAPHY",
+                    listOf("GEOGRAPHY"),
                     mapOf("ana" to AnswerRecord(true, 2_000), "boris" to AnswerRecord(false, 900)),
                     silent = 1,
                 ),
-                QuestionRecord("q2", "SPORT", mapOf("ana" to AnswerRecord(true, 3_000))),
+                QuestionRecord("q2", listOf("SPORT", "GEOGRAPHY"), mapOf("ana" to AnswerRecord(true, 3_000))),
             ),
         spectators = spectators,
     )
@@ -158,7 +158,8 @@ class ResultWriterTest {
                     (it[PlayerTopicStats.playerId] to it[PlayerTopicStats.topicId]) to
                         (it[PlayerTopicStats.answered] to it[PlayerTopicStats.correct])
                 }
-            assertEquals(1 to 1, topics["ana" to "GEOGRAPHY"])
+            assertEquals(2 to 2, topics["ana" to "GEOGRAPHY"], "every topic of a question counts")
+            assertEquals(1 to 1, topics["ana" to "SPORT"])
             assertEquals(1 to 0, topics["boris" to "GEOGRAPHY"])
             assertNull(topics["boris" to "SPORT"], "no answer, no line")
         }

@@ -27,6 +27,7 @@ import io.ntole.kvizic.core.protocol.StandingView
 import io.ntole.kvizic.core.region.ContentLanguages
 import io.ntole.kvizic.core.region.Country
 import io.ntole.kvizic.server.achievement.Achievements
+import io.ntole.kvizic.server.achievement.Moments
 import io.ntole.kvizic.server.player.Levels
 import io.ntole.kvizic.server.rules.CoinRules
 import io.ntole.kvizic.server.rules.ScoringRules
@@ -543,8 +544,28 @@ class Lobby(
         reaction: String,
     ) {
         if (reaction !in Reactions.ALL || !takesNow(reaction) || !member.reactions.take(now())) return
+        (phase as? Phase.Playing)?.game?.let { note(it, member.playerId, reaction) }
         val reacted = ServerMessage.Reacted(member.playerId, reaction)
         members.values.filter { it.announced }.forEach { send(it, reacted) }
+    }
+
+    /**
+     * Notes a reaction on a reveal that an achievement counts (`Moments`): „Упс“ from a player who answered wrong,
+     * a cheer from one who did not answer right when another did.
+     */
+    private fun note(
+        game: Game,
+        player: String,
+        reaction: String,
+    ) {
+        val reveal = game.lastReveal ?: return
+        if (player !in game.players) return
+        val picked = reveal.results.firstOrNull { it.player == player }?.option
+        val othersRight = reveal.results.any { it.player != player && it.option == reveal.correct }
+        when {
+            reaction == Moments.LAUGH_OFF && picked != null && picked != reveal.correct -> game.laughedOff += player
+            reaction in Moments.CHEERS && picked != reveal.correct && othersRight -> game.cheered += player
+        }
     }
 
     private fun takesNow(reaction: String): Boolean =
@@ -793,6 +814,7 @@ class Lobby(
                 players = players,
                 startedAt = env.wallClock(),
                 soloBestBefore = picked.soloBestBefore,
+                host = host,
             )
         players.forEach { player ->
             game.tallies[player] = Tally(player)
@@ -986,18 +1008,21 @@ class Lobby(
                 )
             }
         game.revealed += Revealed(question, results, game.players.count { it !in game.left })
+        val points = results.associate { it.player to it.points }
         game.records +=
             QuestionRecord(
                 questionId = question.source.questionId,
-                topicId = question.source.topicId,
+                topicIds = question.source.topics,
                 answers =
-                    game.answers.mapValues { (_, given) ->
+                    game.answers.mapValues { (player, given) ->
                         AnswerRecord(
                             correct = given.option == question.correct,
                             timeMs = given.time.inWholeMilliseconds,
+                            points = points[player] ?: 0,
                         )
                     },
                 silent = (waitedFor(game) + game.passed).toSet().count { it !in game.answers },
+                passed = game.passed.toSet(),
             )
 
         val explained = readersLanguages().any { question.wordsIn(it).explanation != null }
@@ -1085,11 +1110,12 @@ class Lobby(
         val ahead = rank(stayed.map { game.tallies.getValue(it) })
         val ranked = ahead + rank(gone.map { game.tallies.getValue(it) }).map { it.copy(rank = it.rank + ahead.size) }
         val finishers = stayed.size
+        val firstAlone = ahead.count { it.rank == 1 } == 1
 
         fun won(
             tally: Tally,
             rank: Int,
-        ) = rank == 1 && tally.playerId !in game.left && finishers >= 2
+        ) = rank == 1 && firstAlone && tally.playerId !in game.left && finishers >= 2
         // Only a game in a room earns experience, and only for those who stayed to its end.
         val earned =
             if (kind == LobbyKind.SOLO) {
@@ -1126,6 +1152,9 @@ class Lobby(
                 null
             }
         val results = ResultsView(game.id, game.questions.size, standings, endedEarly, personalBest)
+        game.players.forEach { player ->
+            members[player]?.let { it.inARow = if (player in game.left) 0 else it.inARow + 1 }
+        }
 
         val record =
             GameRecord(
@@ -1147,10 +1176,15 @@ class Lobby(
                             finished = finished,
                             won = won(tally, rank),
                             coins = coins[tally.playerId] ?: 0,
+                            bestStreak = tally.bestStreak,
+                            inARow = members[tally.playerId]?.inARow ?: 0,
                         )
                     },
                 questions = game.records.toList(),
                 spectators = members.values.filter { it.announced && it.playerId !in game.players }.map { it.playerId },
+                hostId = game.host,
+                laughedOff = game.laughedOff.toSet(),
+                cheered = game.cheered.toSet(),
             )
         // The players' results come first: a record that cannot be kept is logged, and the game ends all the same.
         try {
@@ -1499,7 +1533,7 @@ class Lobby(
             index = game.index,
             count = game.questions.size,
             text = question.wordsIn(language).text,
-            topic = question.source.topicId,
+            topic = question.source.topics.firstOrNull { it in game.settings.topics } ?: question.source.topicId,
             optionCount = question.order.size,
             kind = question.source.kind,
         )
@@ -1627,6 +1661,9 @@ class Lobby(
         /** The [activeAt] a host was last told their hosting would pass on for, so they hear of it once. */
         var warnedIdleFor: ComparableTimeMark? = null
 
+        /** The games they have finished in a row here since they took their seat; leaving a game starts over. */
+        var inARow = 0
+
         /** While they have no socket: when their seat goes. */
         var holdUntil: ComparableTimeMark? = null
         var goneSince: ComparableTimeMark? = null
@@ -1726,6 +1763,8 @@ class Lobby(
         val players: List<String>,
         val startedAt: Long,
         val soloBestBefore: Int?,
+        /** Who hosted the room as it began. */
+        val host: String?,
     ) {
         val tallies = LinkedHashMap<String, Tally>()
 
@@ -1754,6 +1793,10 @@ class Lobby(
         val reveals = HashMap<String, RevealView>()
         val records = mutableListOf<QuestionRecord>()
         val revealed = mutableListOf<Revealed>()
+
+        /** Those who laughed off a wrong answer of theirs, and those who cheered another's right one, on a reveal. */
+        val laughedOff = mutableSetOf<String>()
+        val cheered = mutableSetOf<String>()
 
         /** Set by a drain that the rest of the game would not fit: the next reveal is the last. */
         var endAfterThis = false

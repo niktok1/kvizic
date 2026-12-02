@@ -18,6 +18,12 @@ data class GameRecord(
     val questions: List<QuestionRecord>,
     /** Members who watched without playing: they saw every question too. */
     val spectators: List<String>,
+    /** Who hosted the room as the game began. */
+    val hostId: String? = null,
+    /** The players who sent „Упс“ on the reveal of a question they had answered wrong (`Moments`). */
+    val laughedOff: Set<String> = emptySet(),
+    /** The players who cheered on the reveal of a question another got right and they did not (`Moments`). */
+    val cheered: Set<String> = emptySet(),
 )
 
 data class PlayerRecord(
@@ -30,22 +36,31 @@ data class PlayerRecord(
     val won: Boolean,
     /** What the game paid them in coins. */
     val coins: Int = 0,
+    /** The most right answers they gave in a row. */
+    val bestStreak: Int = 0,
+    /** The games they have finished in this room in a row, this one among them, since they took their seat. */
+    val inARow: Int = 0,
 )
 
 /**
- * One asked question, and each player's answer to it, by player id: none for a player who gave none.
- * [silent] is how many players the question waited for gave none: there and not knowing, not away.
+ * One asked question, every topic it is filed under, and each player's answer to it, by player id: none for a
+ * player who gave none. [silent] is how many players the question waited for gave none: there and not knowing,
+ * not away.
  */
 data class QuestionRecord(
     val questionId: String,
-    val topicId: String,
+    val topicIds: List<String>,
     val answers: Map<String, AnswerRecord>,
     val silent: Int = 0,
+    /** The players who passed it. */
+    val passed: Set<String> = emptySet(),
 )
 
 data class AnswerRecord(
     val correct: Boolean,
     val timeMs: Long,
+    /** The points it took, a loss below 0. */
+    val points: Int = 0,
 )
 
 /** Where finished games go: never waited for by a lobby, whose players have their results already. */

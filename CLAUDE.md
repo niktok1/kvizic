@@ -140,7 +140,9 @@ platform's own API behind `SoundDevice` (SoundPool, AVAudioPlayer, `javax.sound`
   question to 3 options sometimes showing a loss where it used to always pay (`ScoringBalanceTest`).
 - **Levels** (the owner, 2026-10-02): a player's level is worked out on the server from `profiles.xp` (V8), earned
   by a finished game in a room, **never in a solo run**, and only by those who stayed to its end: 20 for the game,
-  1 for each right answer, 20 for a win (`Levels`). Level `n` begins at `10·(n−1)²` experience, so the first levels
+  1 for each right answer, 20 for a win (`Levels`). A win is first place alone among two or more who stayed to the
+  end (`won()`; the owner, 2026-12-02: a tie at the top is no win, as the results show no winner; past wins stay
+  counted). Level `n` begins at `10·(n−1)²` experience, so the first levels
   come with the first games (the second after one, the fifth after five) and each later one takes more than the
   one before (the tenth about 25 games, the twentieth about 120, the fiftieth about 800). The client never works
   it out: the profile carries `PlayerLevelDto` (the number, the experience in it, what it takes), a room's
@@ -177,9 +179,10 @@ the shop, **Дућан** (Dućan; Trgovina in Slovenian, Дуќан in Macedonia
   traded between players.
 - **Earning is the server's alone** (`CoinRules`), so a change is never a client release. `COIN_PAY` (a Render
   variable, `ServerConfig.parseCoinPay`) is what each place earns for each other finisher, first place first:
-  unset is `10`, so the winner of a room of two earns 10 and of eight 70; `10,5` would pay second place too; `0`
-  pays nothing. Only those who stayed to the end earn, never in solo. **Tied players split** what their places
-  pay, rounded down. No anti-farming yet (the owner: maybe later): two idle phones that tie 0:0 split 10.
+  unset is `10,6,4,3,2,2,2,2` (the owner, 2026-12-02: every place earns), so in a room of two the winner earns 10
+  and the other 6, and in one of eight the winner 70 and the last 14; `10` would pay the winner alone; `0` pays
+  nothing. Only those who stayed to the end earn, never in solo. **Tied players split** what their places pay,
+  rounded down. No anti-farming yet (the owner: maybe later): two idle phones that tie 0:0 split 16.
   `Lobby.finishGame` works it out beside the experience, `FinalStandingView.coinsEarned` shows it to the room,
   and `ResultWriter` adds it in the game's transaction (`profiles.coins`, and `match_players.coins` beside the
   standing, so every coin earned is kept with its game).
@@ -217,29 +220,69 @@ the shop, **Дућан** (Dućan; Trgovina in Slovenian, Дуќан in Macedonia
 
 ## 7b. Achievements and titles
 
-The owner, 2026-11-27: titles are earned by achievements, never bought.
+The owner, 2026-11-27: titles are earned by achievements, never bought. The set redone 2026-12-02, approved as
+designed: moments with friends and curiosity, never effort or rank.
 
-- **Eight achievements, one title each** (`Achievements`, server code): Срећна рука for a first win, Брзи прст for
-  the fastest right answer 25 times, Књишки мољац for 100 right in Језик и књижевност, Мозак for a game of 10 or
-  more questions all right, Звезда for 10 wins, Свезналица for 10 right in each of 15 topics, Енциклопедија for
-  1000 right answers, Легенда for 50 wins. The list, the goals and the words (a title and what earns it, in every
-  content language and English) are the server's, so a change is a server deploy and never a client release; a
-  goal and the words that name it change together (`AchievementStoreTest` checks every language names the goal).
-  A new kind of count needs server code (`Count`).
-- **What counts**: wins in a room (`profiles.games_won`), right answers in rooms and solo (`answers_correct`,
-  `player_topic_stats`), perfect games in rooms and solo, and the fastest right answers in a game of two or more,
-  ties going to who answered first, as the lobby ranks them. V16 adds the last two to `profiles` and fills
-  `perfect_games` from the games kept, so past games count; the fastest answers count from that deploy on.
-- **When**: a title is earned as soon as the totals reach its goal, and kept in `player_titles` (V16) by the
-  transaction that writes the game (`ResultWriter`, the player's row locked), so a goal that rises, or an
-  achievement `retired`, takes no title from anyone who has played since earning it. A profile read and the
-  wearing check count both what is kept and what the totals reach now (`AchievementStore`).
-- **The client**: `ProfileDto.achievements` (each with its words, progress, goal and whether earned) feeds the
-  profile's „Титуле“: each title, what earns it, a bar „7 / 25“, and one button that puts an earned title on or
-  takes it off (`ProfileTitles`, the shop's „Стави“ and „Скини“). The worn title stands under the name. Home tells
-  of a title once, the first time it reads it earned, in a notice taken down by its OK (`HomeState.newTitle`); this
-  device keeps what it told under `kvizic.titles_told`. Words are `TitleStrings`. Analytics: putting a title on
-  stays `item_equipped`.
+- **24 achievements in four groups** (`Achievements`, server code), 14 giving a title, a nickname anyone can wear
+  under their name, the other 10 badges alone (`titled`):
+  - Почетак: Прва партија (a room game finished), **Срећна рука** (a first win), Отворена врата (a room game hosted
+    with another player, finished), Радозналица (a right answer in each of 8 topics).
+  - Тренуци: На таласу (5 right in a row in a game), **Мозак** (every answer right in a game of 10 or more), Само ја
+    (the only right answer, in a game 3 or more started), Ћутање је злато („Не знам“ with the minus on, where two
+    or more others answered and all got it wrong), Бива и то („Упс“ on the reveal of one's own wrong answer),
+    **Феникс** (a win in a game 3 or more finished, after trailing the leader at a reveal by 10 points a question
+    and 50 more: 100 in a game of 5, 250 in one of 20, `Moments.comebackLeast`, whose two examples its words quote;
+    20 a question made it 30 times rarer in a game of 20 than of 5, since a gap grows with the root of the questions).
+  - Друштво: Фер-плеј (браво or аплауз on the reveal of a question another got right and the sender did not), Пуна
+    кућа (a room game 6 or more started, finished), Још само једна (5 games in a row in one room without leaving
+    it), **Стара екипа** (15 room games with one player, both to the end), **Магнет** (room games with 10 different
+    players), **Душа друштва** (10 room games hosted with another player).
+  - Временом: **Брзи прст** (the fastest right answer 25 times), **Вук самотњак** (the only right answer 5 times),
+    **Профа** (50 right in one topic, its picture that topic's), **Свезналица** (5 right in each of 12 topics),
+    **Тврд орах** (25 right in games set to Тешко), **Звезда** (10 wins), **Енциклопедија** (300 right), **Стална
+    муштерија** (games finished on 10 different days, in total, never in a row).
+  - Књишки мољац and Легенда are `retired`: earned no more, shown to and worn by those who have them.
+
+  The list, the goals, the groups, the pictures and the words (a name and what earns it, in every content language
+  and English) are the server's, so a change is a server deploy and never a client release; a goal and the words
+  that name it change together (`AchievementStoreTest` checks every language names the goal). **What earns it reads
+  like a friend talking** (the owner, 2026-12-02): short, to „ти“, everyday words („Погоди 50 питања из исте
+  теме.“), a room's games „игре са пријатељима“, and an edge named only where a player would be surprised
+  („Нерешено се не рачуна.“). The hr, bs, sl and mk words reached dev before review (§8a). A new kind of count needs
+  server code (`Count`).
+- **What counts**, from three sources:
+  - the profile's totals: wins in a room (`games_won`), right answers, perfect games and the fastest right answers
+    (V16), and right answers by topic (`player_topic_stats`), where every topic a question is filed under counts
+    since 2026-12-02 (its oldest alone before). A pack counts toward no achievement and is never the best topic
+    (`isPack`).
+  - the moments of a game (`Moments`, worked out from the `GameRecord` alone and kept in `player_counts` by count
+    id, V20, so a new count needs no migration): hosted, a run of 5, the only right answer, the smart pass, the
+    laughed-off miss, the cheer, the comeback, the fifth game in a row (the lobby's `Member.inARow`) and right
+    answers on Тешко. They count from V20's deploy on. **Nothing pays for spam**: a reaction counts once a game, on
+    a reveal alone and under its rule (`Lobby.note`), and passing a lot earns nothing.
+  - the games kept (`matches`, `match_players`): room games and full houses finished, the days played by
+    Europe/Belgrade's clock, and the players finished with (a self-join), so past games count. They are read only
+    while an achievement over them is still to earn, since `keep` runs for every player after every game.
+- **When**: an achievement is earned as soon as the totals reach its goal, and kept in `player_titles` (V16, by the
+  achievement's id, badges too) by the transaction that writes the game (`ResultWriter`, the player's row locked),
+  so a goal that rises, or an achievement `retired`, takes nothing from anyone who has played since earning it. A
+  profile read and the wearing check count both what is kept and what the totals reach now (`AchievementStore`).
+- **The wire**: `ProfileDto.achievements`, each with its words, progress, goal, whether earned, its `group` (an id
+  of `ProfileDto.achievementGroups`, which carry the headings' words in order), whether it is `titled`, and its
+  `icon`: a `KvizicIcons` name in snake case, `topic.<id>` or `avatar.<id>`, a key this build does not know falling
+  back. Wearing (`ShopStore.wear`) takes only an earned achievement that gives a title, and the room shows only a
+  title's words (`Achievements.titleIn`).
+- **The client**: `ProfileDto.achievements` feeds the profile's „Титуле“: each title, what earns it, a bar „7 / 25“,
+  and one button that puts an earned title on or takes it off (`ProfileTitles`, the shop's „Стави“ and „Скини“). The
+  worn title stands under the name. Home tells of a title once, the first time it reads it earned, in a notice
+  taken down by its OK (`HomeState.newTitle`); this device keeps what it told under `kvizic.titles_told`. Words are
+  `TitleStrings`. Analytics: putting a title on stays `item_equipped`. It does not read `titled` or the groups yet,
+  so it lists a badge as a title, which the server refuses to put on.
+- **The profile's Друштво and Теме** (the owner's B, 2026-12-02): `PlayerStatsDto.partners`, the three players the
+  most room games were finished with, both to the end (a name, an avatar and the count, ties to the latest game),
+  and `topTopics`, the three best topics by share right, packs left out, of those with 20 answers or more
+  (`ProfileStore.MIN_ANSWERS_FOR_BEST_TOPIC`, 10 before), the first being `bestTopicId`. One query each, on
+  `match_players` (`SharedGames`, which the achievements' partner counts share) and `player_topic_stats`.
 
 ## 7c. Packs of questions
 
