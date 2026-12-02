@@ -2,8 +2,11 @@ package io.ntole.kvizic.room
 
 import androidx.compose.ui.ImageComposeScene
 import io.ntole.kvizic.core.domain.lobby.GamePhase
+import io.ntole.kvizic.core.domain.lobby.LobbyDifficulty
 import io.ntole.kvizic.core.domain.lobby.LobbyKind
 import io.ntole.kvizic.core.domain.lobby.LobbySettings
+import io.ntole.kvizic.core.domain.player.PlayerStats
+import io.ntole.kvizic.cutTexts
 import io.ntole.kvizic.descriptions
 import io.ntole.kvizic.design.skin.Skins
 import io.ntole.kvizic.everyText
@@ -249,6 +252,63 @@ class RoomLobbyDrawTest : RoomStills() {
                     val seat = scene.nodes().first { "Нина" in it.texts }.boundsInRoot
                     assertTrue(title.bottom <= seat.top, "${skin.id}: the name at $title is on the seats at $seat")
                     assertTrue(title.left >= 0f && title.right <= WIDTH, "${skin.id}: the name is cut: $title")
+                }
+            }
+        }
+    }
+
+    @Test
+    fun `a solo run picks its level on the gauge and shows the best at it and the runs played`() {
+        eachSkin { skin ->
+            val strings = stringsOf(Language.DEFAULT)
+            val words = strings.game
+            val said = strings.roomSettings
+            val stats =
+                PlayerStats(
+                    soloRuns = 14,
+                    soloBests = mapOf(LobbyDifficulty.MEDIUM to 940),
+                    soloAnswersGiven = 100,
+                    soloAnswersCorrect = 68,
+                )
+            val alone = MEMBERS.filter { it.playerId == YOU }
+            listOf(LobbyDifficulty.MEDIUM, LobbyDifficulty.HARD).forEach { level ->
+                listOf(1f, LARGE_FONT).forEach { scale ->
+                    val picked = mutableListOf<LobbyDifficulty>()
+                    val solo =
+                        inLobby(
+                            GamePhase.Waiting(null),
+                            lobby =
+                                lobby(
+                                    alone,
+                                    host = YOU,
+                                    kind = LobbyKind.SOLO,
+                                    settings = LobbySettings(difficulty = level),
+                                ),
+                        )
+                    val name = "solo-${level.name.lowercase()}-${(scale * 100).toInt()}"
+                    draw(
+                        skin,
+                        name,
+                        solo,
+                        RoomActions(chooseDifficulty = {
+                            picked += it
+                        }),
+                        fontScale = scale,
+                        soloStats = stats,
+                    ) { scene ->
+                        val where = "${skin.id} $level $scale"
+                        assertEquals(emptyList(), scene.cutTexts(), where)
+                        val shown = scene.everyText()
+                        assertTrue(words.games.of(14, Language.DEFAULT) in shown, "$where: $shown")
+                        assertTrue(words.correctShare.fill(68) in shown, "$where: $shown")
+                        val record = "${said.record}: 940" in scene.descriptions()
+                        assertEquals(level == LobbyDifficulty.MEDIUM, record, "$where: the best shown at $level")
+                        scene.tap("${words.difficulty}, ${said.less}")
+                        val harder = scene.nodes().first { "${words.difficulty}, ${said.more}" in it.descriptions }
+                        val off = harder.config.contains(androidx.compose.ui.semantics.SemanticsProperties.Disabled)
+                        assertEquals(level == LobbyDifficulty.HARD, off, "$where: harder than hard")
+                    }
+                    assertEquals(listOf(LobbyDifficulty.entries[level.ordinal - 1]), picked, skin.id)
                 }
             }
         }

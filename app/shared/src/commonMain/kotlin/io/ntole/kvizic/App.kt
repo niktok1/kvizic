@@ -37,7 +37,9 @@ import io.ntole.kvizic.analytics.UsageTracker
 import io.ntole.kvizic.analytics.rememberConfigurationChanging
 import io.ntole.kvizic.analytics.tapped
 import io.ntole.kvizic.core.domain.error.KvizicException
+import io.ntole.kvizic.core.domain.lobby.GamePhase
 import io.ntole.kvizic.core.domain.lobby.LobbyDifficulty
+import io.ntole.kvizic.core.domain.lobby.LobbyKind
 import io.ntole.kvizic.core.domain.lobby.LobbySessionState
 import io.ntole.kvizic.core.domain.lobby.LobbySettings
 import io.ntole.kvizic.core.domain.lobby.LobbyVisibility
@@ -475,11 +477,16 @@ private fun Room(
     val share = LocalShareSheet.current
     val clipboard = LocalClipboardManager.current
     val scope = rememberCoroutineScope()
+    val home = koinViewModel<HomeViewModel>()
+    val profile by home.state.collectAsStateWithLifecycle()
+    val soloWaiting = state.lobby.kind == LobbyKind.SOLO && state.phase is GamePhase.Waiting
+    LaunchedEffect(soloWaiting) { if (soloWaiting) home.shown() }
     RoomScreen(
         state = state,
         topics = topics,
         note = note,
         bursts = bursts,
+        soloStats = profile.profile?.stats,
         actions =
             RoomActions(
                 answer = room::answer,

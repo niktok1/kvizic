@@ -22,6 +22,8 @@ data class RoomSettingsStrings(
     /** What a screen reader says of a step key's halves, after the setting's name. */
     val less: String,
     val more: String,
+    /** Over a solo run's best score at the level picked. */
+    val record: String,
 ) {
     internal fun map(transform: (String) -> String): RoomSettingsStrings =
         RoomSettingsStrings(
@@ -39,6 +41,7 @@ data class RoomSettingsStrings(
             penaltyOffSaid = transform(penaltyOffSaid),
             less = transform(less),
             more = transform(more),
+            record = transform(record),
         )
 }
 
@@ -58,6 +61,7 @@ internal val SerbianCyrillicRoomSettingsStrings: RoomSettingsStrings =
         penaltyOffSaid = "Погрешан одговор не одузима поене",
         less = "мање",
         more = "више",
+        record = "Рекорд",
     )
 
 internal val EnglishRoomSettingsStrings: RoomSettingsStrings =
@@ -76,6 +80,7 @@ internal val EnglishRoomSettingsStrings: RoomSettingsStrings =
         penaltyOffSaid = "A wrong answer costs nothing",
         less = "less",
         more = "more",
+        record = "Best",
     )
 
 internal val CroatianRoomSettingsStrings: RoomSettingsStrings =
@@ -94,6 +99,7 @@ internal val CroatianRoomSettingsStrings: RoomSettingsStrings =
         penaltyOffSaid = "Netočan odgovor ne oduzima bodove",
         less = "manje",
         more = "više",
+        record = "Rekord",
     )
 
 internal val BosnianRoomSettingsStrings: RoomSettingsStrings =
@@ -112,6 +118,7 @@ internal val BosnianRoomSettingsStrings: RoomSettingsStrings =
         penaltyOffSaid = "Netačan odgovor ne oduzima bodove",
         less = "manje",
         more = "više",
+        record = "Rekord",
     )
 
 internal val SlovenianRoomSettingsStrings: RoomSettingsStrings =
@@ -130,6 +137,7 @@ internal val SlovenianRoomSettingsStrings: RoomSettingsStrings =
         penaltyOffSaid = "Napačen odgovor ne odšteje točk",
         less = "manj",
         more = "več",
+        record = "Rekord",
     )
 
 internal val MacedonianRoomSettingsStrings: RoomSettingsStrings =
@@ -148,4 +156,5 @@ internal val MacedonianRoomSettingsStrings: RoomSettingsStrings =
         penaltyOffSaid = "Погрешен одговор не одзема поени",
         less = "помалку",
         more = "повеќе",
+        record = "Рекорд",
     )

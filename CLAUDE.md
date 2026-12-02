@@ -491,6 +491,9 @@ domain a pinned copy of `Country`.
   is listed by its host's. Every picture moves in the draw alone; the words are `RoomSettingsStrings`. At 360×640
   the tiles fit over the done button at the font's own size and the name scrolls. The lobby's chips stay as they
   were.
+- **The solo room** (the owner, 2026-11-30): no seat; the level on a large gauge between ‹ and › (`SoloDesk`), its
+  name under it, the player's best at that level on flaps, a dash before their first run there, and at the foot their
+  solo runs and share of answers right, from the profile, read again while the room waits so a new best shows.
 - **Inviting** (the owner, 2026-10-07): while a seat is free and no countdown runs, „Позови играче“ (a small
   secondary button, the one label the lobby has, over Start) and a tap on a free seat share the room: the link
   `kvizic.ntole.com/j/<code>` and the code (`InviteLink`). On Android the link opens the game (an App Link,

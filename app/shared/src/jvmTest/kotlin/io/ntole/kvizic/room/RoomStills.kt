@@ -5,6 +5,7 @@ import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Density
 import io.ntole.kvizic.core.domain.lobby.LobbySessionState
+import io.ntole.kvizic.core.domain.player.PlayerStats
 import io.ntole.kvizic.core.domain.topic.Topic
 import io.ntole.kvizic.design.component.Stage
 import io.ntole.kvizic.design.skin.Skin
@@ -40,6 +41,7 @@ abstract class RoomStills {
         height: Int = HEIGHT,
         fontScale: Float = 1f,
         language: Language = Language.DEFAULT,
+        soloStats: PlayerStats? = null,
         check: (ImageComposeScene) -> Unit,
     ) {
         val scene =
@@ -51,7 +53,14 @@ abstract class RoomStills {
             ) {
                 GameTheme(language, skin) {
                     Stage(Modifier.fillMaxSize()) {
-                        RoomScreen(state, topics, note = note, bursts = bursts, actions = actions)
+                        RoomScreen(
+                            state,
+                            topics,
+                            note = note,
+                            bursts = bursts,
+                            actions = actions,
+                            soloStats = soloStats,
+                        )
                     }
                 }
             }

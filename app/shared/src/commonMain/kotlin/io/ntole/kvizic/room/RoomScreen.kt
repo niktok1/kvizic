@@ -66,6 +66,7 @@ import io.ntole.kvizic.core.domain.lobby.LobbyMember
 import io.ntole.kvizic.core.domain.lobby.LobbyRules
 import io.ntole.kvizic.core.domain.lobby.LobbySessionState
 import io.ntole.kvizic.core.domain.lobby.RecapQuestion
+import io.ntole.kvizic.core.domain.player.PlayerStats
 import io.ntole.kvizic.core.domain.report.QuestionReportReason
 import io.ntole.kvizic.core.domain.topic.Topic
 import io.ntole.kvizic.design.component.ButtonKind
@@ -147,6 +148,7 @@ fun RoomScreen(
     bursts: Map<String, Burst>,
     actions: RoomActions,
     modifier: Modifier = Modifier,
+    soloStats: PlayerStats? = null,
 ) {
     // What the room sounds like, however it is shown.
     RoomSounds(state, note, bursts)
@@ -175,7 +177,15 @@ fun RoomScreen(
                     if (shownMe?.onResults == true && results != null) {
                         Results(results, shown.lobby, shown.you, actions, bursts, onLeave = { leaving = true })
                     } else {
-                        Waiting(shown, countdown = null, bursts, actions, onLeave = { leaving = true }, topics = topics)
+                        Waiting(
+                            shown,
+                            countdown = null,
+                            bursts,
+                            actions,
+                            onLeave = { leaving = true },
+                            topics = topics,
+                            soloStats = soloStats,
+                        )
                     }
                 }
 
@@ -191,6 +201,7 @@ fun RoomScreen(
                             actions,
                             onLeave = { leaving = true },
                             topics = topics,
+                            soloStats = soloStats,
                         )
                     }
                 }
@@ -357,6 +368,7 @@ private fun Waiting(
     actions: RoomActions,
     onLeave: () -> Unit,
     topics: List<Topic> = emptyList(),
+    soloStats: PlayerStats? = null,
 ) {
     val words = LocalStrings.current.game
     val space = KvizicTheme.space
@@ -379,81 +391,66 @@ private fun Waiting(
             )
         }
         Page {
-            // The host chooses what to do with a member at any time; the rest may vote one out while the room waits.
-            val choosing = hosting || (lobby.kind != LobbyKind.SOLO && countdown == null)
-            lobby.settings.name?.let { name ->
-                val type = KvizicTheme.type
-                KvizicText(
-                    shown(name),
-                    Modifier.fillMaxWidth(),
-                    style = type.headline,
-                    textAlign = TextAlign.Center,
-                    maxLines = 1,
-                    // As large as the width lets it be, and never cut: the longest a name may be fits, at a
-                    // large font too, down to a chip's size.
-                    autoSize =
-                        TextAutoSize.StepBased(
-                            minFontSize = type.chip.style.fontSize,
-                            maxFontSize = type.headline.style.fontSize,
-                        ),
+            if (lobby.kind == LobbyKind.SOLO) {
+                SoloDesk(lobby.settings.difficulty, soloStats, actions.chooseDifficulty.takeIf { countdown == null })
+            } else {
+                // The host chooses what to do with a member at any time; the rest may vote one out while the room
+                // waits.
+                val choosing = hosting || countdown == null
+                lobby.settings.name?.let { name ->
+                    val type = KvizicTheme.type
+                    KvizicText(
+                        shown(name),
+                        Modifier.fillMaxWidth(),
+                        style = type.headline,
+                        textAlign = TextAlign.Center,
+                        maxLines = 1,
+                        // As large as the width lets it be, and never cut: the longest a name may be fits, at a
+                        // large font too, down to a chip's size.
+                        autoSize =
+                            TextAutoSize.StepBased(
+                                minFontSize = type.chip.style.fontSize,
+                                maxFontSize = type.headline.style.fontSize,
+                            ),
+                    )
+                    Spacer(Modifier.height(space.md))
+                }
+                Seats(
+                    lobby,
+                    state.you,
+                    bursts,
+                    onChoose = if (choosing) ({ chosen = it }) else null,
+                    onInvite = if (inviting) invite else null,
                 )
                 Spacer(Modifier.height(space.md))
-            }
-            Seats(
-                lobby,
-                state.you,
-                bursts,
-                onChoose = if (choosing) ({ chosen = it }) else null,
-                onInvite = if (inviting) invite else null,
-            )
-            Spacer(Modifier.height(space.md))
-            // The host's chips open the settings as one button, so its rows stand as close as a member's: a
-            // touch target's height for each chip would take a row's worth off a small phone. The chips wrap
-            // onto another line rather than squeeze one another to nothing.
-            val editing = lobby.kind != LobbyKind.SOLO && hosting && countdown == null
-            val openSettings = cued(Cue.TAP_SOFT, tapped("room.settings", onClick = actions.openSettings))
-            FlowRow(
-                modifier =
-                    if (editing) {
-                        Modifier
-                            .fillMaxWidth()
-                            .clickable(
-                                interactionSource = null,
-                                indication = null,
-                                role = Role.Button,
-                                onClickLabel = words.settings,
-                                onClick = openSettings,
-                            )
-                    } else {
-                        Modifier
-                    },
-                horizontalArrangement = Arrangement.spacedBy(space.xs),
-                verticalArrangement = Arrangement.spacedBy(space.xs),
-            ) {
-                if (lobby.kind == LobbyKind.SOLO) {
-                    // A solo run's one setting is its level, picked here; each level keeps its own best.
-                    LobbyDifficulty.entries.forEach { level ->
-                        Chip(
-                            words.levelName(level),
-                            selected = lobby.settings.difficulty == level,
-                            onClick =
-                                if (countdown == null) {
-                                    tapped("room.difficulty", mapOf("difficulty" to level.name.lowercase())) {
-                                        actions.chooseDifficulty(level)
-                                    }
-                                } else {
-                                    null
-                                },
-                        )
-                    }
-                } else {
+                // The host's chips open the settings as one button, so its rows stand as close as a member's: a
+                // touch target's height for each chip would take a row's worth off a small phone. The chips wrap
+                // onto another line rather than squeeze one another to nothing.
+                val editing = hosting && countdown == null
+                val openSettings = cued(Cue.TAP_SOFT, tapped("room.settings", onClick = actions.openSettings))
+                FlowRow(
+                    modifier =
+                        if (editing) {
+                            Modifier
+                                .fillMaxWidth()
+                                .clickable(
+                                    interactionSource = null,
+                                    indication = null,
+                                    role = Role.Button,
+                                    onClickLabel = words.settings,
+                                    onClick = openSettings,
+                                )
+                        } else {
+                            Modifier
+                        },
+                    horizontalArrangement = Arrangement.spacedBy(space.xs),
+                    verticalArrangement = Arrangement.spacedBy(space.xs),
+                ) {
                     settingsChips(lobby.settings, topics, whole = true).forEach { chip ->
                         Chip(chip.text, icon = chip.icon)
                     }
                 }
-            }
-            Spacer(Modifier.weight(1f))
-            if (lobby.kind != LobbyKind.SOLO) {
+                Spacer(Modifier.weight(1f))
                 Emotes("room.reaction", Modifier.fillMaxWidth(), onReact = actions.react)
                 Spacer(Modifier.height(space.md))
             }
