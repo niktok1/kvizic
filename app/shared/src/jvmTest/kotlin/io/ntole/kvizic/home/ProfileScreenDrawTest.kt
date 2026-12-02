@@ -5,13 +5,15 @@ import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Density
 import io.ntole.kvizic.core.domain.error.CoreError
-import io.ntole.kvizic.core.domain.lobby.LobbyDifficulty
 import io.ntole.kvizic.core.domain.player.Achievement
+import io.ntole.kvizic.core.domain.player.AchievementGroup
+import io.ntole.kvizic.core.domain.player.Mate
 import io.ntole.kvizic.core.domain.player.NameSource
 import io.ntole.kvizic.core.domain.player.PlayerLevel
 import io.ntole.kvizic.core.domain.player.PlayerStats
 import io.ntole.kvizic.core.domain.player.Profile
 import io.ntole.kvizic.core.domain.player.ShopItemKind
+import io.ntole.kvizic.core.domain.player.TopicShare
 import io.ntole.kvizic.core.region.ContentLanguages
 import io.ntole.kvizic.cutTexts
 import io.ntole.kvizic.descriptions
@@ -37,10 +39,13 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-/** The profile drawn off screen in each language, on a phone and at a large font: rooms and solo apart, the slots, the achievements. */
+/**
+ * The profile drawn off screen in each language, on a phone and at a large font: the figures, the crew, the topics,
+ * the slots, the achievements.
+ */
 class ProfileScreenDrawTest {
     @Test
-    fun `the profile shows rooms and solo apart, says each line, and cuts no word`() {
+    fun `the profile says each figure, and cuts no word`() {
         Language.entries.forEach { language ->
             val strings = stringsOf(language)
             val game = strings.game
@@ -56,23 +61,23 @@ class ProfileScreenDrawTest {
                     write("profile-${language.name.lowercase()}-${density.fontScale}") { scene.renderSettled() }
                     val shown = scene.everyText()
                     val read = scene.texts()
-                    listOf(words.rooms, words.solo, words.games, words.right, words.wins, words.podiums, words.best)
-                        .forEach { assertFalse(it in read, "$where: \"$it\" is read apart from its line") }
-                    listOf(words.locker, words.achievements, "40 / 130", "7 / 25").forEach {
+                    listOf(words.games, words.right, words.wins, words.podiums, words.best)
+                        .forEach { assertFalse(it in read, "$where: \"$it\" is read apart from its figure") }
+                    listOf(words.mates, words.topics, words.locker, words.achievements, "40 / 130", "3 / 4").forEach {
                         assertTrue(it in shown, "$where: \"$it\" is not in $shown")
                     }
                     val said = scene.descriptions()
                     listOf(
-                        "${words.games}: ${words.inRooms.fill("8")}, ${words.inSolo.fill("4")}",
-                        "${words.right}: ${words.inRooms.fill("62%")}, ${words.inSolo.fill("75%")}",
-                        "${words.wins}: ${words.inRooms.fill("3")}",
-                        "${words.podiums}: ${words.inRooms.fill("5")}",
-                        "${words.best}: ${words.inRooms.fill("1210")}",
-                        game.soloBest.fill("${game.medium} 940, ${game.hard} 410"),
+                        "${words.games}: 8",
+                        "${words.right}: 62%",
+                        "${words.wins}: 3",
+                        "${words.podiums}: 5",
+                        "${words.best}: 1210",
                         game.xpProgress.fill(40, 130),
-                        game.bestTopic.fill(if (language == Language.ENGLISH) "Geography" else topic(language)),
                         "${words.frame}: ${strings.economy.tiers[3]}",
                     ).forEach { assertTrue(it in said, "$where: \"$it\" is not said in $said") }
+                    val crew = ", ${game.games.of(14, language)}"
+                    assertTrue(said.any { it.endsWith(crew) }, "$where: \"$crew\" is not said in $said")
                     assertEquals(emptyList(), scene.cutTexts(), where)
                 } finally {
                     scene.close()
@@ -95,12 +100,13 @@ class ProfileScreenDrawTest {
             assertFalse(economy.tiers[0] in scene.everyText(), "a frame not bought is not offered")
             scene.tap(economy.plainFrame)
             scene.tap(strings.reactions.close)
-            scene.tap("${words.animal}: ${strings.avatarName("hedgehog")}")
+            scene.tap("${words.avatar}: ${strings.avatarName("hedgehog")}")
             strings.game.avatarNames.forEach { assertTrue(it in scene.descriptions(), "$it is offered") }
             assertTrue(strings.avatarName(AvatarArt.SHOP[0]) in scene.descriptions(), "an animal bought is offered")
             scene.tap(strings.avatarName(AvatarArt.FROG))
             scene.tap(strings.reactions.close)
             scene.tap("${words.title}: Срећна рука")
+            assertFalse(BADGE.title.values.single() in scene.descriptions(), "a badge is not worn")
             scene.tap(words.noTitle)
         } finally {
             scene.close()
@@ -112,19 +118,40 @@ class ProfileScreenDrawTest {
     }
 
     @Test
-    fun `each achievement says what earns it and how far the player is`() {
+    fun `a tap on a figure, an achievement or an empty title slot says what it is`() {
         val strings = stringsOf(Language.DEFAULT)
+        val words = strings.profile
         val scene = scene(Language.DEFAULT)
         try {
             val said = scene.descriptions()
-            val star = "Звезда: 10 победа, ${strings.profile.earned}"
-            assertTrue("Брзи прст: Најбржи тачан одговор 25 пута, ${strings.titles.progress.fill(7, 25)}" in said)
-            assertTrue(star in said, "$star is not in $said")
-            assertTrue("Најбржи тачан одговор 25 пута" in scene.everyText(), "the next title to earn is told")
+            val star = "Звезда: 10 победа, ${words.earned}"
+            val badge = "Прва партија: Одиграј прву игру до краја, ${words.earned}"
+            listOf(
+                "Брзи прст: Најбржи тачан одговор 25 пута, ${strings.titles.progress.fill(7, 25)}",
+                star,
+                badge,
+                "Географија, 78%",
+            ).forEach { assertTrue(it in said, "\"$it\" is not said in $said") }
+            assertTrue("Почетак" in scene.everyText(), "achievements stand under their groups")
+            scene.tap("${words.wins}: 3")
+            assertTrue(scene.everyText().any { words.winsHow in it }, "a figure says what it counts")
+            scene.tap(badge)
+            assertFalse(scene.everyText().any { words.givesTitle in it }, "a badge gives no title")
             scene.tap(star)
-            assertTrue("10 победа" in scene.everyText(), "the one tapped is told")
+            assertTrue(scene.everyText().any { words.givesTitle in it }, "a title's achievement says it gives one")
         } finally {
             scene.close()
+        }
+        val untitled =
+            scene(Language.DEFAULT, HomeState(profile = TITLED.copy(titleId = null, achievements = listOf(BADGE))))
+        try {
+            untitled.tap("${words.title}: ${words.noTitle}")
+            assertTrue(
+                untitled.everyText().any { words.titlesFrom in it },
+                "an empty title slot says where titles come from",
+            )
+        } finally {
+            untitled.close()
         }
     }
 
@@ -156,8 +183,6 @@ class ProfileScreenDrawTest {
         }
     }
 
-    private fun topic(language: Language): String = if (language.isCyrillic) "Географија" else "Geografija"
-
     private fun write(
         name: String,
         image: () -> Image,
@@ -174,7 +199,7 @@ class ProfileScreenDrawTest {
         onWear: (ShopItemKind, String?) -> Unit = { _, _ -> },
         onPlayGames: () -> Unit = {},
     ): ImageComposeScene =
-        ImageComposeScene(width = 360, height = 1000, density = density, coroutineContext = testThread()) {
+        ImageComposeScene(width = 360, height = 1800, density = density, coroutineContext = testThread()) {
             GameTheme(language) {
                 Stage(Modifier.fillMaxSize()) {
                     ProfileScreen(state, TOPICS, onWear = onWear, onPlayGames = onPlayGames)
@@ -200,11 +225,16 @@ class ProfileScreenDrawTest {
                         answersCorrect = 80,
                         bestTopicId = "GEOGRAPHY",
                         soloRuns = 4,
-                        soloBests = mapOf(LobbyDifficulty.HARD to 410, LobbyDifficulty.MEDIUM to 940),
                         soloAnswersGiven = 40,
                         soloAnswersCorrect = 30,
                         podiums = 5,
                         bestRoomScore = 1210,
+                        bestTopics =
+                            listOf(
+                                TopicShare("GEOGRAPHY", 120, 94),
+                                TopicShare("HISTORY", 80, 57),
+                                TopicShare("FOOD", 40, 26),
+                            ),
                     ),
             )
 
@@ -214,6 +244,8 @@ class ProfileScreenDrawTest {
             how: String,
             progress: Int,
             goal: Int,
+            group: String = "over_time",
+            titled: Boolean = true,
         ) = Achievement(
             id,
             mapOf(ContentLanguages.SERBIAN to title),
@@ -221,7 +253,12 @@ class ProfileScreenDrawTest {
             progress,
             goal,
             earned = progress >= goal,
+            group = group,
+            titled = titled,
         )
+
+        val BADGE =
+            achievement("ach.first_game", "Прва партија", "Одиграј прву игру до краја", 1, 1, "start", titled = false)
 
         val TITLED =
             PROFILE.copy(
@@ -230,9 +267,21 @@ class ProfileScreenDrawTest {
                 frameId = FrameArt.DRAWN[3],
                 achievements =
                     listOf(
-                        achievement("title.lucky", "Срећна рука", "Прва победа", 1, 1),
+                        BADGE,
+                        achievement("title.lucky", "Срећна рука", "Прва победа", 1, 1, "start"),
                         achievement("title.finger", "Брзи прст", "Најбржи тачан одговор 25 пута", 7, 25),
                         achievement("title.star", "Звезда", "10 победа", 10, 10),
+                    ),
+                achievementGroups =
+                    listOf(
+                        AchievementGroup("start", mapOf(ContentLanguages.SERBIAN to "Почетак")),
+                        AchievementGroup("over_time", mapOf(ContentLanguages.SERBIAN to "Временом")),
+                    ),
+                mates =
+                    listOf(
+                        Mate("Ана", "fox", FrameArt.DRAWN[0], 14),
+                        Mate("Маркоманија1999", "bear", games = 9),
+                        Mate("Стефан", "owl", games = 4),
                     ),
             )
     }

@@ -37,7 +37,7 @@ import kotlin.time.Duration.Companion.seconds
  * which renames a player it links without changing who they are. A failed read is reported to [analytics]
  * as shown. A guest may sign in with Play Games from here ([linkPlayGames]), which the sign-in's read then
  * shows as linked. The player puts on what they have, or takes it off ([wear]), and Home tells of each
- * title once, as it first reads it earned ([HomeState.newTitle]), keeping in [storage] which it told.
+ * achievement once, as it first reads it earned ([HomeState.newAchievement]), keeping in [storage] which it told.
  */
 class HomeViewModel(
     private val getProfile: GetProfile,
@@ -66,7 +66,7 @@ class HomeViewModel(
     /** Held while an avatar is sent, so picks reach the server one after another, in order. */
     private val avatarSends = Mutex()
 
-    /** The titles Home has told of on this device. */
+    /** The achievements Home has told of on this device. */
     private val told: MutableSet<String> =
         storage
             .read(TITLES_KEY)
@@ -219,18 +219,18 @@ class HomeViewModel(
         }
     }
 
-    /** Home's line for a title just earned is taken down. */
-    fun dismissNewTitle() = mutableState.update { it.copy(newTitle = null) }
+    /** Home's line for an achievement just earned is taken down. */
+    fun dismissNewAchievement() = mutableState.update { it.copy(newAchievement = null) }
 
     /**
-     * Tells of the titles [profile] earned that Home has not told of, by the last of them, and keeps them told.
+     * Tells of the achievements [profile] earned that Home has not told of, by the last of them, and keeps them told.
      * A write that fails tells them again at a later launch, which is no reason to say anything.
      */
     private fun tell(profile: Profile) {
         val fresh = profile.achievements.filter { it.earned && it.id !in told }
         if (fresh.isEmpty()) return
         told += fresh.map { it.id }
-        mutableState.update { it.copy(newTitle = fresh.last()) }
+        mutableState.update { it.copy(newAchievement = fresh.last()) }
         val kept = told.joinToString(",")
         viewModelScope.launch {
             try {

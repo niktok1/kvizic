@@ -223,8 +223,6 @@ internal val SlovenianGameStrings: GameStrings =
         profile = "Profil",
         // Slovenian sets a space before the percent sign; a no-break one, so the two never part.
         correctShare = "{0}\u00A0% pravilnih odgovorov",
-        soloBest = "Solo rekord: {0}",
-        bestTopic = "Najboljša tema: {0}",
         pickAvatar = "Izberi avatar",
         avatarNames =
             listOf(

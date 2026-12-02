@@ -23,8 +23,8 @@ data class HomeState(
     val linkingPlayGames: Boolean = false,
     /** Why the last Play Games sign-in the player asked for failed, until it is taken down. */
     val playGamesFailure: HomeFailure? = null,
-    /** A title the player earned that Home tells of, until it is taken down. */
-    val newTitle: Achievement? = null,
+    /** An achievement the player earned that Home tells of, until it is taken down. */
+    val newAchievement: Achievement? = null,
     /** Whether a frame, crown or title put on or taken off is in flight, and why the last failed. */
     val wearing: Boolean = false,
     val wearFailure: HomeFailure? = null,

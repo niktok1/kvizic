@@ -708,6 +708,134 @@ object KvizicIcons {
         }
     }
 
+    /** A bird rising with its wings up like flames: a win from last place, Феникс. */
+    val Phoenix: ImageVector by lazy {
+        icon("Phoenix") {
+            path(fill = SolidColor(Color.Black)) {
+                circle(x = 12f, y = 4.6f, radius = 2.2f)
+            }
+            path(fill = SolidColor(Color.Black)) {
+                moveTo(12f, 6.8f)
+                curveTo(14.2f, 6.8f, 14.8f, 9.5f, 14.6f, 11.8f)
+                curveTo(14.4f, 14f, 13.2f, 15.5f, 12f, 16.5f)
+                curveTo(10.8f, 15.5f, 9.6f, 14f, 9.4f, 11.8f)
+                curveTo(9.2f, 9.5f, 9.8f, 6.8f, 12f, 6.8f)
+                close()
+            }
+            path(fill = SolidColor(Color.Black)) {
+                moveTo(10.5f, 9f)
+                curveTo(9f, 6.5f, 7.5f, 4f, 6.5f, 1.8f)
+                curveTo(6.4f, 3.2f, 6.4f, 4.2f, 6.6f, 5.2f)
+                curveTo(5.4f, 4.3f, 4.2f, 3.8f, 3f, 3.2f)
+                curveTo(3.3f, 4.8f, 3.8f, 6f, 4.6f, 7f)
+                curveTo(3.6f, 7.2f, 2.6f, 7.3f, 1.5f, 7.5f)
+                curveTo(3.5f, 11f, 7f, 12.8f, 10.5f, 13f)
+                close()
+            }
+            path(fill = SolidColor(Color.Black)) {
+                moveTo(13.5f, 9f)
+                curveTo(15f, 6.5f, 16.5f, 4f, 17.5f, 1.8f)
+                curveTo(17.6f, 3.2f, 17.6f, 4.2f, 17.4f, 5.2f)
+                curveTo(18.6f, 4.3f, 19.8f, 3.8f, 21f, 3.2f)
+                curveTo(20.7f, 4.8f, 20.2f, 6f, 19.4f, 7f)
+                curveTo(20.4f, 7.2f, 21.4f, 7.3f, 22.5f, 7.5f)
+                curveTo(20.5f, 11f, 17f, 12.8f, 13.5f, 13f)
+                close()
+            }
+            path(fill = SolidColor(Color.Black)) {
+                moveTo(10.4f, 14.5f)
+                curveTo(8.2f, 16.5f, 7.6f, 19.2f, 8.6f, 22f)
+                curveTo(9.6f, 20f, 10.8f, 19f, 12f, 18.8f)
+                curveTo(13.2f, 19f, 14.4f, 20f, 15.4f, 22f)
+                curveTo(16.4f, 19.2f, 15.8f, 16.5f, 13.6f, 14.5f)
+                close()
+            }
+            path(fill = SolidColor(Color.Black)) {
+                moveTo(10.9f, 17.5f)
+                curveTo(10.9f, 19.5f, 11.4f, 21.2f, 12f, 22.8f)
+                curveTo(12.6f, 21.2f, 13.1f, 19.5f, 13.1f, 17.5f)
+                close()
+            }
+        }
+    }
+
+    /** Two arrows chasing each other round a circle: one more game, and one more. */
+    val Arrows: ImageVector by lazy {
+        icon("Arrows") {
+            outline {
+                moveTo(5.24f, 10.19f)
+                arcTo(7f, 7f, 0f, isMoreThanHalf = false, isPositiveArc = true, x1 = 18.06f, y1 = 8.5f)
+                moveTo(18.89f, 5.41f)
+                lineTo(18.06f, 8.5f)
+                lineTo(14.97f, 7.67f)
+                moveTo(18.76f, 13.81f)
+                arcTo(7f, 7f, 0f, isMoreThanHalf = false, isPositiveArc = true, x1 = 5.94f, y1 = 15.5f)
+                moveTo(5.11f, 18.59f)
+                lineTo(5.94f, 15.5f)
+                lineTo(9.03f, 16.33f)
+            }
+        }
+    }
+
+    /** A horseshoe magnet, its two poles up: players drawn to the game. */
+    val Magnet: ImageVector by lazy {
+        icon("Magnet") {
+            path(fill = SolidColor(Color.Black)) {
+                moveTo(4f, 3f)
+                horizontalLineTo(9f)
+                verticalLineTo(6f)
+                horizontalLineTo(4f)
+                close()
+                moveTo(15f, 3f)
+                horizontalLineTo(20f)
+                verticalLineTo(6f)
+                horizontalLineTo(15f)
+                close()
+                moveTo(4f, 7.3f)
+                horizontalLineTo(9f)
+                verticalLineTo(13f)
+                arcTo(3f, 3f, 0f, isMoreThanHalf = false, isPositiveArc = false, x1 = 15f, y1 = 13f)
+                verticalLineTo(7.3f)
+                horizontalLineTo(20f)
+                verticalLineTo(13f)
+                arcTo(8f, 8f, 0f, isMoreThanHalf = false, isPositiveArc = true, x1 = 4f, y1 = 13f)
+                close()
+            }
+        }
+    }
+
+    /** A walnut in its shell, the seam down the middle: a hard nut to crack. */
+    val Walnut: ImageVector by lazy {
+        icon("Walnut") {
+            outline {
+                moveTo(12f, 2.5f)
+                curveTo(13.5f, 3.2f, 16.2f, 3.2f, 16.8f, 5.5f)
+                curveTo(19f, 6f, 19.8f, 8.5f, 19.2f, 10f)
+                curveTo(20.5f, 11.8f, 20.2f, 14.5f, 18.6f, 15.5f)
+                curveTo(18.8f, 18f, 16.5f, 20f, 14.5f, 20f)
+                curveTo(13.8f, 21f, 12.8f, 21.5f, 12f, 21.5f)
+                curveTo(11.2f, 21.5f, 10.2f, 21f, 9.5f, 20f)
+                curveTo(7.5f, 20f, 5.2f, 18f, 5.4f, 15.5f)
+                curveTo(3.8f, 14.5f, 3.5f, 11.8f, 4.8f, 10f)
+                curveTo(4.2f, 8.5f, 5f, 6f, 7.2f, 5.5f)
+                curveTo(7.8f, 3.2f, 10.5f, 3.2f, 12f, 2.5f)
+                close()
+                moveTo(12f, 2.5f)
+                verticalLineTo(21.5f)
+            }
+            outline(width = THIN) {
+                moveTo(8.8f, 7.5f)
+                curveTo(7.8f, 9f, 9.6f, 10f, 8.4f, 11.8f)
+                moveTo(8.4f, 13.5f)
+                curveTo(7.4f, 15f, 9.4f, 16f, 8.6f, 18f)
+                moveTo(15.2f, 7.5f)
+                curveTo(16.2f, 9f, 14.4f, 10f, 15.6f, 11.8f)
+                moveTo(15.6f, 13.5f)
+                curveTo(16.6f, 15f, 14.6f, 16f, 15.4f, 18f)
+            }
+        }
+    }
+
     /**
      * The reactions a room may send, in the order the reactions row shows them: bravo, applause, fire, wow,
      * a laugh and oops, as the server's reactions are listed.
@@ -779,6 +907,7 @@ object KvizicIcons {
     private const val CLAP_TURN = 9f
     private const val STROKE = 2.2f
     private const val BOLD = 3f
+    private const val THIN = 1.6f
 
     private const val FULL_TURN = 360f
     private const val GEAR_TEETH = 8

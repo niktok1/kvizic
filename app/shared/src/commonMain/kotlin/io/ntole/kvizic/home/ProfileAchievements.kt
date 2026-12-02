@@ -1,14 +1,14 @@
 package io.ntole.kvizic.home
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -16,20 +16,24 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import io.ntole.kvizic.analytics.tapped
 import io.ntole.kvizic.analytics.tappedAt
 import io.ntole.kvizic.core.domain.player.Achievement
+import io.ntole.kvizic.core.domain.player.AchievementGroup
 import io.ntole.kvizic.core.region.ContentLanguages
+import io.ntole.kvizic.design.component.Avatar
+import io.ntole.kvizic.design.component.AvatarSize
 import io.ntole.kvizic.design.component.KvizicText
-import io.ntole.kvizic.design.component.LevelBar
-import io.ntole.kvizic.design.component.Panel
-import io.ntole.kvizic.design.component.PanelKind
+import io.ntole.kvizic.design.component.SettingBubble
 import io.ntole.kvizic.design.component.TopicDisc
 import io.ntole.kvizic.design.icon.KvizicIcons
 import io.ntole.kvizic.design.icon.TopicIcons
@@ -43,93 +47,198 @@ import io.ntole.kvizic.language.fill
 import io.ntole.kvizic.room.nameIn
 
 @Composable
-internal fun Achievements(achievements: List<Achievement>) {
+internal fun AchievementGrid(
+    achievements: List<Achievement>,
+    groups: List<AchievementGroup>,
+) {
+    val words = LocalStrings.current.profile
+    val language = LocalLanguage.current
     val space = KvizicTheme.space
     val type = KvizicTheme.type
     val colors = KvizicTheme.colors
-    val language = LocalLanguage.current
-    val ordered = achievements.sortedByDescending { it.earned }
-    var picked by rememberSaveable { mutableStateOf((ordered.firstOrNull { !it.earned } ?: ordered.first()).id) }
-    val pick = tappedAt("profile.achievement") { index -> picked = ordered[index].id }
-    Panel(Modifier.fillMaxWidth(), kind = PanelKind.WELL, padding = space.sm) {
-        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(space.sm)) {
-            ordered.forEachIndexed { index, achievement ->
-                Badge(achievement, index, chosen = achievement.id == picked, onClick = { pick(index) })
+    val known = groups.map { it.id }.toSet()
+    val shelves =
+        groups.map { group -> wordsIn(group.names, language) to achievements.filter { it.group == group.id } } +
+            (words.achievements to achievements.filter { it.group !in known })
+    var open by rememberSaveable { mutableStateOf<String?>(null) }
+    val pick = tappedAt("profile.achievement") { index -> open = achievements[index].id.takeIf { it != open } }
+    shelves.filter { (_, shelf) -> shelf.isNotEmpty() }.forEach { (name, shelf) ->
+        if (groups.isNotEmpty()) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                KvizicText(name, Modifier.weight(1f), style = type.caption, color = colors.onPageMuted)
+                KvizicText(
+                    "${shelf.count { it.earned }} / ${shelf.size}",
+                    style = type.caption,
+                    color = colors.onPageMuted,
+                )
             }
         }
-    }
-    ordered.firstOrNull { it.id == picked }?.let { shown ->
-        Column(Modifier.fillMaxWidth().clearAndSetSemantics {}, verticalArrangement = Arrangement.spacedBy(space.xxs)) {
-            KvizicText(shown.titleIn(language), style = type.bodyStrong)
-            KvizicText(wordsIn(shown.how, language), style = type.caption, color = colors.onPageMuted)
+        shelf.chunked(COLUMNS).forEach { row ->
+            Box(Modifier.fillMaxWidth()) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(space.sm)) {
+                    row.forEach { achievement ->
+                        val index = achievements.indexOf(achievement)
+                        Cell(achievement, index, Modifier.weight(1f), onClick = { pick(index) })
+                    }
+                    repeat(COLUMNS - row.size) { Spacer(Modifier.weight(1f)) }
+                }
+                row.firstOrNull { it.id == open }?.let { shown ->
+                    SettingBubble(
+                        title = shown.titleIn(language),
+                        text =
+                            listOfNotNull(
+                                wordsIn(shown.how, language),
+                                standingOf(shown),
+                                words.givesTitle.takeIf { shown.titled },
+                            ).joinToString("\n"),
+                        index = row.indexOf(shown),
+                        count = COLUMNS,
+                        gap = space.sm,
+                        onClose = tapped("profile.achievement") { open = null },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            }
         }
     }
 }
 
 @Composable
-private fun Badge(
+private fun Cell(
     achievement: Achievement,
     index: Int,
-    chosen: Boolean,
+    modifier: Modifier,
     onClick: () -> Unit,
 ) {
-    val strings = LocalStrings.current
     val language = LocalLanguage.current
     val space = KvizicTheme.space
     val type = KvizicTheme.type
     val colors = KvizicTheme.colors
     val title = achievement.titleIn(language)
-    val standing =
-        if (achievement.earned) {
-            strings.profile.earned
-        } else {
-            strings.titles.progress.fill(achievement.progress, achievement.goal)
-        }
+    val swept = achievement.progress.toFloat() / achievement.goal.coerceAtLeast(1)
+    val said =
+        listOfNotNull(
+            "$title: ${wordsIn(achievement.how, language)}",
+            standingOf(achievement),
+        ).joinToString(", ")
     Column(
-        Modifier
-            .widthIn(min = space.avatar.xl)
-            .semantics(mergeDescendants = true) {
-                contentDescription = "$title: ${wordsIn(achievement.how, language)}, $standing"
-                selected = chosen
-            }.clickable(role = Role.Button, onClick = cued(Cue.TAP_SOFT, onClick)),
+        modifier
+            .semantics(mergeDescendants = true) { contentDescription = said }
+            .clickable(role = Role.Button, onClick = cued(Cue.TAP_SOFT, onClick)),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(space.xxs),
     ) {
-        TopicDisc(achievementIcon(achievement.id), index, space.avatar.md, lit = achievement.earned)
-        if (achievement.earned) {
-            KvizicText(
-                title,
-                style = type.caption,
-                color = if (chosen) colors.primary else colors.onPage,
-                maxLines = 2,
-                textAlign = TextAlign.Center,
-            )
-        } else {
-            LevelBar(
-                achievement.progress.toFloat() / achievement.goal.coerceAtLeast(1),
-                Modifier.width(space.avatar.md),
-            )
-            KvizicText(
-                "${achievement.progress} / ${achievement.goal}",
-                style = type.caption,
-                color = if (chosen) colors.primary else colors.onPageMuted,
-            )
+        Box(
+            Modifier.size(space.avatar.md + space.sm).drawBehind {
+                if (!achievement.earned && achievement.goal > 1) {
+                    val line = space.xxs.toPx()
+                    val ring = Stroke(line)
+                    drawCircle(
+                        colors.onPageMuted,
+                        radius = size.minDimension / 2 - line / 2,
+                        alpha = TRACK,
+                        style = ring,
+                    )
+                    drawArc(
+                        colors.onPageAccent,
+                        startAngle = -QUARTER,
+                        sweepAngle = WHOLE * swept,
+                        useCenter = false,
+                        topLeft = Offset(line / 2, line / 2),
+                        size = Size(size.width - line, size.height - line),
+                        style = ring,
+                    )
+                }
+            },
+            contentAlignment = Alignment.Center,
+        ) {
+            if (achievement.icon.startsWith(AVATAR)) {
+                Avatar(
+                    achievement.icon.removePrefix(AVATAR),
+                    seat = index,
+                    size = AvatarSize.MD,
+                    dimmed = !achievement.earned,
+                )
+            } else {
+                TopicDisc(achievementIcon(achievement), index, space.avatar.md, lit = achievement.earned)
+            }
         }
+        KvizicText(
+            title,
+            style = type.caption,
+            color = if (achievement.earned) colors.onPage else colors.onPageMuted,
+            maxLines = 2,
+            textAlign = TextAlign.Center,
+            autoSize = TextAutoSize.StepBased(type.caption.style.fontSize * NAME_LEAST, type.caption.style.fontSize),
+        )
     }
 }
 
-private fun achievementIcon(id: String): ImageVector =
-    when (id) {
-        "title.lucky" -> KvizicIcons.ThumbUp
-        "title.finger" -> KvizicIcons.Bolt
-        "title.bookworm" -> TopicIcons.of("LANGUAGE")
-        "title.brain" -> TopicIcons.of("MATH")
-        "title.star" -> KvizicIcons.Flame
-        "title.knowall" -> KvizicIcons.Globe
-        "title.encyclopedia" -> TopicIcons.of("KNOWLEDGE")
-        "title.legend" -> KvizicIcons.Trophy
-        else -> KvizicIcons.Clap
+@Composable
+private fun standingOf(achievement: Achievement): String? {
+    val strings = LocalStrings.current
+    return when {
+        achievement.earned -> strings.profile.earned
+        achievement.goal > 1 -> strings.titles.progress.fill(achievement.progress, achievement.goal)
+        else -> null
     }
+}
+
+private fun achievementIcon(achievement: Achievement): ImageVector {
+    val key = achievement.icon
+    return ICONS[key]
+        ?: key.removePrefix(TOPIC).takeIf { key.startsWith(TOPIC) }?.let(TopicIcons::ofGroup)
+        ?: when (achievement.id) {
+            "title.lucky" -> KvizicIcons.ThumbUp
+            "title.finger" -> KvizicIcons.Bolt
+            "title.bookworm" -> TopicIcons.of("LANGUAGE")
+            "title.brain" -> TopicIcons.of("MATH")
+            "title.star" -> KvizicIcons.Flame
+            "title.knowall" -> KvizicIcons.Globe
+            "title.encyclopedia" -> TopicIcons.of("KNOWLEDGE")
+            "title.legend" -> KvizicIcons.Trophy
+            else -> KvizicIcons.Clap
+        }
+}
+
+private val ICONS: Map<String, ImageVector> by lazy {
+    mapOf(
+        "flag" to KvizicIcons.Flag,
+        "thumb_up" to KvizicIcons.ThumbUp,
+        "share" to KvizicIcons.Share,
+        "search" to KvizicIcons.Search,
+        "flame" to KvizicIcons.Flame,
+        "person" to KvizicIcons.Person,
+        "skip" to KvizicIcons.Skip,
+        "oops" to KvizicIcons.Oops,
+        "clap" to KvizicIcons.Clap,
+        "people" to KvizicIcons.People,
+        "heart" to KvizicIcons.Heart,
+        "crown" to KvizicIcons.Crown,
+        "bolt" to KvizicIcons.Bolt,
+        "globe" to KvizicIcons.Globe,
+        "clock" to KvizicIcons.Clock,
+        "trophy" to KvizicIcons.Trophy,
+        "phoenix" to KvizicIcons.Phoenix,
+        "arrows" to KvizicIcons.Arrows,
+        "magnet" to KvizicIcons.Magnet,
+        "walnut" to KvizicIcons.Walnut,
+    )
+}
+
+private const val TOPIC = "topic."
+
+private const val AVATAR = "avatar."
+
+private const val COLUMNS = 3
+
+private const val NAME_LEAST = 0.75f
+
+private const val TRACK = 0.3f
+
+private const val QUARTER = 90f
+
+private const val WHOLE = 360f
 
 /** The words of this achievement's title in [language]. */
 internal fun Achievement.titleIn(language: Language): String = wordsIn(title, language)

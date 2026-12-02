@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
@@ -56,7 +57,8 @@ fun Panel(
  * A small label on a pill, of [tone], with an [icon] before it, or a [leading] drawing in its place (a coin), and a
  * [trailing] drawing after it (a plus): a setting, a topic, points won. With an [onClick] it is a button, of a touch target's height at the least, and [selected] marks it chosen, which a
  * screen reader is told. A [tall] one is as tall as a small round button, to stand beside one in a bar. One given an
- * [interactionSource] sinks with whatever shares its press.
+ * [interactionSource] sinks with whatever shares its press. With [autoSize] its label shrinks to stay on one line
+ * where its room is short.
  */
 @Composable
 fun Chip(
@@ -70,6 +72,7 @@ fun Chip(
     trailing: (@Composable () -> Unit)? = null,
     tall: Boolean = false,
     interactionSource: MutableInteractionSource? = null,
+    autoSize: TextAutoSize? = null,
 ) {
     val skin = KvizicTheme.skin
     val space = skin.space
@@ -108,7 +111,13 @@ fun Chip(
                         KvizicIcon(icon, contentDescription = null, size = space.icon.small, tintInDraw = content)
                     }
                     leading?.invoke()
-                    KvizicText(text, style = KvizicTheme.type.chip, maxLines = 1, colorInDraw = content)
+                    KvizicText(
+                        text,
+                        style = KvizicTheme.type.chip,
+                        maxLines = 1,
+                        autoSize = autoSize,
+                        colorInDraw = content,
+                    )
                     trailing?.invoke()
                 }
             }

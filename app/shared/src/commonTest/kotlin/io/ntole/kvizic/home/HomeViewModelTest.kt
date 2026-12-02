@@ -377,15 +377,15 @@ class HomeViewModelTest {
             testScheduler.advanceUntilIdle()
             assertEquals(
                 "title.lucky",
-                home.state.value.newTitle
+                home.state.value.newAchievement
                     ?.id,
             )
-            home.dismissNewTitle()
+            home.dismissNewAchievement()
 
             val later = viewModel()
             later.shown()
             testScheduler.advanceUntilIdle()
-            assertNull(later.state.value.newTitle, "told once")
+            assertNull(later.state.value.newAchievement, "told once")
 
             later.wear(ShopItemKind.TITLE, "title.lucky")
             testScheduler.advanceUntilIdle()

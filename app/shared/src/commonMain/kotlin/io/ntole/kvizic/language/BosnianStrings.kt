@@ -216,8 +216,6 @@ internal val BosnianGameStrings: GameStrings =
         endedEarly = "Igra je prekinuta prije kraja.",
         profile = "Profil",
         correctShare = "{0}% tačnih odgovora",
-        soloBest = "Solo rekord: {0}",
-        bestTopic = "Najbolja tema: {0}",
         pickAvatar = "Odaberi avatar",
         avatarNames =
             listOf(

@@ -123,7 +123,7 @@ class TapsTest {
             buttons + "home.profile" + "home.shop" + "home.new_title_ok" + "home.exit_ok" + "home.failure_ok",
             elementsTapped {
                 HomeScreen(
-                    HomeState(profile = PROFILE, newTitle = EARNED),
+                    HomeState(profile = PROFILE, newAchievement = EARNED),
                     HomeActions(),
                     entry = Entry.Failed(EntryWay.QUICK_PLAY, CoreError.NETWORK),
                     exit = LobbyExit.KICKED,
@@ -386,7 +386,7 @@ class TapsTest {
     @Test
     fun `every tap on the profile is reported`() {
         assertEquals(
-            setOf("profile.slot", "profile.item", "profile.close", "profile.achievement"),
+            setOf("profile.stat", "profile.slot", "profile.item", "profile.close", "profile.achievement"),
             elementsTapped {
                 val linked = PROFILE.copy(playGamesLinked = true, achievements = listOf(EARNED))
                 ProfileScreen(HomeState(profile = linked), TOPICS)
@@ -394,7 +394,14 @@ class TapsTest {
         )
         // A guest's card connects Play Games.
         assertEquals(
-            setOf("profile.slot", "profile.item", "profile.close", "profile.shop", "profile.play_games"),
+            setOf(
+                "profile.stat",
+                "profile.slot",
+                "profile.item",
+                "profile.close",
+                "profile.shop",
+                "profile.play_games",
+            ),
             elementsTapped {
                 ProfileScreen(HomeState(profile = PROFILE, playGamesAvailable = true), TOPICS)
             },

@@ -14,7 +14,8 @@ import io.ntole.kvizic.core.domain.lobby.LobbyDifficulty
  * client draws; an id this build has no drawing for is still a player's avatar, shown as a silhouette.
  * [coins] is what their games earned less what the shop took, [items] the shop's items they own, and
  * [frameId], [titleId] and [crownId] the frame, the title and the host crown of those they wear, none for none.
- * [achievements] earn the titles, one each.
+ * [achievements] are every achievement on offer, under the headings of [achievementGroups], some giving a title.
+ * [mates] are the players they finished the most games with, the most first.
  */
 public data class Profile(
     public val playerId: String,
@@ -30,6 +31,23 @@ public data class Profile(
     public val titleId: String? = null,
     public val crownId: String? = null,
     public val achievements: List<Achievement> = emptyList(),
+    public val achievementGroups: List<AchievementGroup> = emptyList(),
+    public val mates: List<Mate> = emptyList(),
+)
+
+/** A player finished [games] games with, as others see them now: their [name], [avatarId] and [frameId]. */
+public data class Mate(
+    public val name: String,
+    public val avatarId: String,
+    public val frameId: String? = null,
+    public val games: Int,
+)
+
+/** A topic the player is best at, [correct] of their [answered] answers in it right. */
+public data class TopicShare(
+    public val topicId: String,
+    public val answered: Int,
+    public val correct: Int,
 )
 
 /** Where a player's shown name comes from. */
@@ -78,6 +96,8 @@ public data class PlayerStats(
     public val soloAnswersCorrect: Int = 0,
     public val podiums: Int = 0,
     public val bestRoomScore: Int? = null,
+    /** The topics with the best share right, the best first. */
+    public val bestTopics: List<TopicShare> = emptyList(),
 ) {
     /** The games played in a room. */
     public val roomGames: Int get() = (gamesPlayed - soloRuns).coerceAtLeast(0)

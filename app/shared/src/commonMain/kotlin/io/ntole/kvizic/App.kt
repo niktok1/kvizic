@@ -284,7 +284,7 @@ private fun Home(
                 retry = viewModel::retry,
                 dismissExit = room::leave,
                 dismissFailure = room::dismissEntryFailure,
-                dismissNewTitle = viewModel::dismissNewTitle,
+                dismissNewAchievement = viewModel::dismissNewAchievement,
             ),
         counts =
             lobbies?.let {

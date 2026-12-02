@@ -219,8 +219,6 @@ internal val MacedonianGameStrings: GameStrings =
         endedEarly = "Играта е прекината пред крајот.",
         profile = "Профил",
         correctShare = "{0}% точни одговори",
-        soloBest = "Соло рекорд: {0}",
-        bestTopic = "Најдобра тема: {0}",
         pickAvatar = "Избери аватар",
         avatarNames =
             listOf(

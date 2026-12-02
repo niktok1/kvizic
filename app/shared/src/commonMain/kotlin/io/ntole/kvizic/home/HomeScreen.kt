@@ -77,7 +77,7 @@ class HomeActions(
     val retry: () -> Unit = {},
     val dismissExit: () -> Unit = {},
     val dismissFailure: () -> Unit = {},
-    val dismissNewTitle: () -> Unit = {},
+    val dismissNewAchievement: () -> Unit = {},
 )
 
 /**
@@ -198,11 +198,12 @@ fun HomeScreen(
                     onDismiss = tapped("home.play_games_failure_ok", onClick = actions.dismissPlayGamesFailure),
                 )
             }
-            state.newTitle?.let { title ->
+            state.newAchievement?.let { earned ->
                 Spacer(Modifier.height(space.md))
                 Notice(
-                    strings.titles.newTitle.fill(title.titleIn(LocalLanguage.current)),
-                    onDismiss = tapped("home.new_title_ok", onClick = actions.dismissNewTitle),
+                    (if (earned.titled) strings.titles.newTitle else strings.titles.newAchievement)
+                        .fill(earned.titleIn(LocalLanguage.current)),
+                    onDismiss = tapped("home.new_title_ok", onClick = actions.dismissNewAchievement),
                 )
             }
             exit?.let { words.exitText(it) }?.let { text ->

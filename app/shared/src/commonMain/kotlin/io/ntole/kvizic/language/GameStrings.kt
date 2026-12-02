@@ -247,11 +247,9 @@ data class GameStrings(
     /** The player's best solo score, `{0}`. */
     val best: String,
     val endedEarly: String,
-    /** The profile: its title, the share of answers right, `{0}` percent, the best solo score, `{0}`, the best topic, `{0}`. */
+    /** The profile: its title, and the share of answers right, `{0}` percent. */
     val profile: String,
     val correctShare: String,
-    val soloBest: String,
-    val bestTopic: String,
     val pickAvatar: String,
     /** Each avatar's animal, in the order the design system draws them (`AvatarArt.DRAWN`), for a screen reader. */
     val avatarNames: List<String>,
@@ -401,8 +399,6 @@ data class GameStrings(
             endedEarly = transform(endedEarly),
             profile = transform(profile),
             correctShare = transform(correctShare),
-            soloBest = transform(soloBest),
-            bestTopic = transform(bestTopic),
             pickAvatar = transform(pickAvatar),
             avatarNames = avatarNames.map(transform),
             reportQuestion = transform(reportQuestion),
@@ -558,8 +554,6 @@ internal val SerbianCyrillicGameStrings: GameStrings =
         endedEarly = "Игра је прекинута пре краја.",
         profile = "Профил",
         correctShare = "{0}% тачних одговора",
-        soloBest = "Соло рекорд: {0}",
-        bestTopic = "Најбоља тема: {0}",
         pickAvatar = "Изабери аватар",
         avatarNames =
             listOf(
@@ -727,8 +721,6 @@ internal val EnglishGameStrings: GameStrings =
         endedEarly = "The game ended early.",
         profile = "Profile",
         correctShare = "{0}% right answers",
-        soloBest = "Solo best: {0}",
-        bestTopic = "Best topic: {0}",
         pickAvatar = "Pick an avatar",
         avatarNames =
             listOf(
