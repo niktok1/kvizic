@@ -73,3 +73,15 @@ public data class AdminAccountDetailDto(
     public val topics: List<AdminTopicStatDto> = emptyList(),
     public val recentGames: List<AdminGameDto> = emptyList(),
 )
+
+/** Coins a moderator gives a player, or takes away when [amount] is negative. */
+@Serializable
+public data class GiveCoinsRequest(
+    public val amount: Int,
+)
+
+/** A player's coins. */
+@Serializable
+public data class CoinBalanceDto(
+    public val coins: Int,
+)

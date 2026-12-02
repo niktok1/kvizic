@@ -147,6 +147,12 @@ public object KvizicApi {
         /** GET: one account and what it has played (`AdminAccountDetailDto`), 404 `PLAYER_NOT_FOUND` for none. */
         public const val ADMIN_ACCOUNT: String = "/$VERSION/admin/accounts/{id}"
 
+        /**
+         * POST a `GiveCoinsRequest`: adds its amount to a player's coins (a negative one takes them away, never
+         * below 0), answered with their `CoinBalanceDto`; 404 `PLAYER_NOT_FOUND` for none. Admin, to test the shop.
+         */
+        public const val ADMIN_ACCOUNT_COINS: String = "/$VERSION/admin/accounts/{id}/coins"
+
         /** POST a `DeleteAccountRequest`: deletes a player's account on their request, answered 204. Admin. */
         public const val ADMIN_ACCOUNT_DELETIONS: String = "/$VERSION/admin/account-deletions"
 

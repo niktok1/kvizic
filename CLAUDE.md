@@ -384,7 +384,9 @@ The owner, 2026-11-30: paid fan packs only for now, none opened by a level, the 
   (`GET /v1/admin/accounts`, by offset, searched by a name's part or an id's start, ordered by last seen, newest,
   level or games, and kept by two chips to players who **have answered** or are on **Play Games**, which leaves out
   the guests a smoke test or a first launch makes: nothing else marks them; the screen reads on as the end nears) and opens one with its topics and last games (`/accounts/{id}`), and deletes one by its id,
-  opened or typed from an email (the owner, 2026-10-04). A player's **last seen** is `players.last_seen_at` (V10),
+  opened or typed from an email (the owner, 2026-10-04). `POST /v1/admin/accounts/{id}/coins` with `{"amount": N}`
+  gives a player N coins to test the shop, a negative N taking them away but never below 0, in one SQL increment,
+  and answers the balance (`AccountAdmin.giveCoins`; no screen yet, curl it). A player's **last seen** is `players.last_seen_at` (V10),
   noted at a guest's mint, a refresh, a Play Games sign-in and a seat taken, at most once in five minutes
   (`PlayerStore.touch`, one compare-and-set `UPDATE`); null before V10, so the list shows the creation, said so.
   English words, the questions as written. It binds `moderationDataModule` alone: no player session.

@@ -5,12 +5,18 @@ import io.ktor.client.call.body
 import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.request.parameter
+import io.ktor.client.request.post
+import io.ktor.client.request.setBody
 import io.ktor.client.statement.HttpResponse
+import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
+import io.ktor.http.contentType
 import io.ntole.kvizic.core.api.KvizicApi
 import io.ntole.kvizic.core.player.AccountSort
 import io.ntole.kvizic.core.player.AdminAccountDetailDto
 import io.ntole.kvizic.core.player.AdminAccountPageDto
+import io.ntole.kvizic.core.player.CoinBalanceDto
+import io.ntole.kvizic.core.player.GiveCoinsRequest
 import io.ntole.kvizic.server.FLOW_ADMIN_TOKEN
 import io.ntole.kvizic.server.auth.IdentityProvider
 import io.ntole.kvizic.server.db.Identities
@@ -28,7 +34,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/** The moderator reading the players: the list, its order, its search and its pages, and one account. */
+/** The moderator reading the players: the list, its order, its search and its pages, one account, and coins given. */
 class AccountAdminFlowTest {
     private suspend fun HttpClient.accounts(
         sort: AccountSort? = null,
@@ -148,6 +154,28 @@ class AccountAdminFlowTest {
             assertEquals(id, detail.account.playerId)
             assertEquals(emptyList(), detail.recentGames)
             assertEquals(HttpStatusCode.NotFound, client.account("nobody").status)
+        }
+
+    @Test
+    fun `coins given are added, taken away no lower than 0, and need the token`() =
+        runTestServer("admin-accounts-coins") { client, _ ->
+            val id = client.mintGuest().playerId
+
+            suspend fun give(
+                amount: Int,
+                to: String = id,
+                token: String? = FLOW_ADMIN_TOKEN,
+            ) = client.post("/v1/admin/accounts/$to/coins") {
+                token?.let { header(KvizicApi.Headers.ADMIN_TOKEN, it) }
+                contentType(ContentType.Application.Json)
+                setBody(GiveCoinsRequest(amount))
+            }
+
+            assertEquals(CoinBalanceDto(500), give(500).body())
+            assertEquals(CoinBalanceDto(300), give(-200).body())
+            assertEquals(CoinBalanceDto(0), give(-1_000).body())
+            assertEquals(HttpStatusCode.NotFound, give(5, to = "nobody").status)
+            assertEquals(HttpStatusCode.Forbidden, give(5, token = null).status)
         }
 
     @Test

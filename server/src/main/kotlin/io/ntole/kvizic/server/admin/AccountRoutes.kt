@@ -4,6 +4,7 @@ import io.ktor.http.Parameters
 import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.get
+import io.ktor.server.routing.post
 import io.ntole.kvizic.core.api.KvizicApi
 import io.ntole.kvizic.core.lobby.LobbyKind
 import io.ntole.kvizic.core.player.AccountSort
@@ -12,6 +13,8 @@ import io.ntole.kvizic.core.player.AdminAccountDto
 import io.ntole.kvizic.core.player.AdminAccountPageDto
 import io.ntole.kvizic.core.player.AdminGameDto
 import io.ntole.kvizic.core.player.AdminTopicStatDto
+import io.ntole.kvizic.core.player.CoinBalanceDto
+import io.ntole.kvizic.core.player.GiveCoinsRequest
 import io.ntole.kvizic.core.player.PlayerStatsDto
 import io.ntole.kvizic.server.db.Db
 import io.ntole.kvizic.server.db.Identities
@@ -23,6 +26,7 @@ import io.ntole.kvizic.server.db.Profiles
 import io.ntole.kvizic.server.player.Levels
 import io.ntole.kvizic.server.plugins.ApiFailure
 import io.ntole.kvizic.server.plugins.pageLimit
+import io.ntole.kvizic.server.plugins.receiveOrReject
 import io.ntole.kvizic.server.plugins.requireValidId
 import org.jetbrains.exposed.v1.core.Coalesce
 import org.jetbrains.exposed.v1.core.JoinType
@@ -31,23 +35,27 @@ import org.jetbrains.exposed.v1.core.Op
 import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.and
+import org.jetbrains.exposed.v1.core.case
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.exists
 import org.jetbrains.exposed.v1.core.greater
 import org.jetbrains.exposed.v1.core.inList
+import org.jetbrains.exposed.v1.core.intLiteral
 import org.jetbrains.exposed.v1.core.less
 import org.jetbrains.exposed.v1.core.like
 import org.jetbrains.exposed.v1.core.lowerCase
 import org.jetbrains.exposed.v1.core.notExists
 import org.jetbrains.exposed.v1.core.or
+import org.jetbrains.exposed.v1.core.plus
 import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.selectAll
+import org.jetbrains.exposed.v1.jdbc.update
 
 /**
  * The moderator's view of the players, inside `adminRoutes`: a page of every account, searched by name or the
- * start of an id and ordered four ways, and one account with its topics and last games. Read only; a deletion
- * is `accountDeletionRoutes`. The list pages by offset: the accounts are few, and an order by a count has
- * no key to continue from.
+ * start of an id and ordered four ways, one account with its topics and last games, and coins given to test the
+ * shop. A deletion is `accountDeletionRoutes`. The list pages by offset: the accounts are few, and an order by a
+ * count has no key to continue from.
  */
 fun Route.accountAdminRoutes(
     db: Db,
@@ -76,6 +84,19 @@ fun Route.accountAdminRoutes(
         val id = call.parameters["id"].orEmpty().trim()
         requireValidId("id", id)
         call.respond(db.query { AccountAdmin.detail(id) ?: throw ApiFailure.playerNotFound() })
+    }
+
+    post(KvizicApi.Paths.ADMIN_ACCOUNT_COINS) {
+        call.requireAdmin(adminToken)
+        val id = call.parameters["id"].orEmpty().trim()
+        requireValidId("id", id)
+        val amount = call.receiveOrReject<GiveCoinsRequest>("coins").amount
+        if (amount !in -MAX_COINS_GIVEN..MAX_COINS_GIVEN) {
+            throw ApiFailure.validation("amount is at most $MAX_COINS_GIVEN either way")
+        }
+        val coins = db.query { AccountAdmin.giveCoins(id, amount) ?: throw ApiFailure.playerNotFound() }
+        call.logAdmin("gave $amount coins to player", id)
+        call.respond(CoinBalanceDto(coins))
     }
 }
 
@@ -195,6 +216,23 @@ internal object AccountAdmin {
             }.orderBy(Players.id to SortOrder.ASC)
             .map { it[Players.id] }
 
+    /** Adds [amount] to [id]'s coins in one increment that stops at 0: their coins after, or null for no such player. */
+    fun giveCoins(
+        id: String,
+        amount: Int,
+    ): Int? {
+        val after = Profiles.coins + amount
+        val changed =
+            Profiles.update({ Profiles.playerId eq id }) { row ->
+                row[coins] = case().When(after less 0, intLiteral(0)).Else(after)
+            }
+        if (changed == 0) return null
+        return Profiles
+            .select(Profiles.coins)
+            .where { Profiles.playerId eq id }
+            .single()[Profiles.coins]
+    }
+
     private fun linkedToPlayGames(ids: List<String>): Set<String> =
         if (ids.isEmpty()) {
             emptySet()
@@ -238,3 +276,5 @@ internal object AccountAdmin {
 private fun Parameters.flag(name: String): Boolean = this[name] == "true"
 
 private const val MAX_SEARCH_LENGTH = 100
+
+private const val MAX_COINS_GIVEN = 1_000_000
