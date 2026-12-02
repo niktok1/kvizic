@@ -15,10 +15,15 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.ColorProducer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.isSpecified
 import io.ntole.kvizic.design.skin.KvizicTheme
@@ -58,7 +63,8 @@ fun Panel(
  * [trailing] drawing after it (a plus): a setting, a topic, points won. With an [onClick] it is a button, of a touch target's height at the least, and [selected] marks it chosen, which a
  * screen reader is told. A [tall] one is as tall as a small round button, to stand beside one in a bar. One given an
  * [interactionSource] sinks with whatever shares its press. With [autoSize] its label shrinks to stay on one line
- * where its room is short.
+ * where its room is short. A [textInDraw] is drawn in the label's place, [text] still laying it out and read: a count
+ * that runs in the draw alone.
  */
 @Composable
 fun Chip(
@@ -73,6 +79,7 @@ fun Chip(
     tall: Boolean = false,
     interactionSource: MutableInteractionSource? = null,
     autoSize: TextAutoSize? = null,
+    textInDraw: (() -> String)? = null,
 ) {
     val skin = KvizicTheme.skin
     val space = skin.space
@@ -113,6 +120,8 @@ fun Chip(
                     leading?.invoke()
                     KvizicText(
                         text,
+                        modifier =
+                            textInDraw?.let { Modifier.drawnAs(it, KvizicTheme.type.chip.style, content) } ?: Modifier,
                         style = KvizicTheme.type.chip,
                         maxLines = 1,
                         autoSize = autoSize,
@@ -123,4 +132,14 @@ fun Chip(
             }
         }
     }
+}
+
+@Composable
+private fun Modifier.drawnAs(
+    text: () -> String,
+    style: TextStyle,
+    color: ColorProducer,
+): Modifier {
+    val measurer = rememberTextMeasurer()
+    return drawWithContent { drawText(measurer.measure(text(), style, maxLines = 1), color()) }
 }

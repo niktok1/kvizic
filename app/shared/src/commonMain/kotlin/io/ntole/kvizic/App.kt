@@ -215,7 +215,7 @@ private fun Screens(usage: UsageTracker) {
             }
 
             Screen.Shop -> {
-                Shop(onBack = { navigator.back() })
+                Shop(onBack = { navigator.back() }, onLocker = { navigator.open(Screen.Profile) })
             }
 
             Screen.Join -> {
@@ -322,21 +322,27 @@ private fun PollWhileShown(poll: suspend () -> Unit) {
     LaunchedEffect(lifecycle) { lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { latest() } }
 }
 
-/** The shop, read each time it is shown, with the player's coins in its bar. */
+/** The shop, read each time it is shown, with the player's coins in its bar and a way to the locker. */
 @Composable
-private fun ColumnScope.Shop(onBack: () -> Unit) {
+private fun ColumnScope.Shop(
+    onBack: () -> Unit,
+    onLocker: () -> Unit,
+) {
     val viewModel = koinViewModel<ShopViewModel>()
     val state by viewModel.state.collectAsStateWithLifecycle()
     LaunchedEffect(viewModel) { viewModel.shown() }
     val actions = remember(viewModel) { shopActions(viewModel) }
-    Below { ShopScreen(state, actions, onBack = onBack) }
+    Below { ShopScreen(state, actions, onBack = onBack, onLocker = onLocker) }
 }
 
 private fun shopActions(viewModel: ShopViewModel): ShopActions =
     ShopActions(
         selectTab = viewModel::selectTab,
         select = viewModel::select,
+        ask = viewModel::ask,
         act = viewModel::act,
+        dismiss = viewModel::dismiss,
+        wearNow = viewModel::wearNow,
         retry = viewModel::shown,
         dismissFailure = viewModel::dismissFailure,
     )

@@ -219,19 +219,27 @@ the shop, **Дућан** (Dućan; Trgovina in Slovenian, Дуќан in Macedonia
 - **The client**: Home's balance, a coin pill (`Balance` with a tap), opens Дућан, with no plus (2026-11-30)
   (`ShopScreen`, redone on the owner's word, 2026-12-02): a stage, the item picked alone and large on a pedestal,
   its name under it, the player in a seat in its corner wearing it; the tabs as raised keys (Аватари, Оквири, Круне,
-  the locker's order; `StageButton`s shrinking alike to stay on one row, wrapping only past the least size); all of
-  the open tab's items in a grid of four across the width, with no names, each with its price or a check for one
-  owned (lit for the one worn); and one button at the foot that buys (the price and a ducat, no verb), puts on or
-  takes off. The shop shows only what is sold: the plain frame and crown are the locker's (the owner, 2026-12-02),
-  and a tab whose plain one is worn opens on its first item. The stage and the tabs stay put whatever the tab or the button (its room
-  kept, empty, when there is nothing to do); only the grid scrolls. Short of coins the button shows the price but
+  the locker's order; `StageButton`s shrinking alike to stay on one row, wrapping only past the least size); the
+  open tab's items in a grid of four across the width, with no names, each with its price; and one button at the
+  foot, „Купи · 150“ and a ducat. **The shop sells, the locker dresses** (the owner, 2026-12-02, after the shop
+  worked as a closet too): nothing is put on or taken off in the shop, and **what the player has leaves it**, so the
+  grid holds only what they can still buy (the plain frame and crown are the locker's), and a tab opens on its
+  first item for sale. Купи asks first (`StageDialog`): the item large, its name, „Стави одмах“ (the game's
+  `Toggle`, on by default), and Купи · the price or Одустани. A buy flies six ducats from the pill to the item while
+  the pill counts down, in the draw alone (`CoinFlight`, `Chip`'s `textInDraw`; the skin's `stage` and
+  `tileStagger`, the `BONUS` cue as they land, never again after a rotation); then a line over the stage says it is
+  theirs and that what they wear is picked in Ормар on the profile, and the item stays on the stage with „Иди у
+  Ормар“ where the button was until another is picked. A tab they have all of says so on the stage („Све ово већ
+  имаш!“), with the same way. With „Стави одмах“ on, the client puts the item on after the buy by the locker's own call
+  (`/v1/me/worn`, `/v1/me/avatar`): the server's buy puts nothing on, and a pack is never put on. The stage and the
+  tabs stay put whatever the tab or the button; only the grid scrolls. Short of coins the button shows the price but
   looks off (`StageButton`'s `unlit`), and a tap on it opens a bubble: how many they still need and how coins are
   earned; a tap on the coins in the shop's bar opens the same one (`Explainer`). Nothing is explained unasked.
   Another screen may open the shop on a tab (`ShopViewModel.selectTab`). The coin is a **ducat** (`Ducat`): gold
   in its own tones, a beaded rim and the game's К, never tinted. The profile's picker shows the free avatars and
   those bought. Words are `EconomyStrings`, in all six languages, as a friend would say them (the owner,
   2026-12-02): short, to the player, everyday words, a room's games „игре са пријатељима“. Analytics: `item_bought` (`item`, `price`) and `item_equipped`
-  (`item`).
+  (`item`), a buy put on at once sending both.
 - **Guests can lose coins**: a reinstall, cleared data or 90 days away loses a guest's account; iOS and the web
   have no sign-in. „Сачувај напредак“ is the nudge. The terms and the privacy page say nothing of coins yet: the
   production session writes them before this ships to production.
@@ -585,8 +593,8 @@ domain a pinned copy of `Country`.
   empty disc, each opening a panel of what the player has of it under the player wearing all of it, a tap putting it
   on, with a way to the Shop, and the title slot with no title yet saying where titles come from; the achievements in
   a grid by group, a tap on one telling what earns it, how far the player is and whether it gives a title, the only
-  ones the Locker offers. No sections that collapse. **The Shop sells, the Locker dresses**: every kind is put on from the profile, and the Shop still puts on
-  what was just bought. A podium (Постоље) is a place from 1 to 3 in a game with friends, never solo, that the player
+  ones the Locker offers. No sections that collapse. **The Shop sells, the Locker dresses**: every kind is put on from the profile, and a buy is put on at once
+  unless the player turns „Стави одмах“ off (§7a). A podium (Постоље) is a place from 1 to 3 in a game with friends, never solo, that the player
   and at least one other stayed to the end of (`ResultWriter`; the owner, 2026-12-02: it counted from four players
   before, and a podium counted then stays as it was); the counters by mode are V18's, worked out from the games kept.
 - **Home** (the owner, 2026-10-02; its top a game's top bar since 2026-11-30, the owner's pick of three mockups):

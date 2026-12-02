@@ -3,6 +3,7 @@ package io.ntole.kvizic.design.component
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -19,8 +20,9 @@ import io.ntole.kvizic.design.sound.LocalCues
 import io.ntole.kvizic.design.sound.cued
 
 /**
- * A question put to the player over the screen, on a panel: its [title], a line of [text] under it, and its
- * [buttons] at the end, the one that goes ahead last. A tap outside or the system's back is [onDismiss].
+ * A question put to the player over the screen, on a panel: its [title], a line of [text] under it, a [body] of
+ * its own under that, and its [buttons] at the end, the one that goes ahead last. A tap outside or the system's
+ * back is [onDismiss].
  *
  * The buttons stand in a row at the panel's end while they fit it at their own width; where they do not, on a
  * narrow phone or with a long word, each takes the panel's width, one over another, the one that goes ahead
@@ -31,6 +33,7 @@ fun StageDialog(
     onDismiss: () -> Unit,
     title: String,
     text: String? = null,
+    body: (@Composable ColumnScope.() -> Unit)? = null,
     buttons: @Composable () -> Unit,
 ) {
     val space = KvizicTheme.space
@@ -42,6 +45,7 @@ fun StageDialog(
             Column(verticalArrangement = Arrangement.spacedBy(space.md)) {
                 KvizicText(title, style = type.bodyStrong)
                 if (text != null) KvizicText(text, style = type.body)
+                body?.invoke(this)
                 DialogButtons(gap = space.sm, content = buttons)
             }
         }

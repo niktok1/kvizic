@@ -1,5 +1,9 @@
 package io.ntole.kvizic.shop
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
@@ -12,6 +16,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -19,15 +24,26 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.isSpecified
+import androidx.compose.ui.graphics.drawscope.inset
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.Placeable
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -35,8 +51,10 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.min
 import io.ntole.kvizic.analytics.tapped
 import io.ntole.kvizic.analytics.tappedAt
@@ -57,16 +75,21 @@ import io.ntole.kvizic.design.component.Explainer
 import io.ntole.kvizic.design.component.ExplainerBox
 import io.ntole.kvizic.design.component.Explanation
 import io.ntole.kvizic.design.component.FrameAlone
-import io.ntole.kvizic.design.component.KvizicIcon
 import io.ntole.kvizic.design.component.KvizicText
 import io.ntole.kvizic.design.component.Panel
 import io.ntole.kvizic.design.component.PanelKind
+import io.ntole.kvizic.design.component.Snack
 import io.ntole.kvizic.design.component.StageButton
+import io.ntole.kvizic.design.component.StageDialog
+import io.ntole.kvizic.design.component.Toggle
+import io.ntole.kvizic.design.component.drawDucat
 import io.ntole.kvizic.design.component.explainedBy
 import io.ntole.kvizic.design.component.rememberExplainer
 import io.ntole.kvizic.design.icon.KvizicIcons
 import io.ntole.kvizic.design.skin.KvizicTheme
+import io.ntole.kvizic.design.skin.SkinMotion
 import io.ntole.kvizic.design.sound.Cue
+import io.ntole.kvizic.design.sound.LocalCues
 import io.ntole.kvizic.design.sound.cued
 import io.ntole.kvizic.home.Notice
 import io.ntole.kvizic.language.EconomyStrings
@@ -76,13 +99,19 @@ import io.ntole.kvizic.language.failureText
 import io.ntole.kvizic.language.fill
 import io.ntole.kvizic.loading.LoadingSpinner
 import io.ntole.kvizic.navigation.BackTopBar
+import kotlin.math.PI
+import kotlin.math.roundToInt
+import kotlin.math.sin
 
 /** What the shop's buttons do. */
 @Immutable
 class ShopActions(
     val selectTab: (ShopItemKind) -> Unit = {},
     val select: (String) -> Unit = {},
+    val ask: () -> Unit = {},
     val act: () -> Unit = {},
+    val dismiss: () -> Unit = {},
+    val wearNow: (Boolean) -> Unit = {},
     val retry: () -> Unit = {},
     val dismissFailure: () -> Unit = {},
 )
@@ -93,10 +122,12 @@ private val TABS = listOf(ShopItemKind.AVATAR, ShopItemKind.FRAME, ShopItemKind.
 /**
  * The shop under its bar, with the way back ([onBack]) and the player's coins: a stage with the item picked alone on
  * a pedestal, its name under it and the player wearing it in a seat in its corner; the tabs as raised keys; all of
- * the open tab's items on sale in a grid that scrolls, each with its price or a check for one the player owns; and
- * the one button that buys, puts on or takes off the item picked. Short of coins,
- * the button looks off and its tap, or one on the coins, says how coins are earned, and how many the item picked
- * lacks. The stage stays put as the tab or the button changes.
+ * the open tab's items the player has not bought, in a grid that scrolls, each with its price; and the one button
+ * that buys the item picked, asking first. Short of coins, the button looks off and its tap, or one on the coins,
+ * says how coins are earned, and how many the item picked lacks. A buy flies the coins from the balance to the item,
+ * the balance counting down, then says the item is theirs and where it is worn, the item kept on the stage until
+ * another is picked, with a way to the locker ([onLocker]) where the button stood; a tab the player has all of says
+ * so on the stage, with the same way. The stage stays put as the tab or the button changes.
  */
 @Composable
 fun ShopScreen(
@@ -104,6 +135,7 @@ fun ShopScreen(
     actions: ShopActions,
     modifier: Modifier = Modifier,
     onBack: () -> Unit = {},
+    onLocker: () -> Unit = {},
 ) {
     val strings = LocalStrings.current
     val words = strings.economy
@@ -111,14 +143,18 @@ fun ShopScreen(
     val space = KvizicTheme.space
     val profile = state.profile
     val explainer = rememberExplainer()
-    val shown = state.items.filter { it.kind == state.tab && it.isDrawn() }
+    val owns = profile?.items.orEmpty()
+    val shown = state.items.filter { it.kind == state.tab && it.isDrawn() && it.id !in owns }
     val staged =
-        state.selected ?: (shown.firstOrNull { it.id == profile?.worn(state.tab) } ?: shown.firstOrNull())?.id
-    val picked = if (state.selected == null) state.copy(selected = staged) else state
+        state.selected?.takeIf { id -> id == state.bought?.id || shown.any { it.id == id } }
+            ?: shown.firstOrNull()?.id
+    val picked = state.copy(selected = staged)
     val missing =
         (picked.action as? ShopAction.Buy)
             ?.takeIf { it.missing > 0 }
             ?.let { words.missing.fill(words.coins.of(it.missing, language)) }
+    val path = remember { FlightPath() }
+    val flight = rememberFlight(state.bought)
     ExplainerBox(
         explainer,
         explanationOf = { key -> Explanation(words.howToEarn, missing).takeIf { key == COINS || missing != null } },
@@ -131,11 +167,18 @@ fun ShopScreen(
                 title = words.shop,
                 actions = {
                     profile?.let {
+                        val bought = state.bought?.takeIf { flight.flying }
                         Balance(
-                            it.coins,
-                            Modifier.explainedBy(explainer, COINS),
+                            bought?.before ?: it.coins,
+                            Modifier
+                                .explainedBy(explainer, COINS)
+                                .onGloballyPositioned { at -> path.from = at.boundsInRoot().center },
                             onClick = tapped("shop.balance") { explainer.toggle(COINS) },
                             explanation = words.howToEarn,
+                            counted =
+                                bought?.let { from ->
+                                    { (from.before - (from.before - it.coins) * flight.progress()).roundToInt() }
+                                },
                         )
                     }
                 },
@@ -165,7 +208,7 @@ fun ShopScreen(
                         .fillMaxWidth()
                         .padding(horizontal = space.screen, vertical = space.md),
             ) {
-                ShopStage(state, profile, staged)
+                ShopStage(state, profile, staged, path)
                 TabKeys {
                     TABS.forEach { kind ->
                         StageButton(
@@ -190,7 +233,7 @@ fun ShopScreen(
                     }
                     ItemGrid(Modifier.fillMaxWidth()) {
                         shown.forEachIndexed { index, item ->
-                            ItemCard(item, profile, picked = item.id == staged, onClick = { pick(index) })
+                            ItemCard(item, picked = item.id == staged, onClick = { pick(index) })
                         }
                     }
                 }
@@ -198,12 +241,28 @@ fun ShopScreen(
                     picked,
                     missing,
                     explainer,
-                    onAct = {
-                        if (state.selected == null && staged != null) actions.select(staged)
-                        actions.act()
+                    onBuy = {
+                        if (state.selected != staged && staged != null) actions.select(staged)
+                        actions.ask()
                     },
+                    onLocker = onLocker,
                 )
             }
+        }
+        if (profile != null) {
+            CoinFlight(flight, path, Modifier.matchParentSize())
+            if (state.bought != null && flight.landed) {
+                Snack(
+                    words.bought,
+                    Modifier
+                        .align(Alignment.TopCenter)
+                        .offset { IntOffset(0, path.top - path.origin.y.roundToInt()) }
+                        .widthIn(max = space.contentWidth)
+                        .padding(horizontal = space.screen),
+                    icon = KvizicIcons.Check,
+                )
+            }
+            picked.selectedItem?.takeIf { state.confirming }?.let { BuyDialog(state, it, actions) }
         }
     }
 }
@@ -241,13 +300,15 @@ private fun StageOverGrid(
 
 /**
  * The item [staged] alone on a pedestal, as large as the stage's height allows, its name under it, and the player
- * in its corner at a seat's size, wearing it with what they wear of the other kinds.
+ * in its corner at a seat's size, wearing it with what they wear of the other kinds; with none, a tab the player has
+ * all of, the pedestal bare and a line that says so.
  */
 @Composable
 private fun ShopStage(
     state: ShopState,
     profile: Profile,
     staged: String?,
+    path: FlightPath,
 ) {
     val words = LocalStrings.current.economy
     val space = KvizicTheme.space
@@ -256,13 +317,21 @@ private fun ShopStage(
     val tried = { kind: ShopItemKind, worn: String? ->
         if (state.tab == kind && staged != null) staged else worn
     }
-    Panel(Modifier.fillMaxWidth(), kind = PanelKind.SCREEN, padding = space.md) {
+    Panel(
+        Modifier.fillMaxWidth().onGloballyPositioned { path.top = it.positionInRoot().y.roundToInt() },
+        kind = PanelKind.SCREEN,
+        padding = space.md,
+    ) {
         Box(Modifier.fillMaxSize()) {
             Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
                 BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.BottomCenter) {
                     val hero = min(maxHeight / (1 + PEDESTAL_HEIGHT), space.avatar.xl * HERO_MOST)
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        if (staged != null) ItemAlone(state.tab, staged, hero)
+                        if (staged != null) {
+                            Box(Modifier.onGloballyPositioned { path.to = it.boundsInRoot().center }) {
+                                ItemAlone(state.tab, staged, hero)
+                            }
+                        }
                         Canvas(Modifier.size(hero * PEDESTAL_WIDTH, hero * PEDESTAL_HEIGHT)) {
                             drawOval(colors.raisedSide)
                         }
@@ -270,10 +339,11 @@ private fun ShopStage(
                 }
                 Spacer(Modifier.height(space.xs))
                 KvizicText(
-                    staged?.let { nameOf(it, state.tab) } ?: words.tabOf(state.tab),
+                    staged?.let { nameOf(it, state.tab) } ?: words.soldOut,
                     style = type.bodyStrong,
                     color = colors.onRaised,
-                    maxLines = 1,
+                    textAlign = TextAlign.Center,
+                    maxLines = 2,
                 )
             }
             Avatar(
@@ -380,14 +450,10 @@ private fun ItemGrid(
     }
 }
 
-/**
- * One [item] of the open tab, drawn alone, with its price or a check for one the player owns (lit for the one they
- * wear); its name and standing are said to a screen reader.
- */
+/** One [item] of the open tab on sale, drawn alone, with its price; its name and price are said to a screen reader. */
 @Composable
 private fun ItemCard(
     item: ShopItem,
-    profile: Profile,
     picked: Boolean,
     onClick: () -> Unit,
 ) {
@@ -396,19 +462,12 @@ private fun ItemCard(
     val space = KvizicTheme.space
     val type = KvizicTheme.type
     val colors = KvizicTheme.colors
-    val worn = profile.wears(item)
-    val owned = worn || item.id in profile.items
     val name = nameOf(item.id, item.kind)
-    val standing =
-        when {
-            worn -> words.worn
-            owned -> words.owned
-            else -> words.coins.of(item.price, language)
-        }
+    val price = words.coins.of(item.price, language)
     Panel(
         Modifier
             .semantics(mergeDescendants = true) {
-                contentDescription = "$name, $standing"
+                contentDescription = "$name, $price"
                 selected = picked
             }.clickable(role = Role.Button, onClick = cued(Cue.TAP_SOFT, onClick)),
         kind = if (picked) PanelKind.OWN else PanelKind.PLAIN,
@@ -420,72 +479,183 @@ private fun ItemCard(
             verticalArrangement = Arrangement.spacedBy(space.xs),
         ) {
             ItemAlone(item.kind, item.id, space.avatar.md)
-            if (owned) {
-                KvizicIcon(
-                    KvizicIcons.Check,
-                    contentDescription = null,
-                    tint = if (worn) colors.primary else colors.onRaisedMuted,
-                    size = space.icon.small,
-                )
-            } else {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(space.xxs),
-                ) {
-                    Ducat(space.icon.small)
-                    KvizicText(item.price.toString(), style = type.caption, color = colors.onRaised, maxLines = 1)
-                }
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(space.xxs),
+            ) {
+                Ducat(space.icon.small)
+                KvizicText(item.price.toString(), style = type.caption, color = colors.onRaised, maxLines = 1)
             }
         }
     }
 }
 
 /**
- * The shop's one button for the item [state] picks: its price, on or off; short of coins, the price on a button that
- * looks off, said as what they lack ([missing]), which opens or puts away [explainer]'s bubble. With nothing to do,
- * its room stays, empty.
+ * The shop's one button for the item [state] picks: Купи and its price, which asks before it buys ([onBuy]); short
+ * of coins, the same on a button that looks off, said as what they lack ([missing]), which opens or puts away
+ * [explainer]'s bubble. With nothing to buy, an item just bought or a tab the player has all of, the way to the
+ * locker ([onLocker]) in its place.
  */
 @Composable
 private fun ActionButton(
     state: ShopState,
     missing: String?,
     explainer: Explainer,
-    onAct: () -> Unit,
+    onBuy: () -> Unit,
+    onLocker: () -> Unit,
 ) {
     val words = LocalStrings.current.economy
     val space = KvizicTheme.space
-    val action = state.action
-    val buy = action as? ShopAction.Buy
-    val (text, element) =
-        when {
-            buy != null -> buy.price.toString() to if (missing != null) "shop.short" else "shop.buy"
-            action == ShopAction.TakeOff -> words.takeOff to "shop.take_off"
-            else -> words.wear to "shop.wear"
-        }
+    val buy = state.action as? ShopAction.Buy
+    if (buy == null) {
+        StageButton(
+            words.toLocker,
+            onClick = tapped("shop.locker", onClick = onLocker),
+            modifier = Modifier.fillMaxWidth(),
+            kind = ButtonKind.QUIET,
+        )
+        return
+    }
     StageButton(
-        text,
-        onClick = tapped(element) { if (missing != null) explainer.toggle(SHORT) else onAct() },
+        "${words.buy} · ${buy.price}",
+        onClick =
+            tapped(if (missing != null) "shop.short" else "shop.buy") {
+                if (missing != null) explainer.toggle(SHORT) else onBuy()
+            },
         modifier =
             Modifier
                 .fillMaxWidth()
                 .explainedBy(explainer, SHORT)
-                .then(
-                    if (action == null) {
-                        Modifier.alpha(0f).clearAndSetSemantics {}
-                    } else {
-                        Modifier.semantics { missing?.let { contentDescription = it } }
-                    },
-                ),
-        kind = if (action == ShopAction.TakeOff) ButtonKind.SECONDARY else ButtonKind.PRIMARY,
-        enabled = action != null && !state.busy,
-        trailing = buy?.let { { Ducat(space.icon.medium) } },
+                .semantics { missing?.let { contentDescription = it } },
+        enabled = !state.busy,
+        trailing = { Ducat(space.icon.medium) },
         unlit = missing != null,
+    )
+}
+
+@Composable
+private fun BuyDialog(
+    state: ShopState,
+    item: ShopItem,
+    actions: ShopActions,
+) {
+    val strings = LocalStrings.current
+    val words = strings.economy
+    val space = KvizicTheme.space
+    val failure = state.failure
+    val wearNow = tapped("shop.wear_now") { actions.wearNow(!state.wearNow) }
+    StageDialog(
+        onDismiss = actions.dismiss,
+        title = words.buying,
+        text = failure?.let { strings.failureText(it.error, it.retryAfter) },
+        body = {
+            Column(
+                Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(space.sm),
+            ) {
+                ItemAlone(item.kind, item.id, space.avatar.xl * DIALOG_ITEM)
+                KvizicText(nameOf(item.id, item.kind), style = KvizicTheme.type.bodyStrong, maxLines = 1)
+                Toggle(
+                    checked = state.wearNow,
+                    onCheckedChange = { wearNow() },
+                    label = words.wearNow,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        },
+    ) {
+        StageButton(
+            words.cancel,
+            onClick = tapped("shop.cancel", onClick = actions.dismiss),
+            kind = ButtonKind.SECONDARY,
+            size = ButtonSize.SMALL,
+        )
+        StageButton(
+            "${words.buy} · ${item.price}",
+            onClick = tapped("shop.confirm", onClick = actions.act),
+            size = ButtonSize.SMALL,
+            enabled = !state.busy,
+            trailing = { Ducat(space.icon.medium) },
+        )
+    }
+}
+
+private class FlightPath {
+    var from by mutableStateOf(Offset.Unspecified)
+    var to by mutableStateOf(Offset.Unspecified)
+    var origin by mutableStateOf(Offset.Zero)
+    var top by mutableStateOf(0)
+}
+
+private class Flight(
+    val progress: () -> Float,
+    val flying: Boolean,
+    val landed: Boolean,
+)
+
+@Composable
+private fun rememberFlight(bought: Bought?): Flight {
+    val motion = KvizicTheme.skin.motion
+    val cues = LocalCues.current
+    val key = bought?.let { "${it.id}:${it.before}" }
+    var flown by rememberSaveable { mutableStateOf<String?>(null) }
+    val progress = remember(key) { Animatable(0f) }
+    LaunchedEffect(key) {
+        if (key == null || key == flown) return@LaunchedEffect
+        progress.animateTo(1f, tween(flightMillis(motion), easing = LinearEasing))
+        cues.play(Cue.BONUS)
+        flown = key
+    }
+    return Flight(
+        progress = { progress.value },
+        flying = key != null && key != flown,
+        landed =
+            key != null && key == flown,
+    )
+}
+
+private fun flightMillis(motion: SkinMotion): Int = motion.stage * FLIGHT_STAGES + motion.tileStagger * (FLYING - 1)
+
+@Composable
+private fun CoinFlight(
+    flight: Flight,
+    path: FlightPath,
+    modifier: Modifier = Modifier,
+) {
+    val skin = KvizicTheme.skin
+    val gold = skin.ducat
+    val motion = skin.motion
+    val coin = skin.space.icon.medium
+    Spacer(
+        modifier
+            .onGloballyPositioned { path.origin = it.positionInRoot() }
+            .drawBehind {
+                if (!flight.flying || !path.from.isSpecified || !path.to.isSpecified) return@drawBehind
+                val total = flightMillis(motion)
+                val elapsed = flight.progress() * total
+                val one = (motion.stage * FLIGHT_STAGES).toFloat()
+                val from = path.from - path.origin
+                val to = path.to - path.origin
+                val radius = coin.toPx() / 2
+                repeat(FLYING) { i ->
+                    val t = (elapsed - i * motion.tileStagger) / one
+                    if (t <= 0f || t >= 1f) return@repeat
+                    val e = FastOutSlowInEasing.transform(t)
+                    val spread = (i - (FLYING - 1) / 2f) * radius * SPREAD
+                    val bend = Offset(to.x + spread, from.y - radius * RISE)
+                    val at = from * (1 - e) * (1 - e) + bend * 2f * e * (1 - e) + to * e * e
+                    val r = radius * (1 + GROW * sin(PI.toFloat() * e)) * (1 - SHRINK * e * e)
+                    inset(at.x - r, at.y - r, size.width - at.x - r, size.height - at.y - r) { drawDucat(gold) }
+                }
+            },
     )
 }
 
 /**
  * A balance: a ducat and how many, said in words to a screen reader; [onClick] makes it the shop's door, or, with
- * the [explanation] a tap opens, said after the balance, a button that explains it.
+ * the [explanation] a tap opens, said after the balance, a button that explains it. While [counted], the number drawn
+ * is what it gives, in the draw alone, [coins] still laying it out.
  */
 @Composable
 fun Balance(
@@ -493,6 +663,7 @@ fun Balance(
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
     explanation: String? = null,
+    counted: (() -> Int)? = null,
 ) {
     val words = LocalStrings.current.economy
     val said = words.coins.of(coins, LocalLanguage.current)
@@ -514,19 +685,20 @@ fun Balance(
             }
         },
     ) {
-        CoinChip(coins.toString(), onClick = onClick)
+        CoinChip(coins.toString(), onClick = onClick, textInDraw = counted?.let { { it().toString() } })
     }
 }
 
 /**
  * A chip with a ducat before [text]: a balance, or the coins a game paid. With [onClick] it is the shop's door: as
- * tall as a small round button, to stand beside one, its ducat larger.
+ * tall as a small round button, to stand beside one, its ducat larger. A [textInDraw] is drawn in [text]'s place.
  */
 @Composable
 fun CoinChip(
     text: String,
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
+    textInDraw: (() -> String)? = null,
 ) {
     val icons = KvizicTheme.space.icon
     val icon = if (onClick != null) icons.medium else icons.small
@@ -536,6 +708,7 @@ fun CoinChip(
         leading = { Ducat(icon) },
         onClick = onClick,
         tall = onClick != null,
+        textInDraw = textInDraw,
     )
 }
 
@@ -583,6 +756,14 @@ private const val COINS = "coins"
 private const val SHORT = "short"
 
 private const val HERO_MOST = 2f
+private const val DIALOG_ITEM = 1.5f
+
+private const val FLYING = 6
+private const val FLIGHT_STAGES = 2
+private const val SPREAD = 1.2f
+private const val RISE = 3f
+private const val GROW = 0.5f
+private const val SHRINK = 0.6f
 
 /** The stage's share of the height the tabs and the key leave it and the grid, and its most, in large avatars. */
 private const val STAGE_SHARE = 0.5f

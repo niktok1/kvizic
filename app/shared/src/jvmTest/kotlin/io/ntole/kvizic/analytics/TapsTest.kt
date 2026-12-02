@@ -446,14 +446,14 @@ class TapsTest {
         val shown = { tab: ShopItemKind, selected: String? -> ShopState(items, owner, tab, selected) }
         val always = setOf("top_bar.back", "shop.balance", "shop.explain", "shop.tab", "shop.item")
         listOf(
-            ShopState(items, owner) to setOf("shop.short"),
-            shown(ShopItemKind.FRAME, null) to setOf("shop.take_off"),
-            shown(ShopItemKind.FRAME, "frame.scarf") to setOf("shop.buy"),
-            shown(ShopItemKind.CROWN, "crown.beanie") to setOf("shop.wear"),
-            ShopState(items, owner.copy(avatarId = AvatarArt.EAGLE, items = listOf(AvatarArt.EAGLE))) to emptySet(),
-        ).forEach { (state, button) ->
+            ShopState(items, owner) to always + "shop.short",
+            shown(ShopItemKind.FRAME, null) to always + "shop.buy",
+            shown(ShopItemKind.CROWN, null) to always - "shop.item" + "shop.locker",
+            shown(ShopItemKind.FRAME, "frame.scarf").copy(confirming = true) to
+                always + setOf("shop.buy", "shop.cancel", "shop.confirm", "shop.wear_now"),
+        ).forEach { (state, expected) ->
             assertEquals(
-                always + button,
+                expected,
                 elementsTapped { ShopScreen(state, ShopActions()) },
                 "${state.tab} ${state.selected}",
             )

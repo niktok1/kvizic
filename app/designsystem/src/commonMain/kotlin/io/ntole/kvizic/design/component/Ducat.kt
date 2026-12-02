@@ -34,7 +34,8 @@ fun Ducat(
     Spacer(modifier.size(size).drawBehind { drawDucat(gold) })
 }
 
-private fun DrawScope.drawDucat(gold: Metal) {
+/** Draws a [Ducat] in [gold] across this scope's least side, for a coin that moves in the draw alone. */
+fun DrawScope.drawDucat(gold: Metal) {
     val radius = size.minDimension / 2
     drawCircle(gold.shade, radius)
     val lip = radius * (1 - RIM / 2)

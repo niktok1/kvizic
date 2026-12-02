@@ -40,7 +40,7 @@ class ShopViewModelTest {
     fun tearDown() = Dispatchers.resetMain()
 
     @Test
-    fun `the button buys what the player lacks and puts on or takes off what they own`() {
+    fun `the button buys what the player lacks and nothing they own`() {
         val profile =
             PROFILE.copy(
                 items = listOf("frame.spring", "crown.beanie", "eagle"),
@@ -50,8 +50,8 @@ class ShopViewModelTest {
         val cases =
             listOf(
                 Triple(ShopItemKind.FRAME, "frame.scarf", ShopAction.Buy(250, missing = 130)),
-                Triple(ShopItemKind.FRAME, "frame.spring", ShopAction.TakeOff),
-                Triple(ShopItemKind.CROWN, "crown.beanie", ShopAction.Wear),
+                Triple(ShopItemKind.FRAME, "frame.spring", null),
+                Triple(ShopItemKind.CROWN, "crown.beanie", null),
                 Triple(ShopItemKind.AVATAR, "eagle", null),
             )
         cases.forEach { (tab, id, expected) ->
@@ -60,7 +60,7 @@ class ShopViewModelTest {
     }
 
     @Test
-    fun `an item is bought then put on then taken off and a refusal is shown`() =
+    fun `an item is bought and put on at once and a refusal is shown`() =
         runTest(main) {
             val shop =
                 ShopViewModel(
@@ -75,12 +75,12 @@ class ShopViewModelTest {
             shop.selectTab(ShopItemKind.FRAME)
             shop.select("frame.spring")
 
-            repeat(3) {
-                shop.act()
-                testScheduler.advanceUntilIdle()
-            }
+            shop.ask()
+            assertEquals(true, shop.state.value.confirming)
+            shop.act()
+            testScheduler.advanceUntilIdle()
             assertEquals(
-                listOf("frame.spring") to null,
+                listOf("frame.spring") to "frame.spring",
                 shop.state.value.profile
                     ?.let { it.items to it.frameId },
             )
@@ -112,6 +112,40 @@ class ShopViewModelTest {
                 GameError.NOT_ENOUGH_COINS,
                 shop.state.value.failure
                     ?.error,
+            )
+        }
+
+    @Test
+    fun `a buy puts nothing on with the switch off and never a pack`() =
+        runTest(main) {
+            val shop =
+                ShopViewModel(
+                    Shopping(players, players),
+                    GetProfile(players, players),
+                    SetAvatar(players, players),
+                    analytics,
+                )
+            shop.shown()
+            testScheduler.advanceUntilIdle()
+            shop.selectTab(ShopItemKind.CROWN)
+            shop.select("crown.beanie")
+            shop.wearNow(false)
+            shop.ask()
+            shop.act()
+            testScheduler.advanceUntilIdle()
+            shop.wearNow(true)
+            shop.select(PACK)
+            shop.ask()
+            shop.act()
+            testScheduler.advanceUntilIdle()
+
+            val state = shop.state.value
+            assertEquals(listOf("crown.beanie", PACK) to null, state.profile?.let { it.items to it.crownId })
+            assertEquals(Bought(PACK, before = 40), state.bought)
+            assertEquals(false, state.confirming)
+            assertEquals(
+                listOf(AnalyticsEvent.ITEM_BOUGHT, AnalyticsEvent.ITEM_BOUGHT),
+                analytics.recorded.map { it.name },
             )
         }
 
@@ -171,12 +205,15 @@ class ShopViewModelTest {
     }
 
     private companion object {
+        const val PACK = "PACK_FRIENDS"
+
         val ITEMS =
             listOf(
                 ShopItem("frame.spring", ShopItemKind.FRAME, 100),
                 ShopItem("frame.scarf", ShopItemKind.FRAME, 250),
                 ShopItem("crown.beanie", ShopItemKind.CROWN, 80),
                 ShopItem("eagle", ShopItemKind.AVATAR, 300),
+                ShopItem(PACK, ShopItemKind.OTHER, 30),
             )
 
         val PROFILE =
