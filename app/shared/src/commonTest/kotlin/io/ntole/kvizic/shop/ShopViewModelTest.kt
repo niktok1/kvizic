@@ -51,9 +51,7 @@ class ShopViewModelTest {
             listOf(
                 Triple(ShopItemKind.FRAME, "frame.scarf", ShopAction.Buy(250, missing = 130)),
                 Triple(ShopItemKind.FRAME, "frame.spring", ShopAction.TakeOff),
-                Triple(ShopItemKind.FRAME, ShopState.PLAIN, ShopAction.Wear),
                 Triple(ShopItemKind.CROWN, "crown.beanie", ShopAction.Wear),
-                Triple(ShopItemKind.CROWN, ShopState.PLAIN, null),
                 Triple(ShopItemKind.AVATAR, "eagle", null),
             )
         cases.forEach { (tab, id, expected) ->

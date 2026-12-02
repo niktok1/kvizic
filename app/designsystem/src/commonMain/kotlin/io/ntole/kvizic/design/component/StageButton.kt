@@ -46,6 +46,9 @@ import io.ntole.kvizic.design.sound.cued
  * Its words stand on one line, set smaller where the width is short; words too long for one line even at the
  * least size wrap onto as many as [maxLines], centred, the button growing taller ([OneLineFirst]). A tile with
  * its icon above takes two by default: two share a row, and a large font leaves each little width.
+ *
+ * An [unlit] one looks as an off one does but still takes a tap: a price the player cannot pay yet, whose tap says
+ * why.
  */
 @Composable
 fun StageButton(
@@ -63,6 +66,7 @@ fun StageButton(
     footer: (@Composable () -> Unit)? = null,
     cue: Cue? = null,
     maxLines: Int = if (iconAbove) ICON_ABOVE_LINES else 1,
+    unlit: Boolean = false,
 ) {
     val skin = KvizicTheme.skin
     val space = skin.space
@@ -70,9 +74,10 @@ fun StageButton(
     val part = skin.parts.button
     val source = interactionSource ?: remember { MutableInteractionSource() }
     val tap = cued(cue ?: cueOf(kind, size), onClick)
+    val lit = enabled && !unlit
     // Its words turn with its face as it is turned on or off, never ahead of it.
-    val content = rememberSettlingColor(part.content(kind, enabled))
-    val supporting = rememberSettlingColor(part.supporting(kind, enabled))
+    val content = rememberSettlingColor(part.content(kind, lit))
+    val supporting = rememberSettlingColor(part.supporting(kind, lit))
     val height =
         when (size) {
             ButtonSize.HERO -> space.button.hero
@@ -96,7 +101,7 @@ fun StageButton(
                     role = Role.Button,
                     onClick = tap,
                 ).raised(
-                    look = part.surface(kind, size, enabled),
+                    look = part.surface(kind, size, lit),
                     depth = skin.depth,
                     motion = skin.motion,
                     interactionSource = source,
@@ -105,7 +110,7 @@ fun StageButton(
                 ),
         contentAlignment = Alignment.Center,
     ) {
-        CompositionLocalProvider(LocalContentColor provides part.content(kind, enabled)) {
+        CompositionLocalProvider(LocalContentColor provides part.content(kind, lit)) {
             val words: @Composable (Modifier) -> Unit = { modifier ->
                 Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
                     KvizicText(

@@ -21,8 +21,8 @@ import kotlinx.coroutines.launch
 
 /**
  * What the shop shows: the [items] it sells, the player's [profile] with their coins and what they own and wear,
- * the [tab] open, the item [selected] in it and tried on ([PLAIN] for the plain frame or crown everyone has),
- * whether a read or a buy is in flight ([busy]), and why the last failed.
+ * the [tab] open, the item [selected] in it and tried on, whether a read or a buy is in flight ([busy]), and why the
+ * last failed.
  */
 data class ShopState(
     val items: List<ShopItem> = emptyList(),
@@ -39,7 +39,6 @@ data class ShopState(
     val action: ShopAction?
         get() {
             val profile = profile ?: return null
-            if (selected == PLAIN) return ShopAction.Wear.takeIf { profile.worn(tab) != null }
             val item = selectedItem ?: return null
             return when {
                 item.id !in profile.items -> {
@@ -58,11 +57,6 @@ data class ShopState(
                 }
             }
         }
-
-    companion object {
-        /** The plain frame or crown, which everybody has: none worn. */
-        const val PLAIN: String = ""
-    }
 }
 
 /** What the shop's button does: buys for a price, of which the player lacks [Buy.missing], or puts on or takes off. */
@@ -116,7 +110,7 @@ class ShopViewModel(
     /** The tab of [kind] is opened, nothing in it tried on yet. */
     fun selectTab(kind: ShopItemKind) = mutableState.update { it.copy(tab = kind, selected = null, failure = null) }
 
-    /** The item [id], or [ShopState.PLAIN], is tried on. */
+    /** The item [id] is tried on. */
     fun select(id: String) = mutableState.update { it.copy(selected = id, failure = null) }
 
     /** The button: buys the item selected, or puts it on, or takes it off. */
@@ -124,14 +118,10 @@ class ShopViewModel(
         val state = mutableState.value
         val profile = state.profile ?: return
         val action = state.action ?: return
-        val item = state.selectedItem
+        val item = state.selectedItem ?: return
         run(BUY) {
             val after =
                 when {
-                    item == null -> {
-                        profile.wearing(state.tab, null)
-                    }
-
                     action is ShopAction.Buy -> {
                         shopping.buy(item.id).also {
                             analytics.track(

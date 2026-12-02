@@ -450,6 +450,7 @@ class TapsTest {
             shown(ShopItemKind.FRAME, null) to setOf("shop.take_off"),
             shown(ShopItemKind.FRAME, "frame.scarf") to setOf("shop.buy"),
             shown(ShopItemKind.CROWN, "crown.beanie") to setOf("shop.wear"),
+            ShopState(items, owner.copy(avatarId = AvatarArt.EAGLE, items = listOf(AvatarArt.EAGLE))) to emptySet(),
         ).forEach { (state, button) ->
             assertEquals(
                 always + button,

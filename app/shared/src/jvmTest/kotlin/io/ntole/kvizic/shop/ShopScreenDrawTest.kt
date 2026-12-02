@@ -18,10 +18,13 @@ import io.ntole.kvizic.design.skin.Skin
 import io.ntole.kvizic.design.skin.Skins
 import io.ntole.kvizic.everyText
 import io.ntole.kvizic.language.Language
+import io.ntole.kvizic.language.fill
 import io.ntole.kvizic.language.stringsOf
+import io.ntole.kvizic.nodes
 import io.ntole.kvizic.renderSettled
 import io.ntole.kvizic.tap
 import io.ntole.kvizic.testThread
+import io.ntole.kvizic.texts
 import io.ntole.kvizic.theme.GameTheme
 import java.io.File
 import kotlin.test.Test
@@ -30,59 +33,70 @@ import kotlin.test.assertTrue
 
 class ShopScreenDrawTest {
     @Test
-    fun `the shop cuts no word on a small phone, nor at a large font in any language`() {
+    fun `the shop cuts no word and moves nothing over its button, on a small phone and at a large font`() {
         val short = STATE.copy(tab = ShopItemKind.FRAME, selected = FrameArt.DRAWN[1])
         val stills =
             listOf(
                 "avatar" to STATE.copy(tab = ShopItemKind.AVATAR, selected = AvatarArt.SHOP.first()),
-                "frame" to STATE.copy(tab = ShopItemKind.FRAME, selected = FrameArt.DRAWN.first()),
-                "crown" to STATE.copy(tab = ShopItemKind.CROWN, selected = CrownArt.DRAWN[3]),
+                "frame" to STATE.copy(tab = ShopItemKind.FRAME),
+                "crown" to STATE.copy(tab = ShopItemKind.CROWN),
+                "buy" to STATE.copy(tab = ShopItemKind.CROWN, selected = CrownArt.DRAWN[3]),
+                "worn" to STATE.copy(profile = STATE.profile?.copy(avatarId = AvatarArt.SHOP.first())),
                 "short" to short,
+                "bubble" to short,
                 "coins" to short,
             )
         val runs =
-            Skins.ALL.flatMap { skin -> stills.map { Run(skin, Language.DEFAULT, it, 1f) } } +
-                Language.entries.flatMap { language -> stills.map { Run(Skins.Default, language, it, LARGE_FONT) } }
-        runs.forEach { (skin, language, still, fontScale) ->
-            val (name, state) = still
-            val where = "${skin.id} ${language.tag} $name at $fontScale"
-            val scene =
-                ImageComposeScene(
-                    width = 360,
-                    height = 640,
-                    density = Density(1f, fontScale),
-                    coroutineContext = testThread(),
-                ) {
-                    GameTheme(language, skin) { Stage(Modifier.fillMaxSize()) { ShopScreen(state, ShopActions()) } }
+            Skins.ALL.map { Run(it, Language.DEFAULT, 1f) } +
+                Language.entries.map { Run(Skins.Default, it, LARGE_FONT) }
+        runs.forEach { (skin, language, fontScale) ->
+            val words = stringsOf(language).economy
+            val tabs =
+                stills.map { (name, state) ->
+                    val where = "${skin.id} ${language.tag} $name at $fontScale"
+                    val scene =
+                        ImageComposeScene(
+                            width = 360,
+                            height = 640,
+                            density = Density(1f, fontScale),
+                            coroutineContext = testThread(),
+                        ) {
+                            GameTheme(language, skin) {
+                                Stage(Modifier.fillMaxSize()) { ShopScreen(state, ShopActions()) }
+                            }
+                        }
+                    try {
+                        when (name) {
+                            "bubble" -> words.missing.fill(words.coins.of(FRAME_PRICE - COINS, language))
+                            "coins" -> "${words.coins.of(COINS, language)}, ${words.howToEarn}"
+                            else -> null
+                        }?.let {
+                            scene.renderSettled()
+                            scene.tap(it)
+                            assertTrue(words.howToEarn in scene.everyText(), "$where: no bubble")
+                        }
+                        val image = scene.renderSettled()
+                        if (name == "crown") {
+                            assertTrue(words.crownNames.first() in scene.texts(), "$where: not on the first")
+                        }
+                        System.getenv("KVIZIC_DESIGN_DIR")?.takeIf { it.isNotBlank() }?.let(::File)?.let { directory ->
+                            directory.mkdirs()
+                            File(directory, "shop-${skin.id}-${language.tag}-$name-$fontScale.png")
+                                .writeBytes(checkNotNull(image.encodeToData()).bytes)
+                        }
+                        assertEquals(emptyList(), scene.cutTexts(), "$where: cut")
+                        scene.nodes().single { words.frames in it.texts }.boundsInRoot
+                    } finally {
+                        scene.close()
+                    }
                 }
-            try {
-                val words = stringsOf(language).economy
-                when (name) {
-                    "short" -> "$COINS / $FRAME_PRICE"
-                    "coins" -> "${words.coins.of(COINS, language)}, ${words.howToEarn}"
-                    else -> null
-                }?.let {
-                    scene.renderSettled()
-                    scene.tap(it)
-                    assertTrue(words.howToEarn in scene.everyText(), "$where: no bubble")
-                }
-                val image = scene.renderSettled()
-                System.getenv("KVIZIC_DESIGN_DIR")?.takeIf { it.isNotBlank() }?.let(::File)?.let { directory ->
-                    directory.mkdirs()
-                    File(directory, "shop-${skin.id}-${language.tag}-$name-$fontScale.png")
-                        .writeBytes(checkNotNull(image.encodeToData()).bytes)
-                }
-                assertEquals(emptyList(), scene.cutTexts(), "$where: cut")
-            } finally {
-                scene.close()
-            }
+            assertEquals(1, tabs.distinct().size, "${skin.id} ${language.tag} at $fontScale: the tabs moved, $tabs")
         }
     }
 
     private data class Run(
         val skin: Skin,
         val language: Language,
-        val still: Pair<String, ShopState>,
         val fontScale: Float,
     )
 

@@ -214,14 +214,16 @@ the shop, **Дућан** (Dućan; Trgovina in Slovenian, Дуќан in Macedonia
   `title`), never on the podium (the owner chose "just the coins earned" for the results). Only the lobby shows who
   hosts: no crown on the reveal's board, the podium or anywhere else in a game (the owner, 2026-12-02).
 - **The client**: Home's balance, a coin pill (`Balance` with a tap), opens Дућан, with no plus (2026-11-30)
-  (`ShopScreen`, redone on the owner's word, 2026-12-02): a stage taking the height the rest leaves, the item
-  picked alone and large on a pedestal, its name under it, the player in a seat in its corner wearing it; the tabs
-  as raised keys (Аватари, Оквири, Круне, the locker's order; `StageButton`s shrinking alike to stay on one row,
-  wrapping only past the least size); all of the open tab's items in a grid with no names, each with its price, a
-  check for one owned (lit for the one worn) or nothing for the plain one; and one button that buys (the price and
-  a ducat, no verb), puts on or takes off. Short of coins it shows what the player has of the price („170 / 200“)
-  and, tapped, opens a bubble: how many they still need and how coins are earned; a tap on the coins in the shop's
-  bar opens the same one (`Explainer`). Nothing is explained unasked.
+  (`ShopScreen`, redone on the owner's word, 2026-12-02): a stage, the item picked alone and large on a pedestal,
+  its name under it, the player in a seat in its corner wearing it; the tabs as raised keys (Аватари, Оквири, Круне,
+  the locker's order; `StageButton`s shrinking alike to stay on one row, wrapping only past the least size); all of
+  the open tab's items in a grid of four across the width, with no names, each with its price or a check for one
+  owned (lit for the one worn); and one button at the foot that buys (the price and a ducat, no verb), puts on or
+  takes off. The shop shows only what is sold: the plain frame and crown are the locker's (the owner, 2026-12-02),
+  and a tab whose plain one is worn opens on its first item. The stage and the tabs stay put whatever the tab or the button (its room
+  kept, empty, when there is nothing to do); only the grid scrolls. Short of coins the button shows the price but
+  looks off (`StageButton`'s `unlit`), and a tap on it opens a bubble: how many they still need and how coins are
+  earned; a tap on the coins in the shop's bar opens the same one (`Explainer`). Nothing is explained unasked.
   Another screen may open the shop on a tab (`ShopViewModel.selectTab`). The coin is a **ducat** (`Ducat`): gold
   in its own tones, a beaded rim and the game's К, never tinted. The profile's picker shows the free avatars and
   those bought. Words are `EconomyStrings`, in all six languages, as a friend would say them (the owner,
