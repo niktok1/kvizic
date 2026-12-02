@@ -293,6 +293,17 @@ object KvizicIcons {
         }
     }
 
+    /** A chevron pointing left: the step back, to the one before. */
+    val ChevronLeft: ImageVector by lazy {
+        icon("ChevronLeft") {
+            outline {
+                moveTo(14.5f, 6.5f)
+                lineTo(9f, 12f)
+                lineTo(14.5f, 17.5f)
+            }
+        }
+    }
+
     /**
      * Two arrowheads to a bar, a player's skip: the player does not know, and the question waits for them no
      * more.
