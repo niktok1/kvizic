@@ -336,7 +336,7 @@ class ResultWriterTest {
     }
 
     @Test
-    fun `rooms and solo runs are counted apart`() {
+    fun `rooms and solo runs are counted apart, and a podium needs another who stayed`() {
         fun player(
             id: String,
             score: Int,
@@ -352,13 +352,15 @@ class ResultWriterTest {
             )
         write(game(players = four, spectators = emptyList()))
         write(game())
+        val alone = listOf(player("ana", 50, 1), player("boris", 0, 2, finished = false))
+        write(game(players = alone, spectators = emptyList()))
         write(game(kind = LobbyKind.SOLO, players = listOf(player("ana", 900, 1)), spectators = emptyList()))
 
         read {
             assertEquals(
                 mapOf(
-                    "ana" to listOf(2, 1, 1, 300),
-                    "boris" to listOf(0, 0, 1, 120),
+                    "ana" to listOf(2, 1, 2, 300),
+                    "boris" to listOf(0, 0, 2, 120),
                     "ceca" to listOf(0, 0, 0, null),
                     "dana" to listOf(0, 0, 0, 10),
                 ),

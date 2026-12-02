@@ -576,8 +576,9 @@ domain a pinned copy of `Country`.
   on, with a way to the Shop, and the title slot with no title yet saying where titles come from; the achievements in
   a grid by group, a tap on one telling what earns it, how far the player is and whether it gives a title, the only
   ones the Locker offers. No sections that collapse. **The Shop sells, the Locker dresses**: every kind is put on from the profile, and the Shop still puts on
-  what was just bought. A podium is the first three places of four players or more; the counters by mode are V18's,
-  worked out from the games kept.
+  what was just bought. A podium (Постоље) is a place from 1 to 3 in a game with friends, never solo, that the player
+  and at least one other stayed to the end of (`ResultWriter`; the owner, 2026-12-02: it counted from four players
+  before, and a podium counted then stays as it was); the counters by mode are V18's, worked out from the games kept.
 - **Home** (the owner, 2026-10-02; its top a game's top bar since 2026-11-30, the owner's pick of three mockups):
   the avatar in its frame with the level on its badge, as a seat shows it (said „Ниво 7“), the name over a bar of
   how far through the level they are (`LevelBar`) across the column, the coins in a pill as tall as the gear, which opens Дућан, and a

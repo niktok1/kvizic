@@ -118,6 +118,7 @@ class ResultWriter(
             this[MatchQuestions.questionId] = question.questionId
         }
 
+        val finishers = record.players.count { it.finished }
         players.forEach { player ->
             Profiles.update({ Profiles.playerId eq player.playerId }) { row ->
                 row[gamesPlayed] = gamesPlayed + 1
@@ -130,7 +131,7 @@ class ResultWriter(
                     row[soloAnswersCorrect] = soloAnswersCorrect + player.correct
                 } else if (player.finished) {
                     row[xp] = xp + Levels.award(player.correct, player.won)
-                    if (player.rank <= PODIUM_PLACES && record.players.size >= PODIUM_LEAST) row[podiums] = podiums + 1
+                    if (player.rank <= PODIUM_PLACES && finishers >= 2) row[podiums] = podiums + 1
                 }
                 if (player.coins > 0) row[coins] = coins + player.coins
                 if (record.isPerfectFor(player)) row[perfectGames] = perfectGames + 1
@@ -281,4 +282,3 @@ class ResultWriter(
 }
 
 private const val PODIUM_PLACES = 3
-private const val PODIUM_LEAST = 4
