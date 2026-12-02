@@ -287,7 +287,7 @@ internal fun ScoreLine(
         )
         // Only a board that slides tells places moved; a still one gives the column to the name.
         if (slide != null) Move(if (showMove) row.moved else 0, slide, Modifier.width(column))
-        BurstOver(row.id, burst) { Avatar(row.avatarId, row.seat, size = AvatarSize.XS, host = row.host) }
+        BurstOver(row.id, burst) { Avatar(row.avatarId, row.seat, size = AvatarSize.XS) }
         KvizicText(
             row.name,
             Modifier.weight(1f),

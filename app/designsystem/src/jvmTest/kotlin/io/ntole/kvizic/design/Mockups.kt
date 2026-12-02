@@ -633,7 +633,6 @@ private fun Scoreboard(rows: List<Standing>) {
                 seat = row.member.seat,
                 total = row.total,
                 delta = row.delta,
-                host = row.member.host,
             )
         },
         Modifier.fillMaxWidth(),

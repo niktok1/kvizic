@@ -466,7 +466,6 @@ internal fun boardRows(
             seat = member.seat,
             total = standing.score,
             delta = points[standing.playerId],
-            host = member.playerId == lobby.host,
             own = member.playerId == you,
             moved = before.indexOf(standing.playerId) - index,
             id = member.playerId,

@@ -133,6 +133,7 @@ internal val BuzzersType =
         bodyStrong = TypeSpec(FontRole.BODY, FontWeight.SemiBold, 15.sp, 21.sp),
         caption = TypeSpec(FontRole.BODY, FontWeight.Normal, 12.sp, 16.sp),
         name = TypeSpec(FontRole.DISPLAY, FontWeight.Bold, 16.sp, 18.sp),
+        tag = TypeSpec(FontRole.BODY, FontWeight.SemiBold, 9.sp, 11.sp),
         delta = TypeSpec(FontRole.DISPLAY, FontWeight.Black, 18.sp, 20.sp, features = "tnum"),
         digits = TypeSpec(FontRole.DISPLAY, FontWeight.Black, 24.sp, 24.sp, features = "tnum"),
         badge = TypeSpec(FontRole.DISPLAY, FontWeight.Black, 12.sp, 14.sp, features = "tnum"),

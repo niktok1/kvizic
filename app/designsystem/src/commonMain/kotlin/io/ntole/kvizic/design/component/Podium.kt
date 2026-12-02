@@ -16,7 +16,6 @@ import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.text.style.TextAlign
-import io.ntole.kvizic.design.icon.KvizicIcons
 import io.ntole.kvizic.design.skin.KvizicTheme
 
 /** One of a game's top three, as the podium shows them. */
@@ -35,8 +34,8 @@ data class PodiumPlace(
 )
 
 /**
- * A game's top three on their steps, the winner in the middle and highest with a crown, second to the
- * left and third to the right, each with their avatar, name and score. [places] is in the order they
+ * A game's top three on their steps, the winner in the middle and highest, second to the left and
+ * third to the right, each with their avatar, name and score. [places] is in the order they
  * finished, one to three of them; a screen reader reads each place whole, in that order. [burst], when
  * given, stands over each place's avatar by its [PodiumPlace.id], a player's reaction bursting there.
  */
@@ -64,8 +63,6 @@ fun Podium(
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 if (standing != null) {
-                    val crown = skin.colors.onPageAccent
-                    if (place == 1) KvizicIcon(KvizicIcons.Crown, contentDescription = null, tint = crown)
                     BurstOver(standing.id, burst) {
                         Avatar(
                             avatarId = standing.avatarId,

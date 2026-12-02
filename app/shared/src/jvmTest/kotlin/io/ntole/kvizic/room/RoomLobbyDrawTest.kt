@@ -12,6 +12,7 @@ import io.ntole.kvizic.core.domain.topic.Topic
 import io.ntole.kvizic.cutTexts
 import io.ntole.kvizic.descriptions
 import io.ntole.kvizic.design.skin.Skins
+import io.ntole.kvizic.everyNode
 import io.ntole.kvizic.everyText
 import io.ntole.kvizic.language.Language
 import io.ntole.kvizic.language.fill
@@ -86,6 +87,37 @@ class RoomLobbyDrawTest : RoomStills() {
             draw(skin, "lobby-no-levels", inLobby(GamePhase.Waiting(null), lobby = unknown)) { scene ->
                 val said = scene.descriptions()
                 assertFalse(said.any { "Ниво" in it }, "${skin.id}: a seat says a level it has none of: $said")
+            }
+        }
+    }
+
+    @Test
+    fun `a seat's title stands small under the name and the longest in every language fits whole`() {
+        val titles =
+            listOf(
+                "Енциклопедија",
+                "Књишки мољац",
+                "Knjiški moljac",
+                "Enciklopedija",
+                "Knjižni molj",
+                "Книжен молец",
+                "Encyclopedia",
+                "Know-it-all",
+            )
+        val more =
+            listOf(member("ana", "Ана", "cat", 5), member("ivan", "Иван", "wolf", 6), member("lea", "Леа", "deer", 7))
+        val members = MEMBERS + more
+        val titled = lobby(members = members.zip(titles) { member, title -> member.copy(title = title) })
+        (listOf(Skins.Default to LARGE_FONT) + Skins.ALL.map { it to 1f }).forEach { (skin, font) ->
+            val name = "lobby-titles" + if (font == 1f) "" else "-$font"
+            draw(skin, name, inLobby(GamePhase.Waiting(null), lobby = titled), fontScale = font) { scene ->
+                val cut = scene.cutTexts()
+                titles.forEach { assertFalse(it in cut, "${skin.id} at $font: the title $it is cut") }
+                val nodes = scene.everyNode()
+                val nina = nodes.first { "Нина" in it.texts }.boundsInRoot
+                val title = nodes.first { titles[0] in it.texts }.boundsInRoot
+                assertTrue(title.top >= nina.bottom, "${skin.id}: the title at $title is not under the name at $nina")
+                assertTrue(title.height < nina.height * 0.8f, "${skin.id}: the title is not small beside the name")
             }
         }
     }

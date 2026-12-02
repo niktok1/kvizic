@@ -61,6 +61,8 @@ data class SkinTypeScale(
     val caption: TypeSpec,
     /** A player's name in a seat or a list. */
     val name: TypeSpec,
+    /** A small tag under a name: the title a player wears, on their seat. */
+    val tag: TypeSpec,
     /** Points won or lost beside a player. */
     val delta: TypeSpec,
     /** A split-flap digit; its size is the cell's, so only its face and weight count. */
@@ -100,6 +102,7 @@ data class SkinType(
     val bodyStrong: SkinTextStyle,
     val caption: SkinTextStyle,
     val name: SkinTextStyle,
+    val tag: SkinTextStyle,
     val delta: SkinTextStyle,
     val digits: SkinTextStyle,
     val badge: SkinTextStyle,
@@ -158,6 +161,7 @@ data class SkinType(
                 bodyStrong = resolve(scale.bodyStrong),
                 caption = resolve(scale.caption),
                 name = resolve(scale.name),
+                tag = resolve(scale.tag),
                 delta = resolve(scale.delta),
                 digits = resolve(scale.digits),
                 badge = resolve(scale.badge),

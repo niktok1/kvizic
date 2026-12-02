@@ -25,7 +25,6 @@ data class ScoreRow(
     val total: Int,
     /** What the last question won or lost them, or none to show. */
     val delta: Int? = null,
-    val host: Boolean = false,
     /** The player's own line, set in the accent. */
     val own: Boolean = false,
     /** How many places the line rose since the last standings, a fall below 0: what [StandingsBoard] slides. */

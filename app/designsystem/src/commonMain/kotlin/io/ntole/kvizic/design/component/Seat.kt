@@ -7,7 +7,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
@@ -144,7 +146,16 @@ fun Seat(
                             size = space.icon.small,
                         )
                     } else if (title != null) {
-                        KvizicText(title, style = type.caption, color = colors.onRaisedMuted, maxLines = 1)
+                        val tag = type.tag.style.fontSize
+                        KvizicText(
+                            title,
+                            Modifier.fillMaxWidth(),
+                            style = type.tag,
+                            color = colors.onRaisedMuted,
+                            maxLines = 1,
+                            textAlign = TextAlign.Center,
+                            autoSize = TextAutoSize.StepBased(tag * TITLE_LEAST, tag),
+                        )
                     }
                 }
             }
@@ -184,3 +195,5 @@ fun SeatGrid(
         }
     }
 }
+
+private const val TITLE_LEAST = 0.6f

@@ -210,8 +210,9 @@ the shop, **Дућан** (Dućan; Trgovina in Slovenian, Дуќан in Macedonia
   never paid twice; one owned already costs nothing. `player_items` keeps what it cost. Wearing (`/v1/me/worn`)
   takes a frame and a crown the player owns (V15, `profiles.crown_id`) and a title they earned (§7b); a bought animal is worn as any
   avatar (`/v1/me/avatar` takes it once owned). The room shows the frame on a seat's avatar, the crown over a
-  host's head and the title under the name (`MemberView.frame`, `crown`, `title`), never on the podium (the
-  owner chose "just the coins earned" for the results).
+  host's head and the title under the name, a small tag in the skin's `tag` style (`MemberView.frame`, `crown`,
+  `title`), never on the podium (the owner chose "just the coins earned" for the results). Only the lobby shows who
+  hosts: no crown on the reveal's board, the podium or anywhere else in a game (the owner, 2026-12-02).
 - **The client**: Home's balance, a coin pill (`Balance` with a tap), opens Дућан, with no plus (2026-11-30)
   (`ShopScreen`, redone on the owner's word, 2026-12-02): a stage taking the height the rest leaves, the item
   picked alone and large on a pedestal, its name under it, the player in a seat in its corner wearing it; the tabs

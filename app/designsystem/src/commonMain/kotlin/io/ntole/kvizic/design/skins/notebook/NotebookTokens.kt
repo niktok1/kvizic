@@ -113,6 +113,7 @@ internal val NotebookType =
         bodyStrong = TypeSpec(FontRole.BODY, FontWeight.SemiBold, 15.sp, 21.sp),
         caption = TypeSpec(FontRole.BODY, FontWeight.Normal, 12.sp, 16.sp),
         name = TypeSpec(FontRole.DISPLAY, FontWeight.Bold, 17.sp, 19.sp),
+        tag = TypeSpec(FontRole.BODY, FontWeight.SemiBold, 9.sp, 11.sp),
         delta = TypeSpec(FontRole.DISPLAY, FontWeight.Black, 19.sp, 21.sp, features = "tnum"),
         digits = TypeSpec(FontRole.DISPLAY, FontWeight.Black, 24.sp, 24.sp, features = "tnum"),
         badge = TypeSpec(FontRole.DISPLAY, FontWeight.Black, 13.sp, 15.sp, features = "tnum"),
