@@ -415,6 +415,7 @@ private fun ItemCard(
         padding = space.sm,
     ) {
         Column(
+            Modifier.fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(space.xs),
         ) {
