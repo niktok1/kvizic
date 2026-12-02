@@ -71,6 +71,8 @@ import io.ntole.kvizic.design.component.signed
 import io.ntole.kvizic.design.icon.KvizicIcons
 import io.ntole.kvizic.design.skin.KvizicTheme
 import io.ntole.kvizic.design.skin.SkinTextStyle
+import io.ntole.kvizic.howtoplay.Spot
+import io.ntole.kvizic.howtoplay.spot
 import io.ntole.kvizic.language.Language
 import io.ntole.kvizic.language.LocalLanguage
 import io.ntole.kvizic.language.LocalStrings
@@ -139,15 +141,17 @@ internal fun QuestionScreen(
             onLeave = onLeave,
         )
         Spacer(Modifier.height(space.md))
-        QuestionCard(question.topic, topics, padding = space.lg) {
-            QuestionText(shown(question.text), Modifier.fillMaxWidth())
+        Box(Modifier.spot(Spot.QUESTION)) {
+            QuestionCard(question.topic, topics, padding = space.lg) {
+                QuestionText(shown(question.text), Modifier.fillMaxWidth())
+            }
         }
         // Room for those who picked an answer of the first row to stand on its edge.
         Spacer(Modifier.height(space.tile.rowGap))
         AnswerGrid(
             // While it is read, its tiles with no answers on them yet.
             options = answering?.options?.map { shown(it) } ?: List(question.optionCount) { "" },
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.weight(1f).spot(Spot.ANSWERS),
             states =
                 List(question.optionCount) { i ->
                     when {
@@ -421,7 +425,7 @@ internal fun RevealScreen(
                 board = {
                     StandingsBoard(
                         rows = rows,
-                        modifier = Modifier.fillMaxWidth().then(afterTheAnswers),
+                        modifier = Modifier.fillMaxWidth().then(afterTheAnswers).spot(Spot.BOARD),
                         reorderKey = reveal.questionId,
                         timeLeft = phase.next::fractionLeft,
                         timeDescription = (if (reveal.last) words.resultsIn else words.nextQuestionIn).fill(seconds),
@@ -524,7 +528,12 @@ private fun RoundBar(
         if (middle != null) {
             middle()
         } else if (timer != null) {
-            QuestionTimer(timer, size = TimerSize.SMALL, contentDescription = timerDescription)
+            QuestionTimer(
+                timer,
+                Modifier.spot(Spot.CLOCK),
+                size = TimerSize.SMALL,
+                contentDescription = timerDescription,
+            )
         }
         Column(Modifier.weight(1f), horizontalAlignment = Alignment.End) {
             KvizicText(words.points, style = type.label, color = colors.onPageMuted)

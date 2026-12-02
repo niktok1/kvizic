@@ -69,6 +69,8 @@ data class SkinColors(
     val loss: Color,
     /** The ring a keyboard's focus draws. */
     val focus: Color,
+    /** Laid over a screen to dim it, around what a How to play card shows of it. */
+    val veil: Color,
 ) {
     init {
         require(letters.isNotEmpty() && seats.isNotEmpty()) { "a skin names at least one letter and seat colour" }

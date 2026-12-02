@@ -429,7 +429,7 @@ class TapsTest {
         assertEquals(setOf("how_to_play.skip", "how_to_play.next"), elementsTapped { HowToPlayScreen({}, {}) })
         assertEquals(
             setOf("how_to_play.skip", "how_to_play.play"),
-            elementsTapped { HowToPlayScreen({}, {}, firstCard = 2) },
+            elementsTapped { HowToPlayScreen({}, {}, firstCard = 4) },
         )
     }
 

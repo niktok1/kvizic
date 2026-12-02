@@ -41,6 +41,8 @@ import io.ntole.kvizic.design.icon.KvizicIcons
 import io.ntole.kvizic.design.skin.KvizicTheme
 import io.ntole.kvizic.design.sound.Cue
 import io.ntole.kvizic.design.sound.cued
+import io.ntole.kvizic.howtoplay.Spot
+import io.ntole.kvizic.howtoplay.spot
 import io.ntole.kvizic.language.LocalLanguage
 import io.ntole.kvizic.language.LocalStrings
 import io.ntole.kvizic.language.failureText
@@ -224,7 +226,7 @@ fun HomeScreen(
             StageButton(
                 if (entry == Entry.Taking(EntryWay.QUICK_PLAY)) words.entering else words.quickPlay,
                 onClick = tapped("home.quick_play", onClick = actions.quickPlay),
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().spot(Spot.QUICK_PLAY),
                 size = ButtonSize.HERO,
                 enabled = !taking,
                 footer = {
@@ -253,7 +255,7 @@ fun HomeScreen(
                 StageButton(
                     words.joinByCode,
                     onClick = tapped("home.join_by_code", onClick = actions.joinByCode),
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f).spot(Spot.CODE),
                     kind = ButtonKind.SECONDARY,
                     icon = KvizicIcons.Keypad,
                     iconAbove = true,

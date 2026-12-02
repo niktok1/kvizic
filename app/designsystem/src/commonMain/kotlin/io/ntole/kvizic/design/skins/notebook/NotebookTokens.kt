@@ -93,6 +93,7 @@ internal val NotebookColors =
         gain = Color(0xFF16602C),
         loss = RedPen,
         focus = BlueMarker,
+        veil = Color(0xB8FBF8F0),
     )
 
 internal val NotebookType =

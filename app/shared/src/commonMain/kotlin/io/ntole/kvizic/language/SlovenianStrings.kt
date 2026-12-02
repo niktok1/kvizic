@@ -71,15 +71,22 @@ internal val SlovenianHowToPlayStrings: HowToPlayStrings =
         skip = "Preskoči",
         next = "Naprej",
         play = "Igraj",
+        joinTitle = "Vstopi v\u00A0igro",
+        joinBody =
+            "Hitra igra te takoj poveže z\u00A0drugimi. Ti je prijatelj poslal kodo? Vpiši jo tukaj. " +
+                "Povezavo samo odpri.",
+        roomTitle = "Igraj s\u00A0prijatelji",
+        roomBody = "Povabi jih ali jim pošlji kodo zgoraj. Začni, ko želiš, lahko tudi sam.",
         questionTitle = "Isto vprašanje za vse",
-        questionBody =
-            "Najprej preberi, nato izbiraj, dokler teče čas. Ko izbereš odgovor, vidiš, kaj so izbrali drugi.",
+        questionBody = "Najprej preberi, nato izbiraj, dokler teče čas.",
+        picksTitle = "Poglej, kdo kaj izbere",
+        picksBody = "Ko izbereš, vidiš, kaj so izbrali drugi.",
         pointsTitle = "Hitro in pravilno",
-        pointsBody = "Hitrejši odgovor prinese več točk, napačen jih odvzame. Če ne veš, preskoči.",
-        roomsTitle = "Kje igrati",
-        roomsBody =
-            "Hitra igra te takoj pripelje v\u00A0sobo z\u00A0drugimi. Ustvari svojo sobo za prijatelje in jim " +
-                "pošlji kodo. Solo je za vajo. V\u00A0sobi ni nikogar drugega? Začneš lahko tudi brez njih.",
+        pointsBody = "Hiter pravilen odgovor prinese največ točk, napačen jih odvzame. Lestvica pokaže, kdo vodi.",
+        sampleName = "Hitra Lisica",
+        sampleTopic = "Znanost",
+        sampleQuestion = "Kateri je največji planet Osončja?",
+        sampleAnswers = listOf("Jupiter", "Saturn", "Mars", "Venera"),
     )
 
 internal val SlovenianGameStrings: GameStrings =

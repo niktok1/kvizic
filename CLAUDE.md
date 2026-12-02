@@ -472,14 +472,18 @@ domain a pinned copy of `Country`.
   background with Compose's frame callback queued and no vsync to run it, so taps were heard and drew nothing
   for up to half a minute; one more frame callback ran it. For 5 s after every start the activity asks for an
   empty frame each 100 ms (`FrameNudge`), on every device: it is unknown which others do this, and it costs a tick.
-- **How to play** (the owner, 2026-11-27): three cards, swiped or stepped through (`HowToPlayScreen`): a question
-  read, then answered, the others' picks seen once locked in; the points and the minus; Quick play, a room of one's
-  own and solo, and that a player alone may start. A new install opens on them over Home (`HowToPlayViewModel.due`:
-  no `kvizic.how_to_play` kept and no session stored, so a player from before never sees them unasked), so the
-  guest is made, and Play Games asked, only once Home shows; a held seat or a room's link opens the room over them,
-  as from any screen. Kept as seen once shown; Settings' „Како се игра“ opens them again. Skip goes back, Play goes
-  Home. The Serbian words are the owner's; hr, bs, sl and mk await their native reviewers. No name step, no
-  analytics question, no country check, no tips in the room.
+- **How to play** (the owner, 2026-11-27; the game's own screens, 2026-12-02): five cards, swiped or stepped through
+  (`HowToPlayScreen`): getting into a game (Quick play, a friend's code or link), playing with friends (inviting,
+  starting, alone too), a question read in time, the others' picks, and the points with the minus and the board. Each
+  is the game's real screen drawn whole from a sample room in the player's language (`SceneScreen`: Home, the lobby,
+  a question, its picks, the reveal; silent, offline, no tap counted, a clock starting over as it runs out), under the
+  skin's `veil`, the part it tells of left clear and ringed (`Modifier.spot`, which does nothing outside the cards),
+  with a pinned bubble over it (`Explainer` with no `onBubbleTap`) holding the words, the dots, Skip and Next. A new
+  install opens on them over Home (`HowToPlayViewModel.due`: no `kvizic.how_to_play` kept and no session stored, so a
+  player from before never sees them unasked), so the guest is made, and Play Games asked, only once Home shows; a
+  held seat or a room's link opens the room over them, as from any screen. Kept as seen once shown; Settings' „Како
+  се игра“ opens them again. Skip goes back, Play goes Home. The words are drafts in a friend's voice; hr, bs, sl and
+  mk await their native reviewers. No name step, no analytics question, no country check, no tips in the room.
 
 ## 10. Design system decisions
 

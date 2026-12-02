@@ -38,6 +38,7 @@ import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.node.GlobalPositionAwareModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.toRect
@@ -96,8 +97,9 @@ fun rememberExplainer(): Explainer = rememberSaveable(saver = ExplainerSaver) { 
  *
  * A tap on the bubble calls [onBubbleTap]. A tap anywhere else in the box but on the element closes it, and still
  * reaches what it landed on; a tap on the element is the screen's own, which toggles. A screen reader hears the
- * bubble as one button, its words. The box belongs outside any scroll, so a scroll never cuts the bubble, which
- * follows its element.
+ * bubble as one button, its words. With no [onBubbleTap] the bubble is pinned: it takes no tap and stays open
+ * whatever is tapped, for a bubble whose [footer] has buttons of its own, and a screen reader hears its words as
+ * one text. The box belongs outside any scroll, so a scroll never cuts the bubble, which follows its element.
  */
 @Composable
 fun ExplainerBox(
@@ -105,13 +107,13 @@ fun ExplainerBox(
     explanationOf: (String) -> Explanation?,
     modifier: Modifier = Modifier,
     footer: @Composable ColumnScope.(key: String) -> Unit = {},
-    onBubbleTap: () -> Unit = explainer::close,
+    onBubbleTap: (() -> Unit)? = explainer::close,
     content: @Composable BoxScope.() -> Unit,
 ) {
     val key = explainer.open
     val explanation = key?.let(explanationOf)
     if (key != null && explanation == null) SideEffect { explainer.close() }
-    Box(modifier.pointerInput(explainer) { closeOnTapElsewhere(explainer) }) {
+    Box(if (onBubbleTap == null) modifier else modifier.pointerInput(explainer) { closeOnTapElsewhere(explainer) }) {
         content()
         if (key != null && explanation != null) {
             Bubble(explainer, key, explanation, { footer(key) }, onBubbleTap, Modifier.matchParentSize())
@@ -134,7 +136,7 @@ private fun Bubble(
     key: String,
     explanation: Explanation,
     footer: @Composable ColumnScope.() -> Unit,
-    onTap: () -> Unit,
+    onTap: (() -> Unit)?,
     modifier: Modifier,
 ) {
     val skin = KvizicTheme.skin
@@ -152,8 +154,13 @@ private fun Bubble(
             Column(
                 Modifier
                     .raised(look, skin.depth, skin.motion)
-                    .clickable(role = Role.Button, onClick = cued(Cue.TAP_SOFT, onTap))
-                    .padding(horizontal = space.md, vertical = space.sm),
+                    .then(
+                        if (onTap == null) {
+                            Modifier.semantics(mergeDescendants = true) {}
+                        } else {
+                            Modifier.clickable(role = Role.Button, onClick = cued(Cue.TAP_SOFT, onTap))
+                        },
+                    ).padding(horizontal = space.md, vertical = space.sm),
             ) {
                 explanation.title?.let { KvizicText(it, style = KvizicTheme.type.bodyStrong, color = words) }
                 KvizicText(explanation.text, style = KvizicTheme.type.body, color = words)

@@ -103,6 +103,7 @@ internal val BuzzersColors =
         gain = Color(0xFF5EDC8C),
         loss = Color(0xFFFF9478),
         focus = Color(0xFF52B7EA),
+        veil = Color(0xB815121B),
     )
 
 /** The podium's third step: copper, beside the winner's amber and the second's enamel. */

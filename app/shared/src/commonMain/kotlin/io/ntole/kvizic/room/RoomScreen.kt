@@ -104,6 +104,8 @@ import io.ntole.kvizic.design.skin.SkinMotion
 import io.ntole.kvizic.design.sound.Cue
 import io.ntole.kvizic.design.sound.LocalCues
 import io.ntole.kvizic.design.sound.cued
+import io.ntole.kvizic.howtoplay.Spot
+import io.ntole.kvizic.howtoplay.spot
 import io.ntole.kvizic.language.LocalLanguage
 import io.ntole.kvizic.language.LocalStrings
 import io.ntole.kvizic.language.fill
@@ -365,7 +367,7 @@ private fun LeaveDialog(
  * many more fit, so no words count them.
  */
 @Composable
-private fun Waiting(
+internal fun Waiting(
     state: LobbySessionState.InLobby,
     countdown: Deadline?,
     bursts: Map<String, Burst>,
@@ -404,7 +406,11 @@ private fun Waiting(
             } else {
                 BackTopBar(
                     onBack = onLeave,
-                    titleContent = { RoomCode(lobby, onCopy = { actions.copyCode(lobby.code) }) },
+                    titleContent = {
+                        Box(Modifier.spot(Spot.ROOM_CODE)) {
+                            RoomCode(lobby, onCopy = { actions.copyCode(lobby.code) })
+                        }
+                    },
                     actions =
                         if (editing) {
                             {
@@ -476,7 +482,7 @@ private fun Waiting(
                     StageButton(
                         words.invite,
                         onClick = tapped("room.share", onClick = invite),
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().spot(Spot.INVITE),
                         kind = ButtonKind.SECONDARY,
                         // Smaller than Start, which stays the one thing the lobby is for.
                         size = ButtonSize.SMALL,
@@ -493,7 +499,7 @@ private fun Waiting(
                         StageButton(
                             words.start,
                             onClick = tapped("room.start", onClick = actions.start),
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier.fillMaxWidth().spot(Spot.START),
                         )
                     }
 

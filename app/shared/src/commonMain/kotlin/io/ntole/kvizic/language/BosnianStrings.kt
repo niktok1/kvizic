@@ -68,14 +68,22 @@ internal val BosnianHowToPlayStrings: HowToPlayStrings =
         skip = "Preskoči",
         next = "Dalje",
         play = "Igraj",
+        joinTitle = "Uđi u igru",
+        joinBody =
+            "Brza igra te odmah spaja s drugima. Prijatelj ti je poslao ko\u0302d? Ukucaj ga ovdje. " +
+                "Link samo otvori.",
+        roomTitle = "Igraj s prijateljima",
+        roomBody = "Pozovi ih ili im pošalji ko\u0302d odozgo. Počni kad hoćeš, možeš i sam.",
         questionTitle = "Isto pitanje za sve",
-        questionBody = "Prvo pročitaj, pa biraj dok traje vrijeme. Kad odabereš odgovor, vidiš šta su drugi izabrali.",
+        questionBody = "Prvo pročitaj, pa biraj dok traje vrijeme.",
+        picksTitle = "Vidi ko šta bira",
+        picksBody = "Kad odabereš, vidiš šta su drugi izabrali.",
         pointsTitle = "Brzo i tačno",
-        pointsBody = "Brži odgovor donosi više bodova, netačan oduzima bodove. Ako ne znaš, preskoči.",
-        roomsTitle = "Gdje igrati",
-        roomsBody =
-            "Brza igra te odmah vodi u sobu s drugima. Napravi svoju sobu za društvo i pošalji im ko\u0302d. " +
-                "Solo je za vježbu. Nema drugih u sobi? Možeš početi i bez njih.",
+        pointsBody = "Brz tačan odgovor nosi najviše bodova, a netačan ih oduzima. Tabela pokazuje ko vodi.",
+        sampleName = "Brza Lisica",
+        sampleTopic = "Nauka",
+        sampleQuestion = "Koja je najveća planeta Sunčevog sistema?",
+        sampleAnswers = listOf("Jupiter", "Saturn", "Mars", "Venera"),
     )
 
 internal val BosnianGameStrings: GameStrings =
