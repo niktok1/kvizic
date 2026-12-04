@@ -318,7 +318,7 @@ class DefaultModerationRepositoryTest {
         }
 
     @Test
-    fun `the bots are turned on or off through their route, and the answer is how they stand`() =
+    fun `the bots are turned on or off through their route and the answer is how they stand`() =
         runTest {
             answer = { Answer.Json(KvizicJson.encodeToString(AdminBotsDto(enabled = false, available = true))) }
 
