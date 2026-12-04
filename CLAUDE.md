@@ -121,12 +121,19 @@ client release, no change to what players' clients read.
   does: no new room, and the bots leave once nobody is in theirs. The director (`BotDirector`) opens a public
   room only while no person waits in one, mostly by day (Europe/Belgrade), then stays away 8 to 35 min; a second bot joins
   a room one time in three. Rooms stay 15 to 25 min without company.
-- **Human on purpose** (the owner: as human as possible): 40 fixed personas (`BotPersonas`) with a name in the styles real
-  players have (a name, `name_92`, a guest's nickname), a guest's kind of id, and a level that climbs with the days since
+- **Company for a person alone** (the owner, 2026-12-04): a bot also sits down as a guest in a public room where one person
+  waits alone (Quick play's rooms too, never a private one), after a minute or two, in two rooms of three by day and few
+  at night, never with the same person twice in 20 min. It takes the person's country, since every member's country picks
+  the questions. A guest leaves the hosting to the person, plays 1 to 3 games and goes a few seconds after the last
+  person; hosting that passes to it with people there it uses as a host would. Both kinds share `BOTS`.
+- **Human on purpose** (the owner: as human as possible): 40 fixed personas (`BotPersonas`) named as real players are
+  (the owner, 2026-12-04, from prod's names: most players are on Play Games, and most of those keep the name Google
+  makes): about half Google's kind, two English words and a number („WittyBadger504“), some a tag of their own
+  („JocaPro“, „Pera1997“), some a guest's nickname, no word used twice; a guest's kind of id, and a level that climbs with the days since
   2026-12-04, so a regular meets the same player again. A bot plays a little under the average player (the difficulty's
   typical share times 0.78 to 0.95, better or worse by topic), answers after a spread of think times, sometimes lets a
   question run out or passes, reacts to a reveal now and then (never twice in three questions), changes a setting while it
-  waits, starts the game, hands the room over or nudges, goes back to the room after a game, and leaves after 2 to 4
+  waits, starts the game, hands the room over one time in five or nudges, goes back to the room after a game, and leaves after 2 to 4
   games or when 3 people are in.
 - **A bot is in no record kept.** It has no `players` row, and `Lobby` leaves it out of the `GameRecord` (its line, its
   answers, the silences and passes it made, the spectators), so it adds nothing to question stats, `match_players`,
@@ -137,6 +144,8 @@ client release, no change to what players' clients read.
   `LobbyRegistry.live`), `humansOnline` is what `BOTS_OFF_AT` reads, and a bot has no account to push for. The players'
   own counts (`presence`) include them, so Home and the list agree. The client's `game_finished` event counts a bot
   among `players`: a bot looks like a player on the wire, so the client cannot tell.
+- A host that waits alone sends `stay` now and then, as any member may: otherwise, idle past `afkHost`, it handed the
+  room to the first person in at once (`handOverAbsentHost`), every time.
 - The terms page says a public room may get a computer player. Before prod, check Play's deceptive behaviour policy.
 
 ## 7. Game rules (defaults; server config, `GameTimings`, `ScoringRules`)

@@ -11,6 +11,7 @@ import io.ntole.kvizic.server.lobby.Joined
 import io.ntole.kvizic.server.lobby.Lobby
 import io.ntole.kvizic.server.lobby.LobbyCommand
 import io.ntole.kvizic.server.lobby.LobbyRegistry
+import io.ntole.kvizic.server.lobby.LobbySummary
 import io.ntole.kvizic.server.shop.Shop
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineName
@@ -27,6 +28,7 @@ import java.util.concurrent.atomic.AtomicInteger
 import kotlin.random.Random
 import kotlin.time.ComparableTimeMark
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
@@ -36,7 +38,9 @@ import kotlin.time.TimeSource
  * Keeps a public room open now and then while the game is young, so a player who looks for company finds
  * someone: at most [BotConfig.rooms] rooms at once, never while a person already waits in a public room, at the
  * hours people play and with long gaps, so the same name is not always there. Now and then a second computer
- * player joins a room. All of it stops when the moderator turns the [switch] off or once [BotConfig.offAtOnline]
+ * player joins a room, and one sits down beside a person who has waited alone in a public room for a minute or
+ * two, from the person's country, never the same person twice in 20 minutes. Both kinds share the
+ * [BotConfig.rooms]. All of it stops when the moderator turns the [switch] off or once [BotConfig.offAtOnline]
  * people are online: no new room opens and the computer players leave a room as soon as nobody is in it.
  */
 class BotDirector(
@@ -52,6 +56,8 @@ class BotDirector(
 ) {
     private val rooms = ConcurrentHashMap<String, AtomicInteger>()
     private val busy = ConcurrentHashMap.newKeySet<String>()
+    private val lone = HashMap<String, ComparableTimeMark>()
+    private val keptCompany = HashMap<String, ComparableTimeMark>()
 
     @Volatile
     private var quietUntil: ComparableTimeMark = timeSource.markNow()
@@ -74,9 +80,11 @@ class BotDirector(
         }
 
     private suspend fun tick() {
-        if (registry.draining || isRetired() || rooms.size >= config.rooms) return
-        if (timeSource.markNow() < quietUntil || random.nextInt(100) >= openChance(hour())) return
-        if (registry.publicList().any { !it.inGame && it.hasRoom && it.humansConnected.isNotEmpty() }) return
+        if (registry.draining || isRetired()) return
+        val waiting = registry.publicRooms().filter { !it.inGame && it.hasRoom }
+        keepCompany(waiting)
+        if (rooms.size >= config.rooms || timeSource.markNow() < quietUntil) return
+        if (random.nextInt(100) >= openChance(hour()) || waiting.any { it.humansConnected.isNotEmpty() }) return
         val persona = pick { true } ?: return
         val lobby = seat(persona) { registry.create(persona.seat(clock()), roomSettings(persona), LobbyKind.PUBLIC) }
         quietUntil = timeSource.markNow() + between(MIN_GAP_OPEN, MAX_GAP_OPEN)
@@ -84,6 +92,31 @@ class BotDirector(
             scope.launch {
                 delay(between(MIN_SECOND, MAX_SECOND))
                 addSecond(lobby, persona)
+            }
+        }
+    }
+
+    private suspend fun keepCompany(waiting: List<LobbySummary>) {
+        val alone = waiting.filter { it.bots.isEmpty() && it.seatsTaken == 1 && it.humansConnected.size == 1 }
+        lone.keys.retainAll(alone.map { it.code }.toSet())
+        val now = timeSource.markNow()
+        keptCompany.values.removeAll { now - it >= SAME_PERSON_GAP }
+        for (room in alone) {
+            val person = room.humansConnected.single()
+            val due =
+                lone.getOrPut(room.code) {
+                    val wanted = person !in keptCompany && random.nextInt(100) < joinChance(hour())
+                    now + if (wanted) between(MIN_JOIN_WAIT, MAX_JOIN_WAIT) else NEVER
+                }
+            if (due > now || rooms.size >= config.rooms || person in keptCompany) continue
+            val persona = pick { it.country in room.connectedCountries } ?: continue
+            try {
+                seat(persona, guest = true) { registry.join(persona.seat(clock()), room.code) }
+                keptCompany[person] = now
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failed: Exception) {
+                log.info("bots: no company for room ${room.code}: ${failed::class.simpleName}")
             }
         }
     }
@@ -106,6 +139,7 @@ class BotDirector(
 
     private suspend fun seat(
         persona: BotPersona,
+        guest: Boolean = false,
         take: suspend () -> Joined,
     ): Lobby {
         busy += persona.id
@@ -119,7 +153,7 @@ class BotDirector(
         val lobby = joined.lobby
         rooms.computeIfAbsent(lobby.code) { AtomicInteger() }.incrementAndGet()
         val bot =
-            BotPlayer(persona, lobby, scope, timeSource, Random(random.nextLong()), ::isRetired) {
+            BotPlayer(persona, lobby, scope, timeSource, Random(random.nextLong()), guest, ::isRetired) {
                 gone(persona, lobby.code)
             }
         bot.start()
@@ -168,6 +202,8 @@ class BotDirector(
         )
     }
 
+    private fun joinChance(hour: Int): Int = if (hour in 0..6) 15 else 67
+
     private fun openChance(hour: Int): Int =
         when (hour) {
             in 0..6 -> 5
@@ -187,6 +223,10 @@ class BotDirector(
         val MAX_GAP_CLOSED = 35.minutes
         val MIN_SECOND = 45.seconds
         val MAX_SECOND = 180.seconds
+        val MIN_JOIN_WAIT = 20.seconds
+        val MAX_JOIN_WAIT = 60.seconds
+        val SAME_PERSON_GAP = 20.minutes
+        val NEVER = 365.days
         const val SECOND_BOT = 35
         const val TOPICS_CHANCE = 25
         const val NO_MINUS_CHANCE = 20

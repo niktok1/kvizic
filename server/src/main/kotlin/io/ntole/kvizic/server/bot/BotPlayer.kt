@@ -36,8 +36,10 @@ import kotlin.time.TimeSource
  * a person takes, and acts through the commands a client sends, so the lobby treats it as any member. It hosts
  * and waits for company, hands the room over or starts the game once someone comes, plays a little under an
  * average player, now and then reacts, goes back to the room after a game, and leaves after a few games or once
- * the room has people enough. Everything it learns it learns as a client does, but the right answer of a question,
- * which the lobby tells it ([InsiderConnection]) and it gets wrong as often as a person would.
+ * the room has people enough. As a [guest] it sits down beside a person who waits alone in a public room instead:
+ * it leaves the hosting to them, plays fewer games and goes as soon as no person is left. Everything it learns it
+ * learns as a client does, but the right answer of a question, which the lobby tells it ([InsiderConnection]) and
+ * it gets wrong as often as a person would.
  */
 class BotPlayer(
     private val persona: BotPersona,
@@ -45,6 +47,7 @@ class BotPlayer(
     private val scope: CoroutineScope,
     private val timeSource: TimeSource.WithComparableMarks,
     private val random: Random,
+    private val guest: Boolean,
     private val retired: () -> Boolean,
     private val onDone: () -> Unit,
 ) : InsiderConnection {
@@ -92,7 +95,7 @@ class BotPlayer(
     private var done = false
     private val joinedAt = timeSource.markNow()
     private val stays = random.nextInt(MIN_STAY_MINUTES, MAX_STAY_MINUTES).minutes
-    private val maxGames = random.nextInt(MIN_GAMES, MAX_GAMES + 1)
+    private val maxGames = if (guest) random.nextInt(1, GUEST_GAMES + 1) else random.nextInt(MIN_GAMES, MAX_GAMES + 1)
 
     /** Begins listening: call before the lobby is told of the connection. */
     fun start() {
@@ -143,7 +146,9 @@ class BotPlayer(
 
             is ServerMessage.MemberLeft -> {
                 members.remove(message.player)
-                if (humans().isEmpty() && phase != Phase.WAITING) later(pause(2, 8)) { if (humans().isEmpty()) leave() }
+                if (humans().isEmpty() && (guest || phase != Phase.WAITING)) {
+                    later(pause(2, 8)) { if (humans().isEmpty()) leave() }
+                }
             }
 
             is ServerMessage.HostChanged -> {
@@ -358,8 +363,9 @@ class BotPlayer(
 
     private fun checkIdle() {
         if (done || leaving) return
-        val aloneLongEnough = humans().isEmpty() && (joinedAt.elapsedNow() >= stays || retired())
+        val aloneLongEnough = humans().isEmpty() && (guest || joinedAt.elapsedNow() >= stays || retired())
         if (phase == Phase.WAITING && aloneLongEnough) return leave()
+        if (phase == Phase.WAITING && host == persona.id && humans().isEmpty()) say(ClientMessage.Stay)
         later(pause(50, 80)) { checkIdle() }
     }
 
@@ -407,6 +413,7 @@ class BotPlayer(
         const val MAX_STAY_MINUTES = 26
         const val MIN_GAMES = 2
         const val MAX_GAMES = 4
+        const val GUEST_GAMES = 3
         const val LEAVE_AT_HUMANS = 3
         const val MAX_NUDGES = 2
         const val MAX_WAITS = 8

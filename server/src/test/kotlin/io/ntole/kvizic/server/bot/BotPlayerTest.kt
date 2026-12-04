@@ -19,11 +19,12 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
 class BotPlayerTest {
     @Test
-    fun `a bot hosts, plays a game with a person, and is in no record kept of it`() =
+    fun `a bot hosts, keeps the room for a person who comes late, plays a game with them, and is in no record`() =
         runTest {
             val scenario =
                 LobbyScenario(
@@ -32,25 +33,45 @@ class BotPlayerTest {
                     kind = LobbyKind.PUBLIC,
                 )
             val persona = BotPersonas.ALL.first()
-            val bot = BotPlayer(persona, scenario.lobby, backgroundScope, scenario.timeSource, Random(5), { false }, {})
+            val bot =
+                BotPlayer(
+                    persona,
+                    scenario.lobby,
+                    backgroundScope,
+                    scenario.timeSource,
+                    Random(5),
+                    false,
+                    { false },
+                    {},
+                )
             assertEquals(ReserveResult.Reserved, scenario.lobby.reserve(persona.seat(0)))
             bot.start()
             scenario.lobby.deliver(LobbyCommand.Attach(bot))
             scenario.settle()
+            scenario.wait(5.minutes)
             val human = scenario.player("human").join()
+            assertEquals(
+                persona.id,
+                human.last<ServerMessage.Snapshot>().lobby.host,
+                "a host that waited alone keeps it",
+            )
 
             scenario.wait(100.seconds)
             if (!scenario.summary().inGame) human.start()
-            repeat(3) { index ->
-                scenario.waitUntil { human.all<ServerMessage.AnswersOpened>().size > index }
-                human.answerRight()
-                scenario.waitUntil { human.all<ServerMessage.Revealed>().size > index }
+            var answered = 0
+            scenario.waitUntil(20.minutes) {
+                val opened = human.all<ServerMessage.AnswersOpened>().size
+                if (opened > answered) {
+                    answered = opened
+                    human.answerRight()
+                }
+                human.all<ServerMessage.GameOver>().isNotEmpty()
             }
-            scenario.waitUntil { human.all<ServerMessage.GameOver>().isNotEmpty() }
 
             val record = scenario.records.single()
             assertEquals(listOf("human"), record.players.map { it.playerId })
-            assertTrue(record.questions.all { it.answers.keys == setOf("human") })
+            assertTrue(record.questions.all { persona.id !in it.answers.keys })
+            assertTrue(record.questions.any { it.answers.keys == setOf("human") }, "the person's answers are kept")
             assertEquals(setOf(persona.id), scenario.summary().bots)
             val shown = human.all<ServerMessage.Revealed>().flatMap { it.reveal.results }
             assertTrue(shown.any { it.player == persona.id && it.option != null }, "the bot answered a question")

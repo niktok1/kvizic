@@ -72,17 +72,31 @@ object BotPersonas {
     private val WEIGHTS =
         listOf(Country.RS to 60, Country.HR to 12, Country.BA to 10, Country.SI to 6, Country.MK to 6, Country.ME to 6)
 
-    private val FIRST_NAMES =
+    private val ADJECTIVES =
+        (
+            "Brave Gentle Curious Quiet Hidden Polite Rapid Silent Lucky Fuzzy Tidy Wobbly Crisp Mellow Rustic Shiny " +
+                "Sleepy Witty Humble Vivid Breezy Frozen Cosmic Rugged Peculiar Tender Hasty Ancient Modest Sincere " +
+                "Mild Distant Gradual Hollow Spare Valid"
+        ).split(' ')
+
+    private val NOUNS =
+        (
+            "Walrus Lantern Teapot Harbor Comet Pickle Meadow Biscuit Falcon Pebble Orchard Compass Muffin Canyon " +
+                "Puzzle Kettle Badger Ribbon Glacier Pancake Voyage Cactus Banjo Pigeon Saddle Turnip Riddle Anchor " +
+                "Paradox Courtesy Momentum Notion Ledger Verdict Mileage Outcome Pastry Uncle"
+        ).split(' ')
+
+    private val STEMS =
         mapOf(
             Country.RS to
-                "Marko Nikola Stefan Luka Milica Jelena Ana Teodora Nemanja Dušan Ivana Jovana Filip Mihailo " +
-                "Katarina Aleksa Sara Vuk Petar Maja",
-            Country.HR to "Ivan Matej Ivo Lana Tea Mia Josip Karlo Petra Ante Marta Luka",
-            Country.BA to "Amra Emir Kenan Lejla Dino Nermin Selma Haris Adnan Amina Tarik",
-            Country.SI to "Nejc Žiga Maja Tina Jure Katja Tjaša Anže Rok Špela Urša",
-            Country.MK to "Мартин Стефан Ана Јована Дарко Билјана Игор Марија Филип Горан",
-            Country.ME to "Luka Nikola Milena Vasilije Jovana Andrija Marija Stevan Anja",
-        ).mapValues { (_, names) -> names.split(' ') }
+                "Gile Pera Žika Mare Cane Bane Sale Zoki Dule Kiki Joca Peđa Đole Miki Tasa Vule Cile Gaga Steva " +
+                "Kvizoman Znalac Mudrijaš Lale Neša",
+            Country.HR to "Ivek Pero Jura Kreše Tonči Mate Duje Frane Šime Bruno",
+            Country.BA to "Dado Keno Hari Adi Dino Ena Nedžo Mirza Edo Lejla",
+            Country.SI to "Jaka Žiga Miha Gašper Luka Nika Tilen Brina",
+            Country.MK to "Аце Гоце Даце Бобе Ристе Вики Зоки Фиданче",
+            Country.ME to "Vuko Mirko Bato Ljubo Šćepan Đuro Rade Mićo",
+        ).mapValues { (_, stems) -> stems.split(' ') }
 
     val ALL: List<BotPersona> = build(Random(SEED))
     val IDS: Set<String> = ALL.map { it.id }.toSet()
@@ -91,11 +105,23 @@ object BotPersonas {
         val frames = Shop.ITEMS.filter { it.kind == ShopItemKind.FRAME }.map { it.id }
         val crowns = Shop.ITEMS.filter { it.kind == ShopItemKind.CROWN }.map { it.id }
         val taken = mutableSetOf<String>()
+        val adjectives = ADJECTIVES.shuffled(random).toMutableList()
+        val nouns = NOUNS.shuffled(random).toMutableList()
+        val stems = STEMS.mapValues { (_, all) -> all.shuffled(random).toMutableList() }
         return List(SIZE) {
             val country = weighted(random)
             val avatar = Avatars.ALL.random(random)
-            var name = nameFor(country, avatar, random)
-            while (!taken.add(name)) name = nameFor(country, avatar, random)
+            val ownStems = stems.getValue(country)
+            var name: String
+            do {
+                val roll = random.nextInt(100)
+                name =
+                    when {
+                        roll < 45 && adjectives.isNotEmpty() -> adjectives.draw() + nouns.draw() + number(random)
+                        roll < 75 && ownStems.isNotEmpty() -> tag(ownStems.draw(), random)
+                        else -> Nicknames.forAvatar(avatar, random)
+                    }
+            } while (!taken.add(name))
             val level = 2 + (random.nextDouble().pow(1.7) * 11).toInt()
             BotPersona(
                 id = idFrom(random),
@@ -127,22 +153,51 @@ object BotPersonas {
         return Country.RS
     }
 
-    private fun nameFor(
-        country: Country,
-        avatar: String,
-        random: Random,
-    ): String {
-        val first = FIRST_NAMES.getValue(country).random(random)
-        val year = if (random.nextBoolean()) "${random.nextInt(85, 100)}" else "0${random.nextInt(0, 10)}"
-        return when (random.nextInt(100)) {
-            in 0..29 -> first
-            in 30..44 -> "$first ${('A'..'Z').random(random)}."
-            in 45..59 -> "${first.lowercase()}_$year"
-            in 60..69 -> "$first$year"
-            in 70..79 -> first.lowercase()
-            else -> Nicknames.forAvatar(avatar, random)
-        }
+    private fun MutableList<String>.draw(): String = removeAt(lastIndex)
+
+    private fun number(random: Random): Int {
+        val digits = listOf(1, 2, 2, 3, 3, 3, 4, 5).random(random)
+        return random.nextInt(10.0.pow(digits - 1).toInt(), 10.0.pow(digits).toInt())
     }
+
+    private fun tag(
+        stem: String,
+        random: Random,
+    ): String =
+        when (random.nextInt(6)) {
+            0 -> {
+                "${stem}Pro"
+            }
+
+            1 -> {
+                "${stem.lowercase()}${random.nextInt(1, 300)}"
+            }
+
+            2 -> {
+                "$stem${random.nextInt(1995, 2013)}"
+            }
+
+            3 -> {
+                "${stem}zz"
+            }
+
+            4 -> {
+                stem
+                    .mapIndexed { index, letter ->
+                        if (index % 2 ==
+                            0
+                        ) {
+                            letter.uppercaseChar()
+                        } else {
+                            letter
+                        }
+                    }.joinToString("")
+            }
+
+            else -> {
+                stem.lowercase()
+            }
+        }
 
     private const val VERSION_MASK = -0xf001L
     private const val VERSION_4 = 0x4000L

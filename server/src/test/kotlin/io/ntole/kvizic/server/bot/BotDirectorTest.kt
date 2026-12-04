@@ -1,11 +1,19 @@
 package io.ntole.kvizic.server.bot
 
+import io.ntole.kvizic.core.lobby.LobbyKind
+import io.ntole.kvizic.core.lobby.LobbySettingsDto
+import io.ntole.kvizic.core.lobby.Visibility
+import io.ntole.kvizic.core.protocol.ClientMessage
+import io.ntole.kvizic.core.region.Country
 import io.ntole.kvizic.server.admin.LiveCounts
 import io.ntole.kvizic.server.config.BotConfig
 import io.ntole.kvizic.server.lobby.GameTimings
+import io.ntole.kvizic.server.lobby.LobbyCommand
 import io.ntole.kvizic.server.lobby.LobbyLimits
 import io.ntole.kvizic.server.lobby.LobbyRegistry
 import io.ntole.kvizic.server.lobby.PickResult
+import io.ntole.kvizic.server.lobby.Seat
+import io.ntole.kvizic.server.lobby.TestConnection
 import io.ntole.kvizic.server.rules.ScoringRules
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
@@ -15,6 +23,7 @@ import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.ZERO
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
@@ -58,6 +67,34 @@ class BotDirectorTest {
             advanceTimeBy(10.minutes)
             runCurrent()
             assertEquals(1, switched.publicList().size)
+        }
+
+    @Test
+    fun `a person alone in a public room gets a computer player from their country, who leaves with them`() =
+        runTest {
+            val open = registry()
+            val seat = Seat("person", "session-person", "Пера", "fox", country = Country.HR)
+            val lobby = open.create(seat, LobbySettingsDto(visibility = Visibility.PUBLIC), LobbyKind.PUBLIC).lobby
+            val socket = TestConnection(1, "person", "session-person")
+            lobby.deliver(LobbyCommand.Attach(socket))
+            director(open).start()
+            var waited = ZERO
+            while (lobby.summary.value.bots
+                    .isEmpty() && waited < 10.minutes
+            ) {
+                advanceTimeBy(5.seconds)
+                runCurrent()
+                waited += 5.seconds
+            }
+
+            val bot = BotPersonas.ALL.single { it.id in lobby.summary.value.bots }
+            assertEquals(Country.HR, bot.country)
+            assertTrue(waited >= 20.seconds, "a person waits a while first")
+            assertEquals(1, open.publicRooms().size, "and no room of its own opens beside theirs")
+            lobby.send(LobbyCommand.FromClient(socket, ClientMessage.Leave, testScheduler.timeSource.markNow(), ZERO))
+            advanceTimeBy(30.seconds)
+            runCurrent()
+            assertTrue(open.publicRooms().isEmpty(), "the computer player left with the person")
         }
 
     private fun TestScope.director(
