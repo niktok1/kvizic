@@ -10,9 +10,10 @@ package io.ntole.kvizic.core.network
  * Every key the game keeps starts with `kvizic.`, so nothing of another app's that shares the storage (a
  * browser origin's, say) is ever read or written.
  *
- * Security note: the platform implementations use ordinary preference storage, not the Keychain or
+ * Security note: Android, the desktop and the web use ordinary preference storage, not
  * EncryptedSharedPreferences. That is enough for a game that stores nothing personal: the one credential
- * kept is the session's refresh token, and no password exists.
+ * kept is the session's refresh token, and no password exists. iOS uses the Keychain, so that a guest
+ * outlives a reinstall there.
  */
 public interface TokenStorage {
     public fun read(key: String): String?

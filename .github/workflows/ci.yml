@@ -319,7 +319,7 @@ jobs:
         if: failure() && steps.image.outputs.present == 'true'
         run: docker logs kvizic-server
 
-  # The only place iOS is linked, tested and built as an app: the development machine has no Xcode.
+  # Where CI links, tests and builds iOS as an app.
   ios:
     runs-on: macos-latest
     timeout-minutes: 45

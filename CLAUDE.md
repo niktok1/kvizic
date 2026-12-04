@@ -474,7 +474,7 @@ domain a pinned copy of `Country`.
   prod build signed with the debug key got DEVELOPER_ERROR on 2026-10-03, so that key is no longer, or never was,
   on `io.ntole.kvizic`'s credential: sign in with a Play-installed build, or add it again.
 - **Phones play upright** (the owner, 2026-10-02): Android's activity is portrait and the iPhone takes
-  portrait alone; the game is laid out for a phone's height. iPads, desktop and the web take any shape, and
+  portrait alone; the game is laid out for a phone's height. iPads run the iPhone app, desktop and the web take any shape, and
   Android 16 lets a large screen turn the app anyway, where the content keeps its width (`contentWidth`).
 - **The system bars are the game's** (the owner, 2026-11-30): on Android both are see-through with light icons
   (`SystemBarStyle.dark`), the stage drawn under them, whatever the phone's light or dark setting. The three-button
@@ -495,6 +495,16 @@ domain a pinned copy of `Country`.
   held seat or a room's link opens the room over them, as from any screen. Kept as seen once shown; Settings' „Како
   се игра“ opens them again. Skip goes back, Play goes Home. The words are drafts in a friend's voice; hr, bs, sl and
   mk await their native reviewers. No name step, no analytics question, no country check, no tips in the room.
+- **iOS** (the owner, 2026-12-03; first run on a simulator against dev the same day): Release is `io.ntole.kvizic` on
+  prod, Debug `io.ntole.kvizic.dev` „Kvizic Dev“ on dev, so both sit on one phone as Android's flavors do
+  (`Config.xcconfig`; a git-ignored `Local.xcconfig` may set `KVIZIC_ENV[config=Debug]=local`). The home screen says
+  Квизић, Квизиќ in Macedonian (`mk.lproj`), and `CFBundleLocalizations` names the game's languages for the store.
+  iPhone only, from iOS 17. The session and settings are kept in the Keychain (`IosTokenStorage`), so a guest outlives
+  a reinstall. `PrivacyInfo.xcprivacy` declares what `privacy.html` says is collected and the one reason the Release
+  binary needs, file timestamps (`stat`, C617.1). The app is always dark (`UIUserInterfaceStyle`), so the keyboard
+  and the share sheet match the stage. A swipe in from the left edge is the system back. Guests
+  only: no Game Center or Sign in with Apple yet. The update screen's button opens the App Store page once
+  `KVIZIC_APP_STORE_ID` in `Config.xcconfig` holds the app's id, and none shows while it is blank.
 
 ## 10. Design system decisions
 
@@ -723,6 +733,11 @@ the Mac); LAUNCH.md §10 has the owner's one-time steps.
 `assembleDevRelease` (`io.ntole.kvizic.dev`, against dev) signed with the owner's own debug keystore (a secret;
 its SHA-1 `88:5F:…:A3:4A` is on the Play Games credential for `.dev`, so Play Games signs in), and sends it
 through Firebase App Distribution to the group `owner`; off until `FIREBASE_APP_ID_DEV` is set.
+**iOS releases** (the owner, 2026-12-03): by hand from the Mac, the shared `iosApp` scheme archived in Xcode and
+distributed to App Store Connect; a TestFlight build is that Release build, so it plays on prod. The Apple Developer
+Program is the owner's, as an individual; the Team ID goes in `Config.xcconfig` once enrolled, and the App Store ID
+there once App Store Connect gives one, before the first upload, so every build in the store can send a player to
+it. The 6.9 inch screenshots are `StoreShotsTest`'s `app-store-shot-*`. No workflow yet.
 
 ## 12. Verifying
 
@@ -739,8 +754,8 @@ for the next `renderAt` or `settle`: run at once there, the sign's flicker deadl
 the hang `design-tests` showed now and then, 2026-11-28),
 `clients` (the desktop and web targets), `android` (a debug flavor, the release build through R8, release
 signing), `server-postgres`, `docker-smoke`, `ios`. Locally:
-`./gradlew ktlintCheck` and the module tests; iOS needs full Xcode, so compile with
-`:app:shared:compileKotlinIosSimulatorArm64` and let CI link; Kotlin/Native refuses a comma in a common
+`./gradlew ktlintCheck` and the module tests; the Mac has Xcode 27.2 (2026-12-03), so iOS builds and runs here
+too: the `iosApp` scheme for a simulator (Debug, dev) or `generic/platform=iOS` (Release, prod); Kotlin/Native refuses a comma in a common
 test's name, so compile `compileTestKotlinIosSimulatorArm64` before pushing one. `KVIZIC_DESIGN_DIR=<dir>`
 makes the draw tests write PNGs to look at. The draw tests also draw at a phone's large font, 130%
 (`Density(1f, 1.3f)`): Home, the lobby, the room's dialogs, the reveal and the results (in every language); `cutTexts()` finds a text past its

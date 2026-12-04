@@ -13,7 +13,7 @@ class UpdateButton(
 
 /** What the update screen's button does, and so what it says. */
 enum class UpdateWay {
-    /** Opens the game's page in the store: Android's Play Store. */
+    /** Opens the game's page in the store: the Play Store or the App Store. */
     STORE,
 
     /** Loads the page again, which fetches the new build: the web's. */
@@ -21,8 +21,8 @@ enum class UpdateWay {
 }
 
 /**
- * This platform's way to the new version, or null where the app has none to offer: on the desktop and on
- * iOS, for now, whose builds are not in a store yet.
+ * This platform's way to the new version, or null where the app has none to offer: on the desktop, whose
+ * builds are in no store, and on iOS until the build knows its App Store id.
  */
 @Composable
 internal expect fun rememberUpdateButton(): UpdateButton?

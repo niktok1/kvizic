@@ -4,11 +4,36 @@
 <dict>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>sr</string>
+		<string>sr-Latn</string>
+		<string>hr</string>
+		<string>bs</string>
+		<string>sl</string>
+		<string>mk</string>
+		<string>en</string>
+	</array>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
+	<key>KVIZIC_APP_STORE_ID</key>
+	<string>$(KVIZIC_APP_STORE_ID)</string>
 	<key>KVIZIC_ENV</key>
 	<string>$(KVIZIC_ENV)</string>
 	<key>KVIZIC_POSTHOG_KEY</key>
 	<string>$(KVIZIC_POSTHOG_KEY)</string>
 	<key>KVIZIC_POSTHOG_HOST</key>
 	<string>$(KVIZIC_POSTHOG_HOST)</string>
+	<key>UILaunchScreen</key>
+	<dict>
+		<key>UIColorName</key>
+		<string>LaunchBackground</string>
+	</dict>
+	<key>UIStatusBarStyle</key>
+	<string>UIStatusBarStyleLightContent</string>
+	<key>UIUserInterfaceStyle</key>
+	<string>Dark</string>
+	<key>UIViewControllerBasedStatusBarAppearance</key>
+	<false/>
 </dict>
 </plist>

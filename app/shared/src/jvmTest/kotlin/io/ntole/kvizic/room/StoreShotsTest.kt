@@ -26,13 +26,15 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * Google Play's phone screenshots, 1080 by 1920: Home, the lobby, a question with the picks on its tiles, the
- * reveal and the results, drawn by the game itself from the screens' tests' room. With `KVIZIC_DESIGN_DIR`
- * set, each is written there as `store-shot-<n>-<name>.png`, to upload in this order.
+ * The stores' phone screenshots, Google Play's 1080 by 1920 and the App Store's 6.9 inch iPhone's 1320 by 2868:
+ * Home, the lobby, a question with the picks on its tiles, the reveal and the results, drawn by the game
+ * itself from the screens' tests' room. With `KVIZIC_DESIGN_DIR` set, each is written there as
+ * `store-shot-<n>-<name>.png` for Play and `app-store-shot-<n>-<name>.png` for the App Store, to upload in
+ * this order.
  */
 class StoreShotsTest {
     @Test
-    fun `the store's screenshots are drawn at a phone's full resolution`() {
+    fun `the stores' screenshots are drawn at a phone's full resolution`() {
         val named = lobby(settings = LobbySettings(name = "Петак у осам", visibility = LobbyVisibility.PUBLIC))
         val onResults = MEMBERS.map { if (it.playerId == YOU) it.copy(onResults = true) else it }
         val shots: List<Pair<String, @Composable () -> Unit>> =
@@ -68,26 +70,28 @@ class StoreShotsTest {
                 },
                 "results" to { room(inLobby(GamePhase.Waiting(RESULTS), lobby = lobby(members = onResults))) },
             )
-        shots.forEachIndexed { index, (name, content) ->
-            val scene =
-                ImageComposeScene(
-                    width = WIDTH * SCALE,
-                    height = HEIGHT * SCALE,
-                    density = Density(SCALE.toFloat()),
-                    coroutineContext = testThread(),
-                ) {
-                    GameTheme(Language.DEFAULT) { Stage(Modifier.fillMaxSize()) { content() } }
+        PHONES.forEach { phone ->
+            shots.forEachIndexed { index, (name, content) ->
+                val scene =
+                    ImageComposeScene(
+                        width = phone.width * SCALE,
+                        height = phone.height * SCALE,
+                        density = Density(SCALE.toFloat()),
+                        coroutineContext = testThread(),
+                    ) {
+                        GameTheme(Language.DEFAULT) { Stage(Modifier.fillMaxSize()) { content() } }
+                    }
+                try {
+                    val image = scene.renderSettled()
+                    assertEquals(phone.width * SCALE to phone.height * SCALE, image.width to image.height, name)
+                    System.getenv("KVIZIC_DESIGN_DIR")?.takeIf { it.isNotBlank() }?.let(::File)?.let { directory ->
+                        directory.mkdirs()
+                        File(directory, "${phone.prefix}-${index + 1}-$name.png")
+                            .writeBytes(checkNotNull(image.encodeToData()).bytes)
+                    }
+                } finally {
+                    scene.close()
                 }
-            try {
-                val image = scene.renderSettled()
-                assertEquals(WIDTH * SCALE to HEIGHT * SCALE, image.width to image.height, name)
-                System.getenv("KVIZIC_DESIGN_DIR")?.takeIf { it.isNotBlank() }?.let(::File)?.let { directory ->
-                    directory.mkdirs()
-                    File(directory, "store-shot-${index + 1}-$name.png")
-                        .writeBytes(checkNotNull(image.encodeToData()).bytes)
-                }
-            } finally {
-                scene.close()
             }
         }
     }
@@ -96,11 +100,16 @@ class StoreShotsTest {
     private fun room(state: io.ntole.kvizic.core.domain.lobby.LobbySessionState.InLobby) =
         RoomScreen(state, TOPICS, note = null, bursts = emptyMap(), actions = RoomActions())
 
+    private class Phone(
+        val prefix: String,
+        val width: Int,
+        val height: Int,
+    )
+
     private companion object {
-        /** A phone of 360 by 640 dp at 3x: Play's 9:16, 1080 by 1920. */
-        const val WIDTH = 360
-        const val HEIGHT = 640
         const val SCALE = 3
+
+        val PHONES = listOf(Phone("store-shot", 360, 640), Phone("app-store-shot", 440, 956))
 
         val PROFILE =
             Profile(
