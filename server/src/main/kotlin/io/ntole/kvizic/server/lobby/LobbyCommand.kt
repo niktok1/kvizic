@@ -86,7 +86,8 @@ sealed interface LobbyCommand {
 /**
  * Who a reservation is for, the name and avatar the lobby shows for them, the experience their level is,
  * the [country] they play from, which the questions are picked by, and the [frame], the title ([titleId]) and
- * the host [crown] they wear, none for none, and the [packs] of questions they own.
+ * the host [crown] they wear, none for none, and the [packs] of questions they own. A [bot] is a computer player
+ * (`BotPlayer`): its game counts for the humans it plays with and for nothing else.
  */
 data class Seat(
     val playerId: String,
@@ -99,6 +100,7 @@ data class Seat(
     val titleId: String = "",
     val crown: String = "",
     val packs: Set<String> = emptySet(),
+    val bot: Boolean = false,
 )
 
 sealed interface ReserveResult {

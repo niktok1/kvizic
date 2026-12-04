@@ -154,6 +154,8 @@ internal fun AdminOverviewDto.toDomain(): BankOverview =
         liveGames = liveGames,
         connectedPlayers = connectedPlayers,
         gamesToday = gamesToday,
+        botsAvailable = bots.available,
+        botsOn = bots.enabled,
     )
 
 internal fun AccountOrder.toWire(): AccountSort =

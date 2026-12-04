@@ -1,0 +1,4 @@
+CREATE TABLE IF NOT EXISTS server_flags (
+    id VARCHAR(32) PRIMARY KEY,
+    enabled BOOLEAN NOT NULL
+);

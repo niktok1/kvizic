@@ -79,6 +79,12 @@ class ModerationViewModel(
             }
         }
 
+    override fun setBots(on: Boolean) =
+        act { token ->
+            val now = moderation.setBots(token, on)
+            mutable.update { it.copy(overview = it.overview?.copy(botsOn = now)) }
+        }
+
     // Review.
 
     override fun next() = mutable.update { it.copy(review = it.review.moved(1)) }

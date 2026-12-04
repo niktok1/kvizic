@@ -18,12 +18,15 @@ import io.ntole.kvizic.server.admin.AdminToken
 import io.ntole.kvizic.server.admin.accountAdminRoutes
 import io.ntole.kvizic.server.admin.accountDeletionRoutes
 import io.ntole.kvizic.server.admin.adminRoutes
+import io.ntole.kvizic.server.admin.botRoutes
 import io.ntole.kvizic.server.admin.emptyAccountRoutes
 import io.ntole.kvizic.server.admin.overviewRoutes
 import io.ntole.kvizic.server.auth.GooglePlayGames
 import io.ntole.kvizic.server.auth.TokenService
 import io.ntole.kvizic.server.auth.authRoutes
 import io.ntole.kvizic.server.auth.playGamesRoutes
+import io.ntole.kvizic.server.bot.BotDirector
+import io.ntole.kvizic.server.bot.BotSwitch
 import io.ntole.kvizic.server.config.ServerConfig
 import io.ntole.kvizic.server.db.DatabaseFactory
 import io.ntole.kvizic.server.db.Db
@@ -133,6 +136,11 @@ fun Application.kvizicModule(
             coins = game.coins,
         )
     registry.start()
+    val botSwitch = BotSwitch(db).takeIf { game.bots.rooms > 0 }
+    botSwitch?.let {
+        runBlocking { it.refresh() }
+        BotDirector(game.bots, it, registry, lobbies, TimeSource.Monotonic, { topics.ids }).start()
+    }
     val sockets = PlaySockets(registry, game.timings, game.limits, config.minClientVersions, watchdog = lobbies)
     // Render stops an instance with SIGTERM and waits up to its shutdown delay: until then the old
     // instance keeps its sockets, so the lobbies on it end their games before it goes. Ktor raises this
@@ -191,7 +199,8 @@ fun Application.kvizicModule(
             topicAdminRoutes(db, token, topics)
             questionAdminRoutes(db, token, topics)
             reportAdminRoutes(db, token)
-            overviewRoutes(db, token, live = registry::live)
+            overviewRoutes(db, token, live = registry::live, bots = botSwitch)
+            botSwitch?.let { botRoutes(token, it) }
         }
     }
 }

@@ -22,6 +22,8 @@ interface ModerationActions {
 
     fun load(tab: AdminTab) {}
 
+    fun setBots(on: Boolean) {}
+
     fun next() {}
 
     fun previous() {}

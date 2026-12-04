@@ -67,7 +67,20 @@ internal class ScriptedModeration : ModerationRepository {
             liveGames = 0,
             connectedPlayers = 2,
             gamesToday = 3,
+            botsAvailable = true,
+            botsOn = botsOn,
         )
+    }
+
+    var botsOn = true
+
+    override suspend fun setBots(
+        token: AdminToken,
+        on: Boolean,
+    ): Boolean {
+        call(token, "bots $on")
+        botsOn = on
+        return on
     }
 
     override suspend fun questions(

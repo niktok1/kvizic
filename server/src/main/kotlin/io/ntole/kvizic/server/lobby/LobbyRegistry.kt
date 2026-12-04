@@ -235,12 +235,20 @@ class LobbyRegistry(
         return online to searching
     }
 
+    /** Players online as [presence] counts them, the computer players left out: what the bot rooms are judged by. */
+    fun humansOnline(): Int {
+        val now = timeSource.markNow()
+        val looking = lookingOn.filterValues { now - it < LOOKING_ON }.keys
+        return (lobbies.values.flatMap { it.summary.value.humansConnected } + looking).toSet().size
+    }
+
+    /** What is live, for the moderator: the computer players and the rooms only they sit in are left out. */
     fun live(): LiveCounts {
-        val summaries = lobbies.values.map { it.summary.value }
+        val summaries = lobbies.values.map { it.summary.value }.filter { it.hasHumans }
         return LiveCounts(
             lobbies = summaries.size,
             games = summaries.count { it.inGame },
-            connectedPlayers = summaries.flatMap { it.connected }.toSet().size,
+            connectedPlayers = summaries.flatMap { it.humansConnected }.toSet().size,
         )
     }
 

@@ -3,13 +3,17 @@ package io.ntole.kvizic.server.admin
 import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.get
+import io.ktor.server.routing.post
 import io.ntole.kvizic.core.api.KvizicApi
+import io.ntole.kvizic.core.question.AdminBotsDto
 import io.ntole.kvizic.core.question.AdminOverviewDto
 import io.ntole.kvizic.core.question.StatusCountDto
 import io.ntole.kvizic.core.question.TopicCountDto
+import io.ntole.kvizic.server.bot.BotSwitch
 import io.ntole.kvizic.server.db.Db
 import io.ntole.kvizic.server.db.Matches
 import io.ntole.kvizic.server.db.Questions
+import io.ntole.kvizic.server.plugins.receiveOrReject
 import io.ntole.kvizic.server.topic.TopicStore
 import org.jetbrains.exposed.v1.core.count
 import org.jetbrains.exposed.v1.core.greaterEq
@@ -28,6 +32,7 @@ fun Route.overviewRoutes(
     db: Db,
     adminToken: AdminToken,
     live: () -> LiveCounts,
+    bots: BotSwitch? = null,
 ) {
     get(KvizicApi.Paths.ADMIN_OVERVIEW) {
         call.requireAdmin(adminToken)
@@ -58,7 +63,22 @@ fun Route.overviewRoutes(
                 liveGames = counts.games,
                 connectedPlayers = counts.connectedPlayers,
                 gamesToday = overview.third,
+                bots = AdminBotsDto(enabled = bots?.on == true, available = bots != null),
             ),
         )
+    }
+}
+
+/** The moderator turning the computer players on or off. Inside `adminRoutes`, and only where the server has any. */
+fun Route.botRoutes(
+    adminToken: AdminToken,
+    bots: BotSwitch,
+) {
+    post(KvizicApi.Paths.ADMIN_BOTS) {
+        call.requireAdmin(adminToken)
+        val enabled = call.receiveOrReject<AdminBotsDto>("bots").enabled
+        bots.set(enabled)
+        call.logAdmin("turned the computer players", if (enabled) "on" else "off")
+        call.respond(AdminBotsDto(enabled = bots.on, available = true))
     }
 }

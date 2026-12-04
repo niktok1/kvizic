@@ -104,6 +104,41 @@ platform's own API behind `SoundDevice` (SoundPool, AVAudioPlayer, `javax.sound`
 - The client: `DefaultLobbySession`, one per app, reconnects with backoff and jitter, re-tickets, resends
   a pending answer; the UI reads its `StateFlow` (`RoomViewModel`).
 
+## 6a. Computer players
+
+The owner, 2026-12-04. While the game is young a public room with nobody in it is a dead end, so the server keeps one
+open now and then. Server code (`server/bot`), one migration (V22) and the moderation app's switch: no player's
+client release, no change to what players' clients read.
+
+- **A bot is a `LobbyConnection` inside the server** (`BotPlayer`) with a seat marked `Seat.bot`. The lobby treats it as
+  any member: it hears what a socket hears and acts through the commands a client sends. The one thing a socket never
+  gets, the right answer, reaches it just before the answers open (`InsiderConnection`, `QuestionInsight`).
+- **Off by default**, Render variables, dev first: `BOTS` (0 to 4 rooms at once) and `BOTS_OFF_AT` (people online at which
+  no new room opens and the bots leave a room once nobody is in it; 0 never). **The moderator's switch** (the owner,
+  2026-12-04): the Overview tab of the moderation app turns them on or off (`POST /v1/admin/bots`, `AdminBotsDto`), and
+  the choice is kept in `server_flags` (V22, `BotSwitch`), so a deploy leaves it as it was; on until turned off, and
+  read again each director round. A server with `BOTS` 0 shows no switch (`available` false). Off acts as `BOTS_OFF_AT`
+  does: no new room, and the bots leave once nobody is in theirs. The director (`BotDirector`) opens a public
+  room only while no person waits in one, mostly by day (Europe/Belgrade), then stays away 8 to 35 min; a second bot joins
+  a room one time in three. Rooms stay 15 to 25 min without company.
+- **Human on purpose** (the owner: as human as possible): 40 fixed personas (`BotPersonas`) with a name in the styles real
+  players have (a name, `name_92`, a guest's nickname), a guest's kind of id, and a level that climbs with the days since
+  2026-12-04, so a regular meets the same player again. A bot plays a little under the average player (the difficulty's
+  typical share times 0.78 to 0.95, better or worse by topic), answers after a spread of think times, sometimes lets a
+  question run out or passes, reacts to a reveal now and then (never twice in three questions), changes a setting while it
+  waits, starts the game, hands the room over or nudges, goes back to the room after a game, and leaves after 2 to 4
+  games or when 3 people are in.
+- **A bot is in no record kept.** It has no `players` row, and `Lobby` leaves it out of the `GameRecord` (its line, its
+  answers, the silences and passes it made, the spectators), so it adds nothing to question stats, `match_players`,
+  Друштво or any achievement; a game only bots played is never recorded. The people it played with keep the game's
+  experience, coins and win (the standings hold the bot), but a room with one person is no podium and no hosted game.
+  A bot's cheer does not count for „Фер-плеј“.
+- **Left out of analytics**: the moderator's live counts leave out bots and rooms only they sit in (`LobbySummary.bots`,
+  `LobbyRegistry.live`), `humansOnline` is what `BOTS_OFF_AT` reads, and a bot has no account to push for. The players'
+  own counts (`presence`) include them, so Home and the list agree. The client's `game_finished` event counts a bot
+  among `players`: a bot looks like a player on the wire, so the client cannot tell.
+- The terms page says a public room may get a computer player. Before prod, check Play's deceptive behaviour policy.
+
 ## 7. Game rules (defaults; server config, `GameTimings`, `ScoringRules`)
 
 - Flow: lobby → countdown 5 s (7 s when someone is still on results) → **read** → **answer** → reveal 5 s
@@ -408,6 +443,7 @@ The owner, 2026-11-30: paid fan packs only for now, none opened by a level, the 
   the debug build compiles in `kvizic.adminToken` (and `kvizic.adminEnv`, dev when unset) from `local.properties`
   and unlocks by itself, so **that APK never leaves the phone**; release builds carry no token and ask for it.
   The desktop run unlocks the same way from `KVIZIC_ADMIN_TOKEN`; the web page never gets a token.
+  Overview also holds the switch for the computer players (§6a).
 
 ## 8a. Regions and languages
 

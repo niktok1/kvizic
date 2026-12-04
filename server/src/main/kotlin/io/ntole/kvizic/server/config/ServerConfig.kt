@@ -142,6 +142,7 @@ data class ServerConfig(
         const val DEFAULT_DRAIN_SECONDS: Int = 280
 
         private const val MAX_DRAIN_SECONDS = 300
+        private const val MAX_BOT_ROOMS = 4
 
         /**
          * The local share when `LOCAL_SHARE` is unset: a country's set is some 10% of its pool, and would
@@ -200,6 +201,7 @@ data class ServerConfig(
                 game =
                     GameConfig(
                         coins = parseCoinPay(env("COIN_PAY")),
+                        bots = parseBots(env("BOTS"), env("BOTS_OFF_AT")),
                         limits =
                             LobbyLimits.DEFAULT.copy(
                                 maxSocketsPerAddress = parseMaxSocketsPerAddress(env("MAX_SOCKETS_PER_ADDRESS")),
@@ -281,6 +283,31 @@ data class ServerConfig(
                     "or unset for ${CoinRules.DEFAULT.pay.joinToString(",")}."
             }
             return CoinRules(pay.filterNotNull())
+        }
+
+        /**
+         * `BOTS`: how many rooms the computer players host at once, 0 to [MAX_BOT_ROOMS], and `BOTS_OFF_AT`: how many
+         * people online turn them off, 0 for never; unset or blank is 0 for each. Anything else fails at boot,
+         * naming the variable.
+         */
+        internal fun parseBots(
+            rooms: String?,
+            offAt: String?,
+        ): BotConfig {
+            fun count(
+                name: String,
+                raw: String?,
+                most: Int,
+            ): Int {
+                val trimmed = raw?.trim().orEmpty()
+                if (trimmed.isEmpty()) return 0
+                val value = trimmed.toIntOrNull()
+                require(value != null && value in 0..most) {
+                    "$name is \"$raw\"; expected a whole number from 0 to $most, or unset for 0."
+                }
+                return value
+            }
+            return BotConfig(count("BOTS", rooms, MAX_BOT_ROOMS), count("BOTS_OFF_AT", offAt, Int.MAX_VALUE))
         }
 
         /**

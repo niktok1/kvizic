@@ -474,6 +474,14 @@ object PlayerCounts : Table("player_counts") {
     override val primaryKey = PrimaryKey(playerId, countId)
 }
 
+/** Switches the moderator sets at runtime, by id, kept so a deploy does not undo them (`BotSwitch`). */
+object ServerFlags : Table("server_flags") {
+    val id = varchar("id", KvizicApi.Limits.MAX_ID_LENGTH)
+    val enabled = bool("enabled")
+
+    override val primaryKey = PrimaryKey(id)
+}
+
 /** Every table, in an order a create can follow. */
 val appTables: Array<Table> =
     arrayOf(
@@ -501,4 +509,5 @@ val appTables: Array<Table> =
         PlayerItems,
         PlayerTitles,
         PlayerCounts,
+        ServerFlags,
     )

@@ -52,6 +52,10 @@ class ScreensDrawTest {
                 asked += "tab ${tab.name}"
             }
 
+            override fun setBots(on: Boolean) {
+                asked += "bots $on"
+            }
+
             override fun deleteAccount() {
                 asked += "delete"
             }
@@ -148,9 +152,16 @@ class ScreensDrawTest {
                 liveGames = 1,
                 connectedPlayers = 5,
                 gamesToday = 9,
+                botsAvailable = true,
+                botsOn = true,
             )
-        val texts = draw("overview", unlocked.copy(tab = AdminTab.OVERVIEW, overview = overview))
-        listOf("Approved 40", "Draft 8", "Географија 6", "Спорт 0").forEach { assertTrue(it in texts, "no \"$it\"") }
+        val state = unlocked.copy(tab = AdminTab.OVERVIEW, overview = overview)
+        val texts = draw("overview", state)
+        listOf("Approved 40", "Draft 8", "Географија 6", "Спорт 0", "Computer players").forEach {
+            assertTrue(it in texts, "no \"$it\"")
+        }
+        tapIn("overview", state, "On: they keep a public room open now and then")
+        assertEquals(listOf("bots false"), asked)
     }
 
     @Test

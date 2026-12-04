@@ -166,6 +166,18 @@ public data class AdminOverviewDto(
     public val liveGames: Int = 0,
     public val connectedPlayers: Int = 0,
     public val gamesToday: Int = 0,
+    public val bots: AdminBotsDto = AdminBotsDto(),
+)
+
+/**
+ * The computer players: whether they are [enabled] to play, which the moderator sets, and whether this server
+ * has any at all ([available]), which its `BOTS` setting says. A request to `Paths.ADMIN_BOTS` sets [enabled] and
+ * leaves [available] out.
+ */
+@Serializable
+public data class AdminBotsDto(
+    public val enabled: Boolean = false,
+    public val available: Boolean = false,
 )
 
 @Serializable

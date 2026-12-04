@@ -36,6 +36,7 @@ import io.ntole.kvizic.core.player.AdminGameDto
 import io.ntole.kvizic.core.player.AdminTopicStatDto
 import io.ntole.kvizic.core.player.DeleteAccountRequest
 import io.ntole.kvizic.core.player.PlayerStatsDto
+import io.ntole.kvizic.core.question.AdminBotsDto
 import io.ntole.kvizic.core.question.AdminOverviewDto
 import io.ntole.kvizic.core.question.AdminQuestionDto
 import io.ntole.kvizic.core.question.AdminQuestionPageDto
@@ -53,7 +54,9 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
 
 /** The moderator's calls through the real client, against a [MockEngine] that answers as the server. */
@@ -294,6 +297,7 @@ class DefaultModerationRepositoryTest {
                                         StatusCountDto(QuestionStatus.UNKNOWN, 1),
                                     ),
                                 liveGames = 2,
+                                bots = AdminBotsDto(enabled = true, available = true),
                             ),
                         ),
                     )
@@ -310,6 +314,19 @@ class DefaultModerationRepositoryTest {
             assertEquals(DeleteAccountRequest("p1"), KvizicJson.decodeFromString<DeleteAccountRequest>(bodies[1]))
             assertEquals(mapOf(BankStatus.APPROVED to 40, BankStatus.OTHER to 1), overview.byStatus)
             assertEquals(2, overview.liveGames)
+            assertTrue(overview.botsAvailable && overview.botsOn)
+        }
+
+    @Test
+    fun `the bots are turned on or off through their route, and the answer is how they stand`() =
+        runTest {
+            answer = { Answer.Json(KvizicJson.encodeToString(AdminBotsDto(enabled = false, available = true))) }
+
+            val on = repository.setBots(token, false)
+
+            assertFalse(on)
+            assertEquals(KvizicApi.Paths.ADMIN_BOTS, sent.single().url.encodedPath)
+            assertEquals(AdminBotsDto(enabled = false), KvizicJson.decodeFromString<AdminBotsDto>(bodies[0]))
         }
 
     @Test

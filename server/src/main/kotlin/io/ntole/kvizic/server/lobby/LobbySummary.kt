@@ -29,6 +29,14 @@ data class LobbySummary(
      * by. Empty when nobody is connected.
      */
     val connectedCountries: Set<Country> = emptySet(),
+    /** The computer players among its members, who count for the players online but for no statistics. */
+    val bots: Set<String> = emptySet(),
 ) {
     val hasRoom: Boolean get() = seatsTaken < settings.maxPlayers
+
+    /** Whether a person sits in it, held seats and sockets away included. */
+    val hasHumans: Boolean get() = seatsTaken > bots.size
+
+    /** The members with a socket that are people. */
+    val humansConnected: Set<String> get() = connected - bots
 }

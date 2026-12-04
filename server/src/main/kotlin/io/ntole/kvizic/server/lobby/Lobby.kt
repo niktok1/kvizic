@@ -329,6 +329,7 @@ class Lobby(
                             titleId = seat.titleId,
                             crown = seat.crown,
                             packs = seat.packs,
+                            bot = seat.bot,
                             order = nextOrder++,
                             seat = freeSeat(),
                             activeAt = now(),
@@ -561,7 +562,8 @@ class Lobby(
         val reveal = game.lastReveal ?: return
         if (player !in game.players) return
         val picked = reveal.results.firstOrNull { it.player == player }?.option
-        val othersRight = reveal.results.any { it.player != player && it.option == reveal.correct }
+        val othersRight =
+            reveal.results.any { it.player != player && it.player !in game.bots && it.option == reveal.correct }
         when {
             reaction == Moments.LAUGH_OFF && picked != null && picked != reveal.correct -> game.laughedOff += player
             reaction in Moments.CHEERS && picked != reveal.correct && othersRight -> game.cheered += player
@@ -815,6 +817,7 @@ class Lobby(
                 startedAt = env.wallClock(),
                 soloBestBefore = picked.soloBestBefore,
                 host = host,
+                bots = players.filter { members[it]?.bot == true }.toSet(),
             )
         players.forEach { player ->
             game.tallies[player] = Tally(player)
@@ -869,6 +872,15 @@ class Lobby(
         // The clients' clocks run the question's time; the server takes answers a little past it.
         schedule(duration + timings.answerGrace)
         val question = game.current()
+        val insight =
+            QuestionInsight(
+                index = game.index,
+                correct = question.correct,
+                options = question.order.size,
+                difficulty = question.source.difficulty,
+                topic = question.source.topicId,
+            )
+        members.values.forEach { (it.connection as? InsiderConnection)?.insight(insight) }
         changed { v, reader ->
             ServerMessage.AnswersOpened(
                 v,
@@ -1014,15 +1026,15 @@ class Lobby(
                 questionId = question.source.questionId,
                 topicIds = question.source.topics,
                 answers =
-                    game.answers.mapValues { (player, given) ->
+                    game.answers.filterKeys { it !in game.bots }.mapValues { (player, given) ->
                         AnswerRecord(
                             correct = given.option == question.correct,
                             timeMs = given.time.inWholeMilliseconds,
                             points = points[player] ?: 0,
                         )
                     },
-                silent = (waitedFor(game) + game.passed).toSet().count { it !in game.answers },
-                passed = game.passed.toSet(),
+                silent = (waitedFor(game) + game.passed).toSet().count { it !in game.answers && it !in game.bots },
+                passed = game.passed.filter { it !in game.bots }.toSet(),
             )
 
         val explained = readersLanguages().any { question.wordsIn(it).explanation != null }
@@ -1165,7 +1177,7 @@ class Lobby(
                 endedAt = env.wallClock(),
                 endedEarly = endedEarly,
                 players =
-                    ranked.map { (tally, rank) ->
+                    ranked.filter { (tally, _) -> tally.playerId !in game.bots }.map { (tally, rank) ->
                         val finished = tally.playerId !in game.left
                         PlayerRecord(
                             playerId = tally.playerId,
@@ -1181,14 +1193,18 @@ class Lobby(
                         )
                     },
                 questions = game.records.toList(),
-                spectators = members.values.filter { it.announced && it.playerId !in game.players }.map { it.playerId },
+                spectators =
+                    members.values
+                        .filter {
+                            it.announced && !it.bot && it.playerId !in game.players
+                        }.map { it.playerId },
                 hostId = game.host,
                 laughedOff = game.laughedOff.toSet(),
                 cheered = game.cheered.toSet(),
             )
         // The players' results come first: a record that cannot be kept is logged, and the game ends all the same.
         try {
-            env.results.submit(record)
+            if (record.players.isNotEmpty()) env.results.submit(record)
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (failed: Exception) {
@@ -1561,6 +1577,11 @@ class Lobby(
             closed = closing,
             openedOrder = openedOrder,
             connectedCountries = online.map { it.country }.toSet(),
+            bots =
+                members.values
+                    .filter { it.bot }
+                    .map { it.playerId }
+                    .toSet(),
         )
     }
 
@@ -1635,6 +1656,7 @@ class Lobby(
         var titleId: String,
         var crown: String,
         var packs: Set<String>,
+        val bot: Boolean,
         val order: Long,
         val seat: Int,
         var activeAt: ComparableTimeMark,
@@ -1765,6 +1787,8 @@ class Lobby(
         val soloBestBefore: Int?,
         /** Who hosted the room as it began. */
         val host: String?,
+        /** The computer players among [players]: in no record kept of the game. */
+        val bots: Set<String> = emptySet(),
     ) {
         val tallies = LinkedHashMap<String, Tally>()
 

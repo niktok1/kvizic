@@ -19,6 +19,7 @@ import io.ntole.kvizic.core.player.DeleteAccountRequest
 import io.ntole.kvizic.core.player.DeleteEmptyAccountsRequest
 import io.ntole.kvizic.core.player.DeletedAccountsDto
 import io.ntole.kvizic.core.player.EmptyAccountsDto
+import io.ntole.kvizic.core.question.AdminBotsDto
 import io.ntole.kvizic.core.question.AdminOverviewDto
 import io.ntole.kvizic.core.question.AdminQuestionDto
 import io.ntole.kvizic.core.question.AdminQuestionPageDto
@@ -38,6 +39,12 @@ public class ModerationApi(
 ) {
     public suspend fun overview(token: String): AdminOverviewDto =
         client.get(KvizicApi.Paths.ADMIN_OVERVIEW) { admin(token) }.body()
+
+    /** Turns the computer players on or off, and says how they stand. */
+    public suspend fun setBots(
+        token: String,
+        enabled: Boolean,
+    ): AdminBotsDto = client.post(KvizicApi.Paths.ADMIN_BOTS) { json(token, AdminBotsDto(enabled = enabled)) }.body()
 
     /** A page of the bank, newest first: one `status` and `topic` parameter per value, none being all. */
     public suspend fun questions(

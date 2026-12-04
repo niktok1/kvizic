@@ -59,6 +59,24 @@ class ModerationViewModelTest {
     }
 
     @Test
+    fun `the bots are turned off and on from the overview, which shows how they stand`() =
+        test {
+            unlocked()
+            viewModel.select(AdminTab.OVERVIEW)
+            advanceUntilIdle()
+            assertTrue(checkNotNull(viewModel.state.value.overview).botsOn)
+
+            viewModel.setBots(false)
+            advanceUntilIdle()
+            assertFalse(checkNotNull(viewModel.state.value.overview).botsOn)
+
+            viewModel.setBots(true)
+            advanceUntilIdle()
+            assertEquals(listOf("bots false", "bots true"), bank.calls.filter { it.startsWith("bots") })
+            assertTrue(checkNotNull(viewModel.state.value.overview).botsOn)
+        }
+
+    @Test
     fun `nothing is sent until what is typed can be a token`() =
         test {
             viewModel.typeToken("   ")

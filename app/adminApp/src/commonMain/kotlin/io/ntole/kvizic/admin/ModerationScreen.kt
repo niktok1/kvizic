@@ -62,6 +62,7 @@ import io.ntole.kvizic.design.component.Stage
 import io.ntole.kvizic.design.component.StageButton
 import io.ntole.kvizic.design.component.StageDialog
 import io.ntole.kvizic.design.component.TextInput
+import io.ntole.kvizic.design.component.Toggle
 import io.ntole.kvizic.design.skin.KvizicTheme
 import kotlin.time.Clock
 
@@ -100,7 +101,7 @@ fun ModerationScreen(
                                 AdminTab.REVIEW -> Review(state, actions)
                                 AdminTab.BANK -> Bank(state, actions)
                                 AdminTab.REPORTS -> Reports(state, actions)
-                                AdminTab.OVERVIEW -> Overview(state.overview, state)
+                                AdminTab.OVERVIEW -> Overview(state.overview, state, actions)
                                 AdminTab.ACCOUNTS -> Accounts(state, actions)
                             }
                         }
@@ -612,6 +613,7 @@ private fun Reports(
 private fun Overview(
     overview: BankOverview?,
     state: ModerationState,
+    actions: ModerationActions,
 ) {
     val space = KvizicTheme.space
     val type = KvizicTheme.type
@@ -628,6 +630,21 @@ private fun Overview(
                         "${overview.liveGames} games under way · ${overview.gamesToday} games today",
                     style = type.body,
                 )
+            }
+        }
+        Panel(Modifier.fillMaxWidth()) {
+            Column(verticalArrangement = Arrangement.spacedBy(space.xs)) {
+                KvizicText("Computer players", style = type.label)
+                if (overview.botsAvailable) {
+                    Toggle(
+                        checked = overview.botsOn,
+                        onCheckedChange = actions::setBots,
+                        label = if (overview.botsOn) "On: they keep a public room open now and then" else "Off",
+                        enabled = !state.busy,
+                    )
+                } else {
+                    KvizicText("This server has none: BOTS is 0.", style = type.body)
+                }
             }
         }
         Panel(Modifier.fillMaxWidth()) {

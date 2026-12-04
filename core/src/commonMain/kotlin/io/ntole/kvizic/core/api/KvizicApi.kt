@@ -138,6 +138,9 @@ public object KvizicApi {
         /** GET: counts of the bank and of what is live right now, an `AdminOverviewDto`. Admin. */
         public const val ADMIN_OVERVIEW: String = "/$VERSION/admin/overview"
 
+        /** POST: turns the computer players on or off, an `AdminBotsDto`, answered with how it stands. Admin. */
+        public const val ADMIN_BOTS: String = "/$VERSION/admin/bots"
+
         /**
          * GET: a page of every account (`AdminAccountPageDto`), at the `sort` and `q` asked for, from `cursor`
          * (an offset the server sent, none first), at most `limit`.

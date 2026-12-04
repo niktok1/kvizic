@@ -37,4 +37,7 @@ public data class BankOverview(
     public val liveGames: Int,
     public val connectedPlayers: Int,
     public val gamesToday: Int,
+    /** Whether this server has computer players at all, and whether the moderator has them on. */
+    public val botsAvailable: Boolean = false,
+    public val botsOn: Boolean = false,
 )

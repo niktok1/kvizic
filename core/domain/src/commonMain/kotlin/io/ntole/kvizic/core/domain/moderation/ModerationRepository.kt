@@ -11,6 +11,12 @@ package io.ntole.kvizic.core.domain.moderation
 public interface ModerationRepository {
     public suspend fun overview(token: AdminToken): BankOverview
 
+    /** Turns the computer players on or off, and answers whether they are on now. */
+    public suspend fun setBots(
+        token: AdminToken,
+        on: Boolean,
+    ): Boolean
+
     /** A page of the bank at [filter], newest first, from [cursor], the page before's `next`, none first. */
     public suspend fun questions(
         token: AdminToken,

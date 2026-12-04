@@ -31,6 +31,11 @@ public class DefaultModerationRepository(
 ) : ModerationRepository {
     override suspend fun overview(token: AdminToken): BankOverview = runApi { api.overview(token.value) }.toDomain()
 
+    override suspend fun setBots(
+        token: AdminToken,
+        on: Boolean,
+    ): Boolean = runApi { api.setBots(token.value, on) }.enabled
+
     override suspend fun questions(
         token: AdminToken,
         filter: QuestionFilter,
