@@ -20,6 +20,8 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import org.slf4j.LoggerFactory
 import java.time.ZoneId
 import java.time.ZonedDateTime
@@ -38,8 +40,8 @@ import kotlin.time.TimeSource
  * Keeps a public room open now and then while the game is young, so a player who looks for company finds
  * someone: at most [BotConfig.rooms] rooms at once, never while a person already waits in a public room, at the
  * hours people play and with long gaps, so the same name is not always there. Now and then a second computer
- * player joins a room, and one sits down beside a person who has waited alone in a public room for a minute or
- * two, from the person's country, never the same person twice in 20 minutes. Both kinds share the
+ * player joins a room, and one sits down beside a person alone in a public room within seconds, before they
+ * start a game by themselves, from the person's country, never the same person twice in 20 minutes. Both kinds share the
  * [BotConfig.rooms]. All of it stops when the moderator turns the [switch] off or once [BotConfig.offAtOnline]
  * people are online: no new room opens and the computer players leave a room as soon as nobody is in it.
  */
@@ -58,19 +60,32 @@ class BotDirector(
     private val busy = ConcurrentHashMap.newKeySet<String>()
     private val lone = HashMap<String, ComparableTimeMark>()
     private val keptCompany = HashMap<String, ComparableTimeMark>()
+    private val seating = Mutex()
 
     @Volatile
     private var quietUntil: ComparableTimeMark = timeSource.markNow()
 
-    /** Starts the director's loop. */
+    /** Starts the director's loop, and beside it the one that keeps a lone person company. */
     fun start(): Job =
         scope.launch(CoroutineName("bot-director")) {
+            launch(CoroutineName("bot-company")) {
+                while (isActive) {
+                    delay(COMPANY_TICK)
+                    try {
+                        if (!registry.draining && !isRetired()) seating.withLock { keepCompany(waitingRooms()) }
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (failed: Exception) {
+                        log.warn("bots: a round of company failed: ${failed::class.simpleName}")
+                    }
+                }
+            }
             log.info("bots: up to ${config.rooms} rooms, off at ${config.offAtOnline} people online")
             while (isActive) {
                 delay(between(MIN_TICK, MAX_TICK))
                 try {
                     switch.refresh()
-                    tick()
+                    seating.withLock { tick() }
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (failed: Exception) {
@@ -81,8 +96,7 @@ class BotDirector(
 
     private suspend fun tick() {
         if (registry.draining || isRetired()) return
-        val waiting = registry.publicRooms().filter { !it.inGame && it.hasRoom }
-        keepCompany(waiting)
+        val waiting = waitingRooms()
         if (rooms.size >= config.rooms || timeSource.markNow() < quietUntil) return
         if (random.nextInt(100) >= openChance(hour()) || waiting.any { it.humansConnected.isNotEmpty() }) return
         val persona = pick { true } ?: return
@@ -95,6 +109,8 @@ class BotDirector(
             }
         }
     }
+
+    private fun waitingRooms(): List<LobbySummary> = registry.publicRooms().filter { !it.inGame && it.hasRoom }
 
     private suspend fun keepCompany(waiting: List<LobbySummary>) {
         val alone = waiting.filter { it.bots.isEmpty() && it.seatsTaken == 1 && it.humansConnected.size == 1 }
@@ -223,8 +239,9 @@ class BotDirector(
         val MAX_GAP_CLOSED = 35.minutes
         val MIN_SECOND = 45.seconds
         val MAX_SECOND = 180.seconds
-        val MIN_JOIN_WAIT = 20.seconds
-        val MAX_JOIN_WAIT = 60.seconds
+        val COMPANY_TICK = 2.seconds
+        val MIN_JOIN_WAIT = 8.seconds
+        val MAX_JOIN_WAIT = 12.seconds
         val SAME_PERSON_GAP = 20.minutes
         val NEVER = 365.days
         const val SECOND_BOT = 35

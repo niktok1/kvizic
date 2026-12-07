@@ -124,8 +124,9 @@ client release, no change to what players' clients read.
   room only while no person waits in one, mostly by day (Europe/Belgrade), then stays away 8 to 35 min; a second bot joins
   a room one time in three. Rooms stay 15 to 25 min without company.
 - **Company for a person alone** (the owner, 2026-12-04): a bot also sits down as a guest in a public room where one person
-  waits alone (Quick play's rooms too, never a private one), after a minute or two, in two rooms of three by day and few
-  at night, never with the same person twice in 20 min. It takes the person's country, since every member's country picks
+  waits alone (Quick play's rooms too, never a private one), 8 to 12 s after they sit down and never sooner, looked
+  for every 2 s (a minute or two before 2026-12-07, when people alone started a game by themselves in seconds), in two
+  rooms of three by day and few at night, never with the same person twice in 20 min. It takes the person's country, since every member's country picks
   the questions. A guest leaves the hosting to the person, plays 1 to 3 games and goes a few seconds after the last
   person; hosting that passes to it with people there it uses as a host would. Both kinds share `BOTS`.
 - **Human on purpose** (the owner: as human as possible): 40 fixed personas (`BotPersonas`) named as real players are

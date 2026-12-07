@@ -82,14 +82,14 @@ class BotDirectorTest {
             while (lobby.summary.value.bots
                     .isEmpty() && waited < 10.minutes
             ) {
-                advanceTimeBy(5.seconds)
+                advanceTimeBy(1.seconds)
                 runCurrent()
-                waited += 5.seconds
+                waited += 1.seconds
             }
 
             val bot = BotPersonas.ALL.single { it.id in lobby.summary.value.bots }
             assertEquals(Country.HR, bot.country)
-            assertTrue(waited >= 20.seconds, "a person waits a while first")
+            assertTrue(waited in 8.seconds..16.seconds, "within seconds, never the first eight: $waited")
             assertEquals(1, open.publicRooms().size, "and no room of its own opens beside theirs")
             lobby.send(LobbyCommand.FromClient(socket, ClientMessage.Leave, testScheduler.timeSource.markNow(), ZERO))
             advanceTimeBy(30.seconds)
