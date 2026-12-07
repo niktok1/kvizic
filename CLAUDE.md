@@ -783,7 +783,7 @@ its SHA-1 `88:5F:…:A3:4A` is on the Play Games credential for `.dev`, so Play 
 through Firebase App Distribution to the group `owner`; off until `FIREBASE_APP_ID_DEV` is set.
 **iOS releases** (the owner, 2026-12-03): by hand from the Mac, the shared `iosApp` scheme archived in Xcode and
 distributed to App Store Connect; a TestFlight build is that Release build, so it plays on prod. The Apple Developer
-Program is the owner's, as an individual; the Team ID goes in `Config.xcconfig` once enrolled, and the App Store ID
+Program is the owner's, as an individual; its Team ID, A9WCDKGK9P, is in `Config.xcconfig`, and the App Store ID goes
 there once App Store Connect gives one, before the first upload, so every build in the store can send a player to
 it. The 6.9 inch screenshots are `StoreShotsTest`'s `app-store-shot-*`. No workflow yet.
 
