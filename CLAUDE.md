@@ -794,7 +794,8 @@ test but the draw tests, `:e2e:test` among them), `design-tests` and `screen-tes
 first half second and at 10 after, which every animation, run on frame time, settles the same from;
 the classes share out among up to four test JVMs, so a class that grows long is split (`DesignShots*`,
 `Room*DrawTest`); `screen-tests` runs in two jobs side by side, the room's classes and the rest
-(`-Pkvizic.testsSkipped`), since the whole of them outgrew one runner's 15 min (2026-12-02); on CI each test is logged as it starts and ends, a task stops after 15 min, a job past
+(`-Pkvizic.testsSkipped`), since the whole of them outgrew one runner's 15 min (2026-12-02), and the room's
+skips `StoreShotsTest`, whose 70 full-size stills took it past 15 min alone (2026-12-07); on CI each test is logged as it starts and ends, a task stops after 15 min, a job past
 ten writes its test JVMs' threads, and the reports are kept every run; a scene's work runs on the test
 thread alone (`OnTheTestThread`, its `coroutineContext`), and what a timer wakes on another thread waits
 for the next `renderAt` or `settle`: run at once there, the sign's flicker deadlocked a frame being drawn,

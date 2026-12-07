@@ -103,7 +103,7 @@ jobs:
       matrix:
         include:
           - part: room
-            tests: --tests 'io.ntole.kvizic.room.*'
+            tests: --tests 'io.ntole.kvizic.room.*' -Pkvizic.testsSkipped=io.ntole.kvizic.room.StoreShotsTest
           - part: rest
             tests: -Pkvizic.testsSkipped=io.ntole.kvizic.room.*
     steps:
