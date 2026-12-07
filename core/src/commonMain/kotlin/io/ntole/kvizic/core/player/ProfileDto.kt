@@ -5,8 +5,9 @@ import kotlinx.serialization.Serializable
 
 /**
  * The bearer's own profile: the name and avatar other players see, and their stats. [displayName] is
- * the Play Games name when they signed in with Play Games ([nameSource]), otherwise the nickname the
- * server generated for them. [country] is the one the server last heard from them, none before it has.
+ * the Play Games or Game Center name when they signed in with either ([nameSource]), otherwise the nickname
+ * the server generated for them. [playGamesLinked] is whether they are linked to either, a name from before
+ * Game Center. [country] is the one the server last heard from them, none before it has.
  * [coins] is what their games earned less what the shop took, [items] what they own from the shop, and
  * [frameId], [titleId] and [crownId] the frame, the title and the host crown of those they wear, none for none.
  * [achievements] are every achievement on offer and those they earned, some giving a title, under the headings of
@@ -51,6 +52,9 @@ public enum class NameSource {
 
     /** The player's Play Games name, read from Google at each sign-in. */
     PLAY_GAMES,
+
+    /** The player's Game Center nickname, as the app sent it at each sign-in, cleaned. */
+    GAME_CENTER,
 
     UNKNOWN,
 }

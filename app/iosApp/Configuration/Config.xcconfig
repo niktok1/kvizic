@@ -6,6 +6,7 @@ PRODUCT_BUNDLE_IDENTIFIER=io.ntole.kvizic
 PRODUCT_BUNDLE_IDENTIFIER[config=Debug]=io.ntole.kvizic.dev
 INFOPLIST_KEY_CFBundleDisplayName=Квизић
 INFOPLIST_KEY_CFBundleDisplayName[config=Debug]=Kvizic Dev
+CODE_SIGN_ENTITLEMENTS=iosApp/iosApp.entitlements
 
 // The app's version: kvizic.app.version in the repository's gradle.properties, which every other platform's
 // build reads, and the build number made from it, MAJOR * 10000 + MINOR * 100 + PATCH, the app's

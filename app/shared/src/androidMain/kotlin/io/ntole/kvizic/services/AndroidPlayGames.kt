@@ -3,6 +3,7 @@ package io.ntole.kvizic.services
 import com.google.android.gms.common.api.ApiException
 import com.google.android.gms.games.GamesSignInClient
 import io.ntole.kvizic.core.domain.playgames.PlayGames
+import io.ntole.kvizic.core.domain.playgames.SignInProof
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import com.google.android.gms.games.PlayGames as GooglePlayGames
@@ -30,8 +31,10 @@ internal class AndroidPlayGames(
 
     override suspend fun signIn(): Boolean = ask { signIn().resultOrNull(::fail)?.isAuthenticated } == true
 
-    override suspend fun serverAuthCode(): String? =
-        ask { requestServerSideAccess(serverClientId, false).resultOrNull(::fail) }?.takeIf { it.isNotBlank() }
+    override suspend fun proof(): SignInProof? =
+        ask { requestServerSideAccess(serverClientId, false).resultOrNull(::fail) }
+            ?.takeIf { it.isNotBlank() }
+            ?.let(SignInProof::PlayGamesCode)
 
     private fun fail(cause: Exception?) {
         lastFailure =

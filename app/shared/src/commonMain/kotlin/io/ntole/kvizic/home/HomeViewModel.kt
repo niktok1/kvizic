@@ -48,7 +48,8 @@ class HomeViewModel(
     private val shopping: Shopping,
     private val storage: TokenStorage,
 ) : ViewModel() {
-    private val mutableState = MutableStateFlow(HomeState(playGamesAvailable = linkPlayGames.available))
+    private val mutableState =
+        MutableStateFlow(HomeState(playGamesAvailable = linkPlayGames.available, gameService = linkPlayGames.service))
 
     val state: StateFlow<HomeState> = mutableState.asStateFlow()
 

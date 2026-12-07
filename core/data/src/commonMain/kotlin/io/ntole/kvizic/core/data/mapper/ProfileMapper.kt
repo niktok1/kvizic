@@ -74,6 +74,7 @@ internal fun WireNameSource.toDomain(): NameSource =
     when (this) {
         WireNameSource.GENERATED -> NameSource.GENERATED
         WireNameSource.PLAY_GAMES -> NameSource.PLAY_GAMES
+        WireNameSource.GAME_CENTER -> NameSource.GAME_CENTER
         WireNameSource.UNKNOWN -> NameSource.OTHER
     }
 

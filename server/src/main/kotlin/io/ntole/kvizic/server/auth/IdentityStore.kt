@@ -11,9 +11,12 @@ import org.jetbrains.exposed.v1.jdbc.select
 enum class IdentityProvider {
     /** Google Play Games Services v2, on Android. */
     PLAY_GAMES,
+
+    /** Apple's Game Center, on iPhone, by the player's team player id. */
+    GAME_CENTER,
 }
 
-/** The players of other services linked to players here: what makes a Play Games sign-in no-click. */
+/** The players of other services linked to players here: what makes a Play Games or Game Center sign-in no-click. */
 object IdentityStore {
     /**
      * The player [provider]'s player [subject] signs in as, linking it first when it is linked to none.
@@ -23,7 +26,7 @@ object IdentityStore {
      * switches to it. One linked to nobody is linked to [callerId], the player the bearer names, who
      * keeps everything they have, unless that player is linked to another of [provider]'s players
      * already, or there is no caller, or the token outlived its player: then to a new player, minted as
-     * a guest is. It never fails once Google has vouched for the subject, whose code is spent by then.
+     * a guest is. It never fails once the service has vouched for the subject (a Play Games code is spent by then).
      *
      * The reads only spare a write sure to fail. A race is decided by the write and its two constraints:
      * the primary key refuses a second link of one subject, and the unique index a second subject for one

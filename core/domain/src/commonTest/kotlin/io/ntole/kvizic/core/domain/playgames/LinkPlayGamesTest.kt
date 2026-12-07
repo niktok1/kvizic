@@ -48,7 +48,7 @@ class LinkPlayGamesTest {
 
             assertTrue(linking.automatically())
 
-            assertEquals(listOf("isAuthenticated", "serverAuthCode", "signIn code-1", "identify p1"), calls)
+            assertEquals(listOf("isAuthenticated", "proof", "signIn code-1", "identify p1"), calls)
             val signedIn = analytics.events.single()
             assertEquals(AnalyticsEvent.PLAY_GAMES_SIGNED_IN, signedIn.first)
             assertEquals(
@@ -98,7 +98,7 @@ class LinkPlayGamesTest {
             session.player.value = "guest2"
             testScheduler.runCurrent()
 
-            assertEquals(listOf("isAuthenticated", "serverAuthCode", "signIn code-1", "identify guest2"), calls)
+            assertEquals(listOf("isAuthenticated", "proof", "signIn code-1", "identify guest2"), calls)
         }
 
     /** A session stored while the app was in the background is signed in as it comes back, and once. */
@@ -112,7 +112,7 @@ class LinkPlayGamesTest {
             assertTrue(linking.cameToForeground())
             assertFalse(linking.cameToForeground(), "settled by its sign-in")
 
-            assertEquals(listOf("isAuthenticated", "serverAuthCode", "signIn code-1", "identify guest2"), calls)
+            assertEquals(listOf("isAuthenticated", "proof", "signIn code-1", "identify guest2"), calls)
         }
 
     /** The session a sign-in stores settles the device: its own session asks Play Games nothing more. */
@@ -124,7 +124,7 @@ class LinkPlayGamesTest {
             backgroundScope.launch { linking.run() }
             testScheduler.runCurrent()
 
-            assertEquals(1, calls.count { it == "serverAuthCode" })
+            assertEquals(1, calls.count { it == "proof" })
             assertEquals("linked-player", session.current())
         }
 
@@ -158,7 +158,7 @@ class LinkPlayGamesTest {
 
             assertTrue(linking.automatically())
 
-            assertEquals(listOf("isAuthenticated", "serverAuthCode", "signIn code-1", "identify linked-player"), calls)
+            assertEquals(listOf("isAuthenticated", "proof", "signIn code-1", "identify linked-player"), calls)
             assertEquals(true, analytics.events.single().second[AnalyticsProperty.SWITCHED])
         }
 
@@ -185,7 +185,7 @@ class LinkPlayGamesTest {
 
             assertFalse(linking.automatically())
 
-            assertEquals(listOf("isAuthenticated", "serverAuthCode", "signIn code-1"), calls)
+            assertEquals(listOf("isAuthenticated", "proof", "signIn code-1"), calls)
             val failed = analytics.events.single()
             assertEquals(AnalyticsEvent.PLAY_GAMES_SIGN_IN_FAILED, failed.first)
             assertEquals("PLAY_GAMES_CODE_REFUSED", failed.second[AnalyticsProperty.CODE])
@@ -200,7 +200,7 @@ class LinkPlayGamesTest {
 
             assertFalse(linking.automatically())
 
-            assertEquals(listOf("isAuthenticated", "serverAuthCode", "signIn code-1"), calls, "nobody identified")
+            assertEquals(listOf("isAuthenticated", "proof", "signIn code-1"), calls, "nobody identified")
             assertEquals(emptyList(), analytics.events)
             assertEquals("other-player", session.current())
         }
@@ -212,7 +212,7 @@ class LinkPlayGamesTest {
             playGames.code = null
 
             assertFalse(linking.automatically())
-            assertEquals(listOf("isAuthenticated", "serverAuthCode"), calls)
+            assertEquals(listOf("isAuthenticated", "proof"), calls)
         }
 
     @Test
@@ -224,7 +224,7 @@ class LinkPlayGamesTest {
 
             assertTrue(linking.manually())
 
-            assertEquals(listOf("isAuthenticated", "signIn", "serverAuthCode", "signIn code-1", "identify p1"), calls)
+            assertEquals(listOf("isAuthenticated", "signIn", "proof", "signIn code-1", "identify p1"), calls)
             assertEquals(false, analytics.events.single().second[AnalyticsProperty.AUTOMATIC])
         }
 
@@ -252,7 +252,7 @@ class LinkPlayGamesTest {
             val refused = assertFailsWith<KvizicException> { linking.manually() }
 
             assertEquals(CoreError.PLAY_GAMES_UNAVAILABLE, refused.error)
-            assertEquals(listOf("isAuthenticated", "serverAuthCode", "signIn code-1"), calls)
+            assertEquals(listOf("isAuthenticated", "proof", "signIn code-1"), calls)
 
             playGames.code = null
             assertEquals(
@@ -281,9 +281,9 @@ class LinkPlayGamesTest {
             return signsIn
         }
 
-        override suspend fun serverAuthCode(): String? {
-            calls += "serverAuthCode"
-            return code
+        override suspend fun proof(): SignInProof? {
+            calls += "proof"
+            return code?.let(SignInProof::PlayGamesCode)
         }
     }
 
@@ -301,8 +301,8 @@ class LinkPlayGamesTest {
 
         override fun isSettled(): Boolean = settled
 
-        override suspend fun signIn(serverAuthCode: String): String? {
-            calls += "signIn $serverAuthCode"
+        override suspend fun signIn(proof: SignInProof): String? {
+            calls += "signIn ${(proof as SignInProof.PlayGamesCode).serverAuthCode}"
             refuseWith?.let { throw KvizicException(it) }
             changedMeanwhile?.let {
                 session.player.value = it

@@ -29,10 +29,13 @@ public enum class ErrorCode {
     /** The client's build is older than the oldest this server serves. 426. */
     UPGRADE_REQUIRED,
 
-    /** Google refused the Play Games code: spent, expired or another app's. 422: ask Play Games again. */
+    /**
+     * Google refused the Play Games code (spent, expired or another app's), or a Game Center signature did
+     * not hold. 422: ask Play Games or Game Center again.
+     */
     PLAY_GAMES_CODE_REFUSED,
 
-    /** Google could not be asked about the Play Games code. 502. */
+    /** Google could not be asked about the Play Games code, or Apple's Game Center key could not be read. 502. */
     PLAY_GAMES_UNAVAILABLE,
 
     /** A moderator named an account no player has. 404. */

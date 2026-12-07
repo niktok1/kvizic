@@ -29,6 +29,13 @@ public object KvizicApi {
          */
         public const val AUTH_PLAY_GAMES: String = "/$VERSION/auth/play-games"
 
+        /**
+         * POST a `GameCenterSignInRequest`: signs in with Apple's Game Center, answered as
+         * [AUTH_PLAY_GAMES] is, with its errors: `PLAY_GAMES_CODE_REFUSED` for a signature that does not
+         * hold, `PLAY_GAMES_UNAVAILABLE` for Apple's key that could not be read.
+         */
+        public const val AUTH_GAME_CENTER: String = "/$VERSION/auth/game-center"
+
         /** GET: the bearer's profile and stats, a `ProfileDto`. */
         public const val ME: String = "/$VERSION/me"
 

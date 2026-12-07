@@ -139,14 +139,15 @@ object PlayerStore {
                 )
             }
 
-    /** Names [id] by their Play Games name, already cleaned. Must run inside a transaction. */
-    fun setPlayGamesName(
+    /** Names [id] by their name on a sign-in service, [source], already cleaned. Must run inside a transaction. */
+    fun setServiceName(
         id: String,
         name: String,
+        source: NameSource,
     ) {
         Players.update({ Players.id eq id }) { row ->
             row[displayName] = name
-            row[nameSource] = NameSource.PLAY_GAMES
+            row[nameSource] = source
         }
     }
 

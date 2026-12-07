@@ -4,6 +4,7 @@ import io.ntole.kvizic.core.domain.analytics.Analytics
 import io.ntole.kvizic.core.domain.playgames.LinkPlayGames
 import io.ntole.kvizic.core.domain.playgames.PlayGames
 import io.ntole.kvizic.core.domain.playgames.PlayGamesRepository
+import io.ntole.kvizic.core.domain.playgames.SignInProof
 import io.ntole.kvizic.core.domain.session.CurrentSession
 import io.ntole.kvizic.room.ScriptedLobbySession
 import kotlinx.coroutines.async
@@ -118,7 +119,7 @@ class AppServicesTest {
 
         override suspend fun signIn(): Boolean = true
 
-        override suspend fun serverAuthCode(): String = "code"
+        override suspend fun proof(): SignInProof = SignInProof.PlayGamesCode("code")
     }
 
     /** A link that records every code it signs in with, and settles the device, as the real one does. */
@@ -129,8 +130,8 @@ class AppServicesTest {
 
         override fun isSettled(): Boolean = settled
 
-        override suspend fun signIn(serverAuthCode: String): String {
-            signIns += serverAuthCode
+        override suspend fun signIn(proof: SignInProof): String {
+            signIns += (proof as SignInProof.PlayGamesCode).serverAuthCode
             settled = true
             return "p1"
         }

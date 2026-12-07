@@ -33,7 +33,7 @@ WYR's platform, copied and renamed.
 :core:network       Ktor client, token storage, PostHog sender, the realtime transport (KtorPlayTransport).
 :core:data          repositories, DefaultLobbySession (one per app), the reducer, DI modules.
 :app:designsystem   the skin engine and every component; no Material. Skins: Buzzers (default), Notebook.
-:app:shared         screens, ViewModels, Strings, navigation, DI; Android's Google services in androidMain.
+:app:shared         screens, ViewModels, Strings, navigation, DI; Android's Google services in androidMain, Game Center in iosMain.
 :app:androidApp / desktopApp / webApp, app/iosApp   entry points only.
 :app:adminApp       the moderation app, desktop, web and Android: review, the bank, reports, overview, accounts.
 :app:adminAndroidApp  its Android entry point, the owner's phone only, installed from the Mac, never published.
@@ -49,7 +49,7 @@ UI needs is copied into the domain and pinned by a test in `:core:data`, as `Lob
 Kotlin-first and multiplatform, JetBrains or the KMP standard; versions in `gradle/libs.versions.toml`. A new
 dependency is recorded there and here. Server-only Java exceptions: HikariCP, the PostgreSQL driver,
 `java-jwt`, Flyway; H2 for local development and tests. Android-only Google SDKs behind domain ports:
-Play Games Services v2. **No Material**: the design system draws everything. **No sound library**: each
+Play Games Services v2, and iOS's own GameKit behind the same port. **No Material**: the design system draws everything. **No sound library**: each
 platform's own API behind `SoundDevice` (SoundPool, AVAudioPlayer, `javax.sound`, Web Audio).
 
 ## 5. Code rules that bite
@@ -100,7 +100,7 @@ platform's own API behind `SoundDevice` (SoundPool, AVAudioPlayer, `javax.sound`
 - **A push when a player opens the app** (the owner, 2026-10-12): the server posts „Player opened the app“ to an
   ntfy.sh topic (`NOTIFY_NTFY_TOPIC`, 16 to 64 characters, the channel's only secret, so a Render variable and never
   in git) when a touch begins a session (`PlayerStore.touch` true: last seen never or over 30 min ago) at a guest's
-  mint, a refresh or a Play Games sign-in. Nothing of the player is sent, and the owner's own accounts
+  mint, a refresh or a Play Games or Game Center sign-in. Nothing of the player is sent, and the owner's own accounts
   (`NOTIFY_EXCLUDE_PLAYER_IDS`, comma-separated) never push. Off without the topic; set on prod alone
   (`OpenedNotifier`, fire-and-forget from the background scope, a failure only logged).
 - The client: `DefaultLobbySession`, one per app, reconnects with backoff and jitter, re-tickets, resends
@@ -287,8 +287,8 @@ the shop, **Дућан** (Dućan; Trgovina in Slovenian, Дуќан in Macedonia
   those bought. Words are `EconomyStrings`, in all six languages, as a friend would say them (the owner,
   2026-12-02): short, to the player, everyday words, a room's games „игре са пријатељима“. Analytics: `item_bought` (`item`, `price`) and `item_equipped`
   (`item`), a buy put on at once sending both.
-- **Guests can lose coins**: a reinstall, cleared data or 90 days away loses a guest's account; iOS and the web
-  have no sign-in. „Сачувај напредак“ is the nudge. The terms and the privacy page say nothing of coins yet: the
+- **Guests can lose coins**: a reinstall, cleared data or 90 days away loses a guest's account; the web has no
+  sign-in. „Сачувај напредак“ is the nudge. The terms and the privacy page say nothing of coins yet: the
   production session writes them before this ships to production.
 - **Later** (the owner's list): a win celebration on the results, the Notebook skin once there is a skin picker,
   extra reactions (with the chat work); never jokers or anything that buys a win.
@@ -443,12 +443,13 @@ The owner, 2026-11-30: paid fan packs only for now, none opened by a level, the 
   (ready ones a tap away), E edits, J/K move; the bank filters and pages, retires and restores; reports are
   marked fixed, dismissed or retired; Overview counts the bank and the live games; Accounts lists every player
   (`GET /v1/admin/accounts`, by offset, searched by a name's part or an id's start, ordered by last seen, newest,
-  level or games, and kept by two chips to players who **have answered** or are on **Play Games**, which leaves out
+  level or games, and kept by two chips to players who **have answered** or are on **Play Games** (Game Center players
+  count and show as Play Games there), which leaves out
   the guests a smoke test or a first launch makes: nothing else marks them; the screen reads on as the end nears) and opens one with its topics and last games (`/accounts/{id}`), and deletes one by its id,
   opened or typed from an email (the owner, 2026-10-04). `POST /v1/admin/accounts/{id}/coins` with `{"amount": N}`
   gives a player N coins to test the shop, a negative N taking them away but never below 0, in one SQL increment,
   and answers the balance (`AccountAdmin.giveCoins`; no screen yet, curl it). A player's **last seen** is `players.last_seen_at` (V10),
-  noted at a guest's mint, a refresh, a Play Games sign-in and a seat taken, at most once in five minutes
+  noted at a guest's mint, a refresh, a Play Games or Game Center sign-in and a seat taken, at most once in five minutes
   (`PlayerStore.touch`, one compare-and-set `UPDATE`); null before V10, so the list shows the creation, said so.
   English words, the questions as written. It binds `moderationDataModule` alone: no player session.
   **On the phone** (the owner, 2026-10-07): `./gradlew :app:adminAndroidApp:installDebug` installs `io.ntole.kvizic.admin`;
@@ -521,6 +522,23 @@ domain a pinned copy of `Country`.
   (the debug key). Its consent screen and configuration are published (2026-10-03): every player signs in. A
   prod build signed with the debug key got DEVELOPER_ERROR on 2026-10-03, so that key is no longer, or never was,
   on `io.ntole.kvizic`'s credential: sign in with a Play-installed build, or add it again.
+- **Game Center** (the owner, 2026-12-07: Game Center alone, nothing across platforms yet; Google ended Play Games
+  for iOS): the iPhone's Play Games, behind the same port (`PlayGames`, `IosGameCenter`) and the same rules, so a
+  launch signs in by itself and a sign-in that links the guest keeps their id. GameKit's own sign-in screen shows once
+  by itself; backing out leaves a guest, and then only the phone's Settings sign them in, which the tap's failure
+  says. The app sends what `fetchItemsForIdentityVerificationSignature` gives and the Game Center nickname to
+  `/v1/auth/game-center`; the server (`AppleGameCenter`) takes the key's URL only over https from an apple.com host,
+  the certificate there only while it names Apple Inc. and is in date (no chain check: the https download is the
+  proof, and a CA change at Apple cannot stop sign-ins), a timestamp within 10 min, the bundle ids
+  `io.ntole.kvizic` and `.dev`, and SHA256withRSA over the team player id, the bundle id, the timestamp and the salt.
+  The team player id is the `identities` subject (`GAME_CENTER`); the nickname, which Apple does not sign, is cleaned
+  as any name. On every server, with no setting. The wire reuses Play Games' error codes, the analytics events and
+  `ProfileDto.playGamesLinked`, which means linked to either; Home's link and the profile's card name Game Center
+  on iPhone (`HomeState.gameService`). Game Center is on in App Store Connect (Game Center under Growth &
+  Marketing): without it GameKit greets the player but refuses the signature (error 15, "not recognised by Game
+  Center"). The Debug build `.dev` has no App Store Connect record, so it gets no Game Center; a phone test builds
+  Debug with `PRODUCT_BUNDLE_IDENTIFIER=io.ntole.kvizic` (signed in on the owner's iPhone against a local server,
+  2026-12-07).
 - **Phones play upright** (the owner, 2026-10-02): Android's activity is portrait and the iPhone takes
   portrait alone; the game is laid out for a phone's height. iPads run the iPhone app, desktop and the web take any shape, and
   Android 16 lets a large screen turn the app anyway, where the content keeps its width (`contentWidth`).
@@ -550,8 +568,8 @@ domain a pinned copy of `Country`.
   iPhone only, from iOS 17. The session and settings are kept in the Keychain (`IosTokenStorage`), so a guest outlives
   a reinstall. `PrivacyInfo.xcprivacy` declares what `privacy.html` says is collected and the one reason the Release
   binary needs, file timestamps (`stat`, C617.1). The app is always dark (`UIUserInterfaceStyle`), so the keyboard
-  and the share sheet match the stage. A swipe in from the left edge is the system back. Guests
-  only: no Game Center or Sign in with Apple yet. The update screen's button opens the App Store page once
+  and the share sheet match the stage. A swipe in from the left edge is the system back. Game Center signs a player
+  in (above, `iosApp.entitlements`); no Sign in with Apple yet. The update screen's button opens the App Store page once
   `KVIZIC_APP_STORE_ID` in `Config.xcconfig` holds the app's id, and none shows while it is blank.
 
 ## 10. Design system decisions

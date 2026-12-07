@@ -2,6 +2,7 @@ package io.ntole.kvizic.language
 
 import io.ntole.kvizic.core.domain.error.CoreError
 import io.ntole.kvizic.core.domain.error.DomainError
+import io.ntole.kvizic.core.domain.playgames.GameService
 import kotlin.math.ceil
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
@@ -21,17 +22,16 @@ fun Strings.failureText(
         else -> somethingWrong
     }
 
-/** Why a Play Games sign-in the player asked for failed: Play Games' own refusal named, the rest as any failure. */
+/** Why a sign-in with [service] the player asked for failed: the service's own refusal named, the rest as any failure. */
 fun Strings.playGamesFailureText(
     error: DomainError,
     retryAfter: Duration? = null,
+    service: GameService = GameService.PLAY_GAMES,
 ): String =
-    if (error ==
-        CoreError.PLAY_GAMES_NOT_SIGNED_IN
-    ) {
-        game.playGamesNotSignedIn
-    } else {
-        failureText(error, retryAfter)
+    when {
+        error != CoreError.PLAY_GAMES_NOT_SIGNED_IN -> failureText(error, retryAfter)
+        service == GameService.GAME_CENTER -> game.gameCenterNotSignedIn
+        else -> game.playGamesNotSignedIn
     }
 
 /**

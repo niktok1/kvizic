@@ -88,6 +88,7 @@ data class GameStrings(
     /**
      * A guest's way to sign in with Play Games: Home's link beside their level, and what a screen reader
      * says of it; the profile's card, its title, its line and its button; and why Play Games signed nobody in.
+     * On iPhone the three that name the service name Game Center, as the phone's Settings call it.
      */
     val saveProgress: String,
     val saveProgressSaid: String,
@@ -95,6 +96,9 @@ data class GameStrings(
     val guestKeepsLevel: String,
     val connectPlayGames: String,
     val playGamesNotSignedIn: String,
+    val saveProgressSaidGameCenter: String,
+    val guestKeepsLevelGameCenter: String,
+    val gameCenterNotSignedIn: String,
     /** Why the last room let the player go, shown on Home until it is taken down. */
     val exitKicked: String,
     val exitVotedOut: String,
@@ -281,6 +285,9 @@ data class GameStrings(
             guestKeepsLevel = transform(guestKeepsLevel),
             connectPlayGames = transform(connectPlayGames),
             playGamesNotSignedIn = transform(playGamesNotSignedIn),
+            saveProgressSaidGameCenter = transform(saveProgressSaidGameCenter),
+            guestKeepsLevelGameCenter = transform(guestKeepsLevelGameCenter),
+            gameCenterNotSignedIn = transform(gameCenterNotSignedIn),
             exitKicked = transform(exitKicked),
             exitVotedOut = transform(exitVotedOut),
             exitNotBack = transform(exitNotBack),
@@ -434,6 +441,9 @@ internal val SerbianCyrillicGameStrings: GameStrings =
         guestKeepsLevel = "Повежи Плеј игре да ти ниво остане на сваком уређају.",
         connectPlayGames = "Повежи",
         playGamesNotSignedIn = "Плеј игре те нису пријавиле. Покушај поново.",
+        saveProgressSaidGameCenter = "Сачувај напредак преко налога Game Center",
+        guestKeepsLevelGameCenter = "Повежи Game Center да ти ниво остане и на новом телефону.",
+        gameCenterNotSignedIn = "Game Center те није пријавио. Пријави се у подешавањима телефона, па покушај поново.",
         exitKicked = "Водитељ те је избацио из собе.",
         exitVotedOut = "Играчи су гласали да изађеш из собе.",
         exitNotBack = "Нова игра је почела без тебе.",
@@ -602,6 +612,9 @@ internal val EnglishGameStrings: GameStrings =
         guestKeepsLevel = "Connect Play Games to keep your level on every device.",
         connectPlayGames = "Connect",
         playGamesNotSignedIn = "Play Games didn't sign you in. Try again.",
+        saveProgressSaidGameCenter = "Save your progress with Game Center",
+        guestKeepsLevelGameCenter = "Connect Game Center to keep your level on a new phone too.",
+        gameCenterNotSignedIn = "Game Center didn't sign you in. Sign in to it in Settings, then try again.",
         exitKicked = "The host removed you from the room.",
         exitVotedOut = "The players voted you out of the room.",
         exitNotBack = "A new game started without you.",

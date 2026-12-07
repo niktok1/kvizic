@@ -23,12 +23,12 @@ import org.jetbrains.exposed.v1.core.Table
  * definitions (`SchemaDriftTest`).
  */
 
-/** Every player, a guest or signed in with Play Games: the platform's part of them. */
+/** Every player, a guest or signed in with Play Games or Game Center: the platform's part of them. */
 object Players : Table("players") {
     val id = varchar("id", 36)
     val createdAt = long("created_at")
 
-    /** The name other players see, cleaned (`DisplayNames`): the Play Games name, or a generated nickname. */
+    /** The name other players see, cleaned (`DisplayNames`): the Play Games or Game Center name, or a generated one. */
     val displayName = varchar("display_name", DISPLAY_NAME_COLUMN)
     val nameSource = enumerationByName<NameSource>("name_source", 16)
 
@@ -75,7 +75,7 @@ object Sessions : Table("sessions") {
     }
 }
 
-/** Players of other services linked to players here: a Play Games player signs in as theirs. */
+/** Players of other services linked to players here: a Play Games or Game Center player signs in as theirs. */
 object Identities : Table("identities") {
     val provider = enumerationByName<IdentityProvider>("provider", 16)
 

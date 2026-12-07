@@ -5,6 +5,7 @@ import io.ktor.client.call.body
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ntole.kvizic.core.api.KvizicApi
+import io.ntole.kvizic.core.auth.GameCenterSignInRequest
 import io.ntole.kvizic.core.auth.PlayGamesSignInRequest
 import io.ntole.kvizic.core.auth.RefreshRequest
 import io.ntole.kvizic.core.auth.SessionDto
@@ -41,6 +42,10 @@ public class AuthApi(
      */
     public suspend fun playGames(request: PlayGamesSignInRequest): SessionDto =
         client.post(KvizicApi.Paths.AUTH_PLAY_GAMES) { setBody(request) }.body()
+
+    /** Signs in with Game Center, as [playGames] does with Play Games. */
+    public suspend fun gameCenter(request: GameCenterSignInRequest): SessionDto =
+        client.post(KvizicApi.Paths.AUTH_GAME_CENTER) { setBody(request) }.body()
 
     /**
      * Ends the session the bearer names, this device's and no other. Answered 204, as it is for a session

@@ -113,6 +113,7 @@ class ProfileMapperTest {
             mapOf(
                 WireNameSource.GENERATED to NameSource.GENERATED,
                 WireNameSource.PLAY_GAMES to NameSource.PLAY_GAMES,
+                WireNameSource.GAME_CENTER to NameSource.GAME_CENTER,
                 WireNameSource.UNKNOWN to NameSource.OTHER,
             ),
             WireNameSource.entries.associateWith { it.toDomain() },

@@ -9,8 +9,8 @@ import io.ntole.kvizic.core.domain.lobby.LobbyDifficulty
  * Deliberately not the wire's `ProfileDto`: domain code never sees a DTO, and `:core:data` maps one into
  * the other.
  *
- * [displayName] is the Play Games name when the player signed in with Play Games ([nameSource]),
- * otherwise the nickname the server generated. [avatarId] names one of the game's avatars, which the
+ * [displayName] is the Play Games or Game Center name when the player signed in with either ([nameSource]),
+ * otherwise the nickname the server generated. [playGamesLinked] is whether they did. [avatarId] names one of the game's avatars, which the
  * client draws; an id this build has no drawing for is still a player's avatar, shown as a silhouette.
  * [coins] is what their games earned less what the shop took, [items] the shop's items they own, and
  * [frameId], [titleId] and [crownId] the frame, the title and the host crown of those they wear, none for none.
@@ -56,6 +56,9 @@ public enum class NameSource {
 
     /** The player's Play Games name, read from Google at each sign-in. */
     PLAY_GAMES,
+
+    /** The player's Game Center nickname, sent at each sign-in. */
+    GAME_CENTER,
 
     /** A source this build cannot name, which a newer server may send. */
     OTHER,

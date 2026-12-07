@@ -11,6 +11,7 @@ import io.ntole.kvizic.core.data.session.PlayGamesSettled
 import io.ntole.kvizic.core.domain.error.CoreError
 import io.ntole.kvizic.core.domain.error.KvizicException
 import io.ntole.kvizic.core.domain.player.NameSource
+import io.ntole.kvizic.core.domain.playgames.SignInProof.PlayGamesCode
 import io.ntole.kvizic.core.error.ErrorCode
 import io.ntole.kvizic.core.network.InMemoryTokenStorage
 import io.ntole.kvizic.core.network.KvizicHttpClient
@@ -45,7 +46,7 @@ class DefaultPlayGamesRepositoryTest {
             server.playGamesCodes["code-1"] = "gp-1"
             assertFalse(playGames.isSettled(), "a fresh install is unsettled")
 
-            val player = playGames.signIn("code-1")
+            val player = playGames.signIn(PlayGamesCode("code-1"))
 
             assertEquals("guest1", player)
             assertEquals<List<Pair<String?, String>>>(
@@ -68,7 +69,7 @@ class DefaultPlayGamesRepositoryTest {
             server.playGamesLinks["gp-1"] = "linked-player"
             server.playGamesCodes["code-1"] = "gp-1"
 
-            assertEquals("linked-player", playGames.signIn("code-1"))
+            assertEquals("linked-player", playGames.signIn(PlayGamesCode("code-1")))
             assertEquals("linked-player", store.read()?.playerId)
         }
 
@@ -78,7 +79,7 @@ class DefaultPlayGamesRepositoryTest {
             sessions.ensure()
             val before = store.read()
 
-            val refused = assertFailsWith<KvizicException> { playGames.signIn("spent") }
+            val refused = assertFailsWith<KvizicException> { playGames.signIn(PlayGamesCode("spent")) }
 
             assertEquals(CoreError.PLAY_GAMES_CODE_REFUSED, refused.error)
             assertEquals(before, store.read())
@@ -91,7 +92,7 @@ class DefaultPlayGamesRepositoryTest {
             sessions.ensure()
             server.refusePlayGamesWith = HttpStatusCode.BadGateway to ErrorCode.PLAY_GAMES_UNAVAILABLE
 
-            val refused = assertFailsWith<KvizicException> { playGames.signIn("code-1") }
+            val refused = assertFailsWith<KvizicException> { playGames.signIn(PlayGamesCode("code-1")) }
 
             assertEquals(CoreError.PLAY_GAMES_UNAVAILABLE, refused.error)
             assertFalse(playGames.isSettled())
@@ -104,7 +105,7 @@ class DefaultPlayGamesRepositoryTest {
             store.write(session("dead"))
             server.playGamesCodes["code-1"] = "gp-1"
 
-            assertEquals("guest1", playGames.signIn("code-1"))
+            assertEquals("guest1", playGames.signIn(PlayGamesCode("code-1")))
             assertEquals(listOf("Bearer access-dead", "Bearer access-guest1"), server.playGamesSentAs.map { it.first })
             assertTrue(playGames.isSettled())
         }
@@ -120,7 +121,7 @@ class DefaultPlayGamesRepositoryTest {
             server.playGamesCodes["code-1"] = "gp-1"
             server.whilePlayGamesExchanges = { sessions.clear() }
 
-            assertNull(playGames.signIn("code-1"))
+            assertNull(playGames.signIn(PlayGamesCode("code-1")))
             assertNull(store.read(), "logged out, the fresh guest minted by the next call")
         }
 

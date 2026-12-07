@@ -3,6 +3,7 @@ package io.ntole.kvizic.home
 import io.ntole.kvizic.core.domain.error.DomainError
 import io.ntole.kvizic.core.domain.player.Achievement
 import io.ntole.kvizic.core.domain.player.Profile
+import io.ntole.kvizic.core.domain.playgames.GameService
 import kotlin.time.Duration
 
 /**
@@ -17,8 +18,9 @@ data class HomeState(
     val changingAvatar: String? = null,
     /** Why the last change of avatar failed. */
     val avatarFailure: HomeFailure? = null,
-    /** Whether this build has Play Games, so a guest may be offered it. */
+    /** Whether this build has Play Games or Game Center, [gameService], so a guest may be offered it. */
     val playGamesAvailable: Boolean = false,
+    val gameService: GameService = GameService.PLAY_GAMES,
     /** Whether a Play Games sign-in the player asked for is in flight. */
     val linkingPlayGames: Boolean = false,
     /** Why the last Play Games sign-in the player asked for failed, until it is taken down. */

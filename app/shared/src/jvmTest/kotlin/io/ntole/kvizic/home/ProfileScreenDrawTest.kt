@@ -14,6 +14,7 @@ import io.ntole.kvizic.core.domain.player.PlayerStats
 import io.ntole.kvizic.core.domain.player.Profile
 import io.ntole.kvizic.core.domain.player.ShopItemKind
 import io.ntole.kvizic.core.domain.player.TopicShare
+import io.ntole.kvizic.core.domain.playgames.GameService
 import io.ntole.kvizic.core.region.ContentLanguages
 import io.ntole.kvizic.cutTexts
 import io.ntole.kvizic.descriptions
@@ -159,30 +160,37 @@ class ProfileScreenDrawTest {
     }
 
     @Test
-    fun `a guest's card connects Play Games and says why it could not`() {
+    fun `a guest's card connects Play Games or Game Center and says why it could not`() {
         Language.entries.forEach { language ->
             val words = stringsOf(language).game
-            var taps = 0
-            val guest =
-                HomeState(
-                    profile = PROFILE,
-                    playGamesAvailable = true,
-                    playGamesFailure = HomeFailure(CoreError.PLAY_GAMES_NOT_SIGNED_IN),
-                )
-            val offered = scene(language, state = guest, onPlayGames = { taps++ })
-            val linked = scene(language, state = guest.copy(profile = PROFILE.copy(playGamesLinked = true)))
-            try {
-                write("profile-guest-${language.name.lowercase()}") { offered.renderSettled() }
-                listOf(words.guest, words.guestKeepsLevel, words.playGamesNotSignedIn).forEach {
-                    assertTrue(it in offered.everyText(), "$language: \"$it\" is not shown")
+            mapOf(
+                GameService.PLAY_GAMES to listOf(words.guest, words.guestKeepsLevel, words.playGamesNotSignedIn),
+                GameService.GAME_CENTER to
+                    listOf(words.guest, words.guestKeepsLevelGameCenter, words.gameCenterNotSignedIn),
+            ).forEach { (service, shown) ->
+                var taps = 0
+                val guest =
+                    HomeState(
+                        profile = PROFILE,
+                        playGamesAvailable = true,
+                        gameService = service,
+                        playGamesFailure = HomeFailure(CoreError.PLAY_GAMES_NOT_SIGNED_IN),
+                    )
+                val offered = scene(language, state = guest, onPlayGames = { taps++ })
+                val linked = scene(language, state = guest.copy(profile = PROFILE.copy(playGamesLinked = true)))
+                try {
+                    write(
+                        "profile-guest-${service.name.lowercase()}-${language.name.lowercase()}",
+                    ) { offered.renderSettled() }
+                    shown.forEach { assertTrue(it in offered.everyText(), "$language $service: \"$it\" is not shown") }
+                    assertFalse(words.guest in linked.everyText(), "$language $service: a linked player is offered it")
+                    offered.tap(words.connectPlayGames)
+                } finally {
+                    offered.close()
+                    linked.close()
                 }
-                assertFalse(words.guest in linked.everyText(), "$language: a linked player is offered it")
-                offered.tap(words.connectPlayGames)
-            } finally {
-                offered.close()
-                linked.close()
+                assertEquals(1, taps, "$language $service")
             }
-            assertEquals(1, taps, "$language")
         }
     }
 

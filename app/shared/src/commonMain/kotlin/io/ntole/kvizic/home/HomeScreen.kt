@@ -24,6 +24,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import io.ntole.kvizic.analytics.tapped
 import io.ntole.kvizic.core.domain.lobby.LobbyExit
+import io.ntole.kvizic.core.domain.playgames.GameService
 import io.ntole.kvizic.design.component.Avatar
 import io.ntole.kvizic.design.component.AvatarSize
 import io.ntole.kvizic.design.component.ButtonKind
@@ -161,6 +162,7 @@ fun HomeScreen(
                                 SaveProgress(
                                     onClick = tapped("home.play_games", onClick = actions.playGames),
                                     enabled = !state.linkingPlayGames && !taking,
+                                    service = state.gameService,
                                 )
                             }
                         }
@@ -196,7 +198,7 @@ fun HomeScreen(
             state.playGamesFailure?.let { failure ->
                 Spacer(Modifier.height(space.md))
                 Notice(
-                    strings.playGamesFailureText(failure.error, failure.retryAfter),
+                    strings.playGamesFailureText(failure.error, failure.retryAfter, state.gameService),
                     onDismiss = tapped("home.play_games_failure_ok", onClick = actions.dismissPlayGamesFailure),
                 )
             }
@@ -297,22 +299,24 @@ fun HomeScreen(
 
 /**
  * A guest's Save progress, a link in the accent on a line of its own under the level's bar, wrapping rather than
- * cut at a large font: it signs in with Play Games, which a screen reader is told. It takes taps a little above
+ * cut at a large font: it signs in with Play Games or Game Center, which a screen reader is told. It takes taps a little above
  * and below its words, a caption being small.
  */
 @Composable
 private fun SaveProgress(
     onClick: () -> Unit,
     enabled: Boolean,
+    service: GameService,
 ) {
     val words = LocalStrings.current.game
     val colors = KvizicTheme.colors
     val heard = cued(Cue.TAP_SOFT, onClick)
+    val said = if (service == GameService.GAME_CENTER) words.saveProgressSaidGameCenter else words.saveProgressSaid
     KvizicText(
         words.saveProgress,
         Modifier
             .clickable(enabled = enabled, role = Role.Button, onClick = heard)
-            .semantics { contentDescription = words.saveProgressSaid }
+            .semantics { contentDescription = said }
             .padding(vertical = KvizicTheme.space.xxs),
         style = KvizicTheme.type.caption,
         color = if (enabled) colors.onPageAccent else colors.onPageMuted,

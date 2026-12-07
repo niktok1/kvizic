@@ -15,8 +15,8 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
 /**
- * Signs this device in with Google Play Games Services, so a player gets an account with nothing to
- * fill in, and their name from Play Games.
+ * Signs this device in with its game service, Google Play Games Services or Apple's Game Center
+ * ([PlayGames.service]), so a player gets an account with nothing to fill in, and their name from it.
  *
  * [run] is the launch's: for the session stored then and every one after it, while who plays here is
  * unsettled ([PlayGamesRepository.isSettled]), a player Play Games signed in by itself is signed in to
@@ -41,8 +41,11 @@ public class LinkPlayGames(
     private val signIns =
         MutableSharedFlow<String>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
 
-    /** Whether this build has Play Games, for a screen to offer it. */
+    /** Whether this build has a game service, for a screen to offer it. */
     public val available: Boolean get() = playGames.available
+
+    /** Which service it is, for a screen to name it. */
+    public val service: GameService get() = playGames.service
 
     /**
      * The player id of each sign-in that stored a session, the launch's or a button's, once, to whoever
@@ -144,10 +147,10 @@ public class LinkPlayGames(
     /** Whether the device plays as the Play Games player now: false when it became another meanwhile. */
     private suspend fun signIn(automatic: Boolean): Boolean {
         val before = session.current()
-        val code =
-            playGames.serverAuthCode()
-                ?: throw KvizicException(CoreError.PLAY_GAMES_UNAVAILABLE, "Play Games gave no server auth code")
-        val player = link.signIn(code) ?: return false
+        val proof =
+            playGames.proof()
+                ?: throw KvizicException(CoreError.PLAY_GAMES_UNAVAILABLE, "${playGames.service} gave no proof")
+        val player = link.signIn(proof) ?: return false
         signIns.tryEmit(player)
         analytics.identify(player)
         analytics.track(

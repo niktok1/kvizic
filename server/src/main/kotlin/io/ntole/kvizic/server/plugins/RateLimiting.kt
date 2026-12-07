@@ -71,7 +71,7 @@ internal enum class KeyedBy {
 
     /**
      * The client's address, for a caller with no session to name: one minting a guest, refreshing,
-     * signing in with Play Games, opening a socket or moderating, or with none needed: one reading topics.
+     * signing in with Play Games or Game Center, opening a socket or moderating, or with none needed: one reading topics.
      */
     ADDRESS,
 }

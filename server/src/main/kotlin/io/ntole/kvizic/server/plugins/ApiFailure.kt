@@ -64,6 +64,20 @@ class ApiFailure(
         fun playGamesUnavailable() =
             ApiFailure(HttpStatusCode.BadGateway, ErrorCode.PLAY_GAMES_UNAVAILABLE, "Play Games could not be asked")
 
+        fun gameCenterRefused() =
+            ApiFailure(
+                HttpStatusCode.UnprocessableEntity,
+                ErrorCode.PLAY_GAMES_CODE_REFUSED,
+                "The Game Center signature did not hold; ask Game Center for a new one",
+            )
+
+        fun gameCenterUnavailable() =
+            ApiFailure(
+                HttpStatusCode.BadGateway,
+                ErrorCode.PLAY_GAMES_UNAVAILABLE,
+                "Apple's Game Center key could not be read",
+            )
+
         /** An account a moderator asked to delete that no player has. The message never names the id. */
         fun playerNotFound() = ApiFailure(HttpStatusCode.NotFound, ErrorCode.PLAYER_NOT_FOUND, "no such account")
 

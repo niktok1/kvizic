@@ -19,6 +19,7 @@ import io.ntole.kvizic.core.domain.player.Shopping
 import io.ntole.kvizic.core.domain.playgames.LinkPlayGames
 import io.ntole.kvizic.core.domain.playgames.PlayGames
 import io.ntole.kvizic.core.domain.playgames.PlayGamesRepository
+import io.ntole.kvizic.core.domain.playgames.SignInProof
 import io.ntole.kvizic.core.domain.session.CurrentSession
 import io.ntole.kvizic.core.domain.session.SessionRepository
 import io.ntole.kvizic.core.network.InMemoryTokenStorage
@@ -430,7 +431,7 @@ class HomeViewModelTest {
 
         override suspend fun signIn(): Boolean = true
 
-        override suspend fun serverAuthCode(): String = "code"
+        override suspend fun proof(): SignInProof = SignInProof.PlayGamesCode("code")
     }
 
     /** Play Games with nobody signed in, and nobody signing in when asked. */
@@ -441,7 +442,7 @@ class HomeViewModelTest {
 
         override suspend fun signIn(): Boolean = false
 
-        override suspend fun serverAuthCode(): String? = null
+        override suspend fun proof(): SignInProof? = null
     }
 
     /**
@@ -457,7 +458,7 @@ class HomeViewModelTest {
 
         override fun isSettled(): Boolean = false
 
-        override suspend fun signIn(serverAuthCode: String): String? {
+        override suspend fun signIn(proof: SignInProof): String? {
             failWith?.let { throw it }
             players.linked = true
             return session.player.value

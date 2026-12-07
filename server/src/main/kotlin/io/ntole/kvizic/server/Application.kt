@@ -21,6 +21,8 @@ import io.ntole.kvizic.server.admin.adminRoutes
 import io.ntole.kvizic.server.admin.botRoutes
 import io.ntole.kvizic.server.admin.emptyAccountRoutes
 import io.ntole.kvizic.server.admin.overviewRoutes
+import io.ntole.kvizic.server.auth.AppleGameCenter
+import io.ntole.kvizic.server.auth.DownloadedAppleKeys
 import io.ntole.kvizic.server.auth.GooglePlayGames
 import io.ntole.kvizic.server.auth.TokenService
 import io.ntole.kvizic.server.auth.authRoutes
@@ -79,7 +81,7 @@ fun main() {
 /**
  * Assembles the application. Takes its [config] as a parameter rather than reading the environment, so
  * tests can stand the whole server up against an isolated in-memory database, and the engine it calls
- * Google through, [googleEngine], so they can answer for Google with a MockEngine.
+ * Google and Apple through, [googleEngine], so they can answer for them with a MockEngine.
  */
 fun Application.kvizicModule(
     config: ServerConfig,
@@ -106,6 +108,9 @@ fun Application.kvizicModule(
         engine?.close()
     }
     val playGames = config.playGames?.let { client -> GooglePlayGames(client, checkNotNull(google)) }
+    val apple = googleHttpClient(googleEngine())
+    monitor.subscribe(ApplicationStopped) { apple.close() }
+    val gameCenter = AppleGameCenter(DownloadedAppleKeys(apple))
     // A server with no topic says nothing; tests hand in their own.
     val openedClient = if (opened == null && config.openedNotice != null) googleHttpClient(googleEngine()) else null
     monitor.subscribe(ApplicationStopped) { openedClient?.close() }
@@ -177,7 +182,7 @@ fun Application.kvizicModule(
             sessionEnded = { playerId, sessionId -> sessionEnded(playerId, sessionId) },
             opened = notifier,
         )
-        playGamesRoutes(db, tokens, config, playGames, notifier)
+        playGamesRoutes(db, tokens, config, playGames, gameCenter, notifier)
         playerRoutes(db, playerDeleted = { playerId -> sessionEnded(playerId, null) })
         val shop = Shop.priced(config.shopPrices)
         shopRoutes(db, shop, bought = registry::bought)

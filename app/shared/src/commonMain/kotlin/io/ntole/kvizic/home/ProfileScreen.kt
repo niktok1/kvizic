@@ -20,6 +20,7 @@ import androidx.compose.ui.Modifier
 import io.ntole.kvizic.analytics.tapped
 import io.ntole.kvizic.core.domain.player.Profile
 import io.ntole.kvizic.core.domain.player.ShopItemKind
+import io.ntole.kvizic.core.domain.playgames.GameService
 import io.ntole.kvizic.core.domain.topic.Topic
 import io.ntole.kvizic.design.component.Avatar
 import io.ntole.kvizic.design.component.AvatarSize
@@ -204,7 +205,10 @@ internal fun Heading(
     }
 }
 
-/** A guest's card: they play as a guest, Play Games keeps their level on every device, and Connect, with why the last try failed. */
+/**
+ * A guest's card: they play as a guest, Play Games or Game Center keeps their level on every device, and Connect, with
+ * why the last try failed.
+ */
 @Composable
 private fun GuestCard(
     state: HomeState,
@@ -219,10 +223,12 @@ private fun GuestCard(
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(space.md)) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(space.xxs)) {
                 KvizicText(words.guest, style = type.bodyStrong)
-                KvizicText(words.guestKeepsLevel, style = type.caption, color = colors.onRaisedMuted)
+                val gameCenter = state.gameService == GameService.GAME_CENTER
+                val keeps = if (gameCenter) words.guestKeepsLevelGameCenter else words.guestKeepsLevel
+                KvizicText(keeps, style = type.caption, color = colors.onRaisedMuted)
                 state.playGamesFailure?.let { failure ->
                     KvizicText(
-                        strings.playGamesFailureText(failure.error, failure.retryAfter),
+                        strings.playGamesFailureText(failure.error, failure.retryAfter, state.gameService),
                         style = type.caption,
                         color = colors.loss,
                     )

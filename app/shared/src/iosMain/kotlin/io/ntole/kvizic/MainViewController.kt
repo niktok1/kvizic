@@ -2,7 +2,9 @@ package io.ntole.kvizic
 
 import androidx.compose.ui.window.ComposeUIViewController
 import io.ntole.kvizic.analytics.AnalyticsSettings
+import io.ntole.kvizic.di.DeviceServices
 import io.ntole.kvizic.di.initKoin
+import io.ntole.kvizic.services.IosGameCenter
 import org.koin.mp.KoinPlatform
 import platform.Foundation.NSBundle
 
@@ -24,6 +26,7 @@ fun MainViewController() =
                 environmentName = bundledEnvironmentName(),
                 analytics = bundledAnalyticsSettings(),
                 build = bundledBuildNumber(),
+                device = DeviceServices(playGames = IosGameCenter()),
             )
         }
         App()
