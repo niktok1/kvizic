@@ -534,7 +534,8 @@ domain a pinned copy of `Country`.
   The team player id is the `identities` subject (`GAME_CENTER`); the nickname, which Apple does not sign, is cleaned
   as any name. On every server, with no setting. The wire reuses Play Games' error codes, the analytics events and
   `ProfileDto.playGamesLinked`, which means linked to either; Home's link and the profile's card name Game Center
-  on iPhone (`HomeState.gameService`). Game Center is on in App Store Connect (Game Center under Growth &
+  on iPhone (`HomeState.gameService`), in Latin in every language as the phone's Settings show it (the owner,
+  2026-12-07; `StringsTest` lets the name stand in Cyrillic text). Game Center is on in App Store Connect (Game Center under Growth &
   Marketing): without it GameKit greets the player but refuses the signature (error 15, "not recognised by Game
   Center"). The Debug build `.dev` has no App Store Connect record, so it gets no Game Center; a phone test builds
   Debug with `PRODUCT_BUNDLE_IDENTIFIER=io.ntole.kvizic` (signed in on the owner's iPhone against a local server,

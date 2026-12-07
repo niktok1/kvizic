@@ -88,7 +88,7 @@ data class GameStrings(
     /**
      * A guest's way to sign in with Play Games: Home's link beside their level, and what a screen reader
      * says of it; the profile's card, its title, its line and its button; and why Play Games signed nobody in.
-     * On iPhone the three that name the service name Game Center, in Cyrillic where the language is, as Play Games is.
+     * On iPhone the three that name the service name Game Center, as the phone's Settings call it, in Latin in every language.
      */
     val saveProgress: String,
     val saveProgressSaid: String,
@@ -441,9 +441,9 @@ internal val SerbianCyrillicGameStrings: GameStrings =
         guestKeepsLevel = "Повежи Плеј игре да ти ниво остане на сваком уређају.",
         connectPlayGames = "Повежи",
         playGamesNotSignedIn = "Плеј игре те нису пријавиле. Покушај поново.",
-        saveProgressSaidGameCenter = "Сачувај напредак преко Гејм центра",
-        guestKeepsLevelGameCenter = "Повежи Гејм центар да ти ниво остане и на новом телефону.",
-        gameCenterNotSignedIn = "Гејм центар те није пријавио. Пријави се у подешавањима телефона, па покушај поново.",
+        saveProgressSaidGameCenter = "Сачувај напредак преко налога Game Center",
+        guestKeepsLevelGameCenter = "Повежи Game Center да ти ниво остане и на новом телефону.",
+        gameCenterNotSignedIn = "Game Center те није пријавио. Пријави се у подешавањима телефона, па покушај поново.",
         exitKicked = "Водитељ те је избацио из собе.",
         exitVotedOut = "Играчи су гласали да изађеш из собе.",
         exitNotBack = "Нова игра је почела без тебе.",

@@ -25,8 +25,9 @@ class StringsTest {
     fun `every text of a language written in Cyrillic is in Cyrillic`() {
         Language.entries.filter { it.isCyrillic }.forEach { language ->
             textsOf(stringsOf(language)).forEach { text ->
+                val written = NAMES_KEPT_IN_LATIN.fold(text) { left, name -> left.replace(name, "") }
                 assertTrue(text.any(::isCyrillic), "$language: \"$text\" has no Cyrillic letter")
-                assertFalse(text.any(::isLatin), "$language: \"$text\" has a Latin letter")
+                assertFalse(written.any(::isLatin), "$language: \"$text\" has a Latin letter")
             }
         }
     }
@@ -175,3 +176,5 @@ class StringsTest {
 
     private fun isLatin(char: Char): Boolean = char in 'a'..'z' || char in 'A'..'Z'
 }
+
+private val NAMES_KEPT_IN_LATIN = listOf("Game Center")
