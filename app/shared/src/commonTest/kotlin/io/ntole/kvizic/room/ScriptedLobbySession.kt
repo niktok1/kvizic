@@ -114,6 +114,10 @@ class ScriptedLobbySession : LobbySession {
         commands += "wake"
     }
 
+    override fun sleep() {
+        commands += "sleep"
+    }
+
     /** What the room said, for a test to read the events it emitted. */
     val said: SharedFlow<LobbyEvent> get() = events
 

@@ -180,4 +180,10 @@ public interface LobbySession {
 
     /** The network came back, or the app to the foreground: a connection being made again is tried now. */
     public fun wake()
+
+    /**
+     * The app went to the background, where a phone may keep it off the network: a connection lost there
+     * is made again once [wake] says it is back, and is never given up on meanwhile.
+     */
+    public fun sleep()
 }

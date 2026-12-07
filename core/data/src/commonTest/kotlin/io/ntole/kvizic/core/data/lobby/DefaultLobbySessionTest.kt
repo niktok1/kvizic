@@ -444,6 +444,23 @@ class DefaultLobbySessionTest {
         }
 
     @Test
+    fun `a connection lost in the background waits for the app and is made again once it is back`() =
+        runTest {
+            val harness = Harness(this)
+            harness.inLobby().drop()
+            harness.transport.refuse = true
+            harness.lobby.sleep()
+            harness.wait(10.minutes)
+            assertEquals(true, (harness.state() as? LobbySessionState.InLobby)?.reconnecting, "never given up on")
+            val tries = harness.server.ticketsSentTo.size
+            assertTrue(tries <= 3, "no tries while away: $tries")
+            harness.transport.refuse = false
+            harness.lobby.wake()
+            harness.settle()
+            assertEquals(2, harness.transport.opened.size, "connected once back")
+        }
+
+    @Test
     fun `leaving goes home at once and says so to the lobby`() =
         runTest {
             val harness = Harness(this)

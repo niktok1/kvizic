@@ -33,7 +33,7 @@ data class GameTimings(
     /** How long a start waits for its questions past the countdown before giving up. */
     val questionLoadTimeout: Duration = 5.seconds,
     /** How long a member who dropped out of a waiting lobby keeps their seat. In a game, it is the whole game. */
-    val lobbyGrace: Duration = 2.minutes,
+    val lobbyGrace: Duration = 10.minutes,
     /** How long a socket ticket works, and so how long a seat is held for the socket to come. */
     val ticketTtl: Duration = 30.seconds,
     /** A waiting lobby with no game started this long closes. */

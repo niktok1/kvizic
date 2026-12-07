@@ -98,6 +98,7 @@ public class DefaultLobbySession(
 
     private val seats = Mutex()
     private var membership: Membership? = null
+    private var away = false
 
     /** One stay in one lobby: the coroutine that runs it and whatever socket it has open now. */
     private inner class Membership(
@@ -240,7 +241,13 @@ public class DefaultLobbySession(
             stay.job.cancel()
         }
 
-    override fun wake(): Unit = onConfined { membership?.wake?.trySend(Unit) }
+    override fun wake(): Unit =
+        onConfined {
+            away = false
+            membership?.wake?.trySend(Unit)
+        }
+
+    override fun sleep(): Unit = onConfined { away = true }
 
     private fun command(
         kind: LobbyCommandKind,
@@ -303,6 +310,12 @@ public class DefaultLobbySession(
                 }
             }
             if (stay.leaving) return
+            if (away) {
+                failures = 0
+                publish(stay, reconnecting = true)
+                stay.wake.receive()
+                continue
+            }
             failures++
             if (failures > policy.attempts) return end(stay, LobbyExit.CONNECTION_LOST)
             publish(stay, reconnecting = true)

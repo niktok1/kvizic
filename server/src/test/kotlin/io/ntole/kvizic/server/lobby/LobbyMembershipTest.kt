@@ -90,7 +90,12 @@ class LobbyMembershipTest {
     @Test
     fun `a player who drops out mid-game keeps their place to its end, and loses it after`() =
         runTest {
-            val lobby = LobbyScenario(this, LobbySettingsDto(questionCount = 10, secondsPerQuestion = 30))
+            val lobby =
+                LobbyScenario(
+                    this,
+                    LobbySettingsDto(questionCount = 20, secondsPerQuestion = 30),
+                    questions = sampleQuestions(20),
+                )
             val ana = lobby.player("ana").join()
             val boris = lobby.player("boris").join()
             ana.start()
@@ -104,7 +109,7 @@ class LobbyMembershipTest {
             )
             assertEquals(2, lobby.summary().seatsTaken)
 
-            lobby.wait(6.minutes)
+            lobby.wait(10.minutes)
             assertEquals(1, ana.all<ServerMessage.GameOver>().size)
             assertEquals(
                 LeaveReason.TIMED_OUT,

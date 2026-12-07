@@ -249,6 +249,9 @@ class RoomViewModel(
     /** The app came back to the foreground: a connection being made again is tried now. */
     fun wake() = session.wake()
 
+    /** The app went to the background: a lost connection waits for it to come back. */
+    fun sleep() = session.sleep()
+
     /** Reports question [questionId] for [reason]; the room says a moment whether it went. */
     fun report(
         questionId: String,

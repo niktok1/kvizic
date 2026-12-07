@@ -176,7 +176,7 @@ private fun Screens(usage: UsageTracker) {
     FollowInviteLinks(room, navigator, services = koinInject())
     LifecycleStartEffect(room) {
         room.wake()
-        onStopOrDispose {}
+        onStopOrDispose { room.sleep() }
     }
 
     Column(modifier = Modifier.fillMaxSize()) {

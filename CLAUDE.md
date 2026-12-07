@@ -91,8 +91,10 @@ platform's own API behind `SoundDevice` (SoundPool, AVAudioPlayer, `javax.sound`
   4429 slow, 4503 restarting.
 - The server tells an idle public host and an idle waiting room before it acts on them (`notice`, `HOST_IDLE`,
   `ROOM_IDLE`), and a member's `stay` frame answers: it counts as activity and restarts the room's idle time.
-- A disconnect is not a leave: grace 2 min in the lobby, the rest of the game in a game. A player dropped
-  less than `dropGrace` ago (3 s) is still waited for before an early reveal.
+- A disconnect is not a leave: grace 10 min in the lobby (2 before 2026-12-07: a host who went to a chat app to
+  send the invite came back to no room), the rest of the game in a game. The client never gives a lost
+  connection up while the app is in the background (`LobbySession.sleep`), and tries again once it is back. A
+  player dropped less than `dropGrace` ago (3 s) is still waited for before an early reveal.
 - Deploys drain: Render waits `maxShutdownDelaySeconds` (300, prod) and the server drains lobbies for
   `DRAIN_SECONDS` (280 prod, 25 dev), then waits for sockets to close.
 - **A push when a player opens the app** (the owner, 2026-10-12): the server posts „Player opened the app“ to an
