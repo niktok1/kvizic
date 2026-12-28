@@ -23,6 +23,7 @@ import io.ntole.kvizic.core.network.api.LobbyApi
 import io.ntole.kvizic.core.protocol.ClientMessage
 import io.ntole.kvizic.core.protocol.CloseCodes
 import io.ntole.kvizic.core.protocol.CloseReason
+import io.ntole.kvizic.core.protocol.LobbyView
 import io.ntole.kvizic.core.protocol.PhaseView
 import io.ntole.kvizic.core.protocol.PickView
 import io.ntole.kvizic.core.protocol.RejectCode
@@ -42,6 +43,7 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import io.ntole.kvizic.core.protocol.NoticeKind as WireNoticeKind
@@ -97,6 +99,17 @@ class DefaultLobbySessionTest {
             )
             settle()
             return socket
+        }
+
+        fun back(
+            phase: PhaseView = PhaseView.Waiting(),
+            view: LobbyView = lobbyView("guest1", member("guest1", 0), member("guest2", 1)),
+        ): FakeConnection {
+            wait(1.seconds)
+            return transport.last().also {
+                it.push(welcome(), snapshot(v = 5, lobby = view, phase = phase))
+                settle()
+            }
         }
 
         fun state(): LobbySessionState = lobby.state.value
@@ -501,6 +514,108 @@ class DefaultLobbySessionTest {
             socket.push(ServerMessage.Ack(start.id), ServerMessage.Rejected(kick.id, RejectCode.NOT_HOST))
             harness.settle()
             assertEquals(LobbyEvent.Refused(LobbyCommandKind.KICK, RefusalReason.NOT_HOST), harness.events.last())
+        }
+
+    @Test
+    fun `a tap the lobby never had is sent once the connection is back`() =
+        runTest {
+            val settings = LobbySettings(questionCount = 5)
+            val taps =
+                listOf<Pair<DefaultLobbySession.() -> Unit, ClientMessage>>(
+                    Pair({ start() }, ClientMessage.Start(1)),
+                    Pair({ updateSettings(settings) }, ClientMessage.UpdateSettings(1, settings.toDto())),
+                    Pair({ backToLobby() }, ClientMessage.BackToLobby(1)),
+                    Pair({ kick("guest2") }, ClientMessage.Kick(1, "guest2")),
+                    Pair({ voteKick("guest2") }, ClientMessage.VoteKick(1, "guest2")),
+                    Pair({ transferHost("guest2") }, ClientMessage.TransferHost(1, "guest2")),
+                )
+            taps.forEach { (tap, sent) ->
+                listOf(true, false).forEach { lostFirst ->
+                    val harness = Harness(this)
+                    val first = harness.inLobby()
+                    if (lostFirst) first.drop()
+                    harness.settle()
+                    harness.lobby.tap()
+                    harness.settle()
+                    if (!lostFirst) first.drop()
+
+                    val second = harness.back()
+                    assertEquals(listOf(sent), second.sent, "lost before the tap: $lostFirst")
+                    second.push(ServerMessage.Ack(1))
+                    harness.settle()
+                    second.drop()
+                    assertEquals(emptyList(), harness.back().sent, "the lobby had $sent")
+                }
+            }
+        }
+
+    @Test
+    fun `of taps made with no connection the last of each kind is sent in order and no reaction or stay`() =
+        runTest {
+            val harness = Harness(this)
+            harness.inLobby().drop()
+            harness.settle()
+            val last = LobbySettings(questionCount = 15)
+            listOf<DefaultLobbySession.() -> Unit>(
+                { start() },
+                { updateSettings(LobbySettings(questionCount = 5)) },
+                { react("bravo") },
+                { stay() },
+                { updateSettings(last) },
+                { start() },
+            ).forEach { tap ->
+                harness.lobby.tap()
+                harness.wait(10.milliseconds)
+            }
+            assertEquals(
+                listOf(ClientMessage.UpdateSettings(1, last.toDto()), ClientMessage.Start(2)),
+                harness.back().sent,
+            )
+        }
+
+    @Test
+    fun `a tap is let go once it is old or the room is not as it was`() =
+        runTest {
+            val alone = lobbyView("guest1", member("guest1", 0))
+            val another = lobbyView("guest2", member("guest1", 0), member("guest2", 1))
+            val taps =
+                listOf<Triple<String, DefaultLobbySession.() -> Unit, Harness.() -> FakeConnection>>(
+                    Triple("old", { start() }, {
+                        wait(10.seconds)
+                        back()
+                    }),
+                    Triple("a game on", { start() }, { back(PhaseView.Countdown(5_000)) }),
+                    Triple("the kicked gone", { kick("guest2") }, { back(view = alone) }),
+                    Triple("the voted on gone", { voteKick("guest2") }, { back(view = alone) }),
+                    Triple("another host", { transferHost("guest2") }, { back(view = another) }),
+                )
+            taps.forEach { (what, tap, comeBack) ->
+                val harness = Harness(this)
+                harness.inLobby().drop()
+                harness.settle()
+                harness.lobby.tap()
+                assertEquals(emptyList(), harness.comeBack().sent, what)
+            }
+        }
+
+    @Test
+    fun `back in the app a socket that does not answer is made again at once and one that does is kept`() =
+        runTest {
+            listOf(true, false).forEach { answers ->
+                val harness = Harness(this)
+                val first = harness.inLobby()
+                harness.lobby.sleep()
+                harness.lobby.wake()
+                harness.settle()
+                assertEquals(1, first.sentOf<ClientMessage.Resync>().size, "asked at once")
+
+                first.push(ServerMessage.Ping(seq = 1))
+                harness.wait(1.seconds)
+                if (answers) first.push(snapshot(v = 1))
+                harness.wait(1.seconds)
+                assertEquals(!answers, first.closedByClient)
+                assertEquals(if (answers) 1 else 2, harness.transport.opened.size)
+            }
         }
 
     @Test

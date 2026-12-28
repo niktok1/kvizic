@@ -106,6 +106,14 @@ platform's own API behind `SoundDevice` (SoundPool, AVAudioPlayer, `javax.sound`
   (`OpenedNotifier`, fire-and-forget from the background scope, a failure only logged).
 - The client: `DefaultLobbySession`, one per app, reconnects with backoff and jitter, re-tickets, resends
   a pending answer; the UI reads its `StateFlow` (`RoomViewModel`).
+- **A tap in a room is not lost** (the owner, 2026-12-28: a player back in the app tapped a room's button 13 times
+  and nothing happened). Back in the foreground the client asks an open socket at once (`resync`, which every server
+  answers with a snapshot) and makes it again if none comes in 2 s (`ReconnectPolicy.wakeWait`), not after three
+  silent pings. A command tapped with no connection, or never acknowledged before the socket went, is sent after the
+  next connection's first snapshot: the last of each kind, under 10 s old (`tapKept`), and only with the room in the
+  phase it was tapped in; a kick, a vote or a handover also only with the same host and members. A reaction, `stay`
+  and `leave` are never sent again. `PlayConnection.close()` ends the socket on this side at once: Ktor waits for the
+  server's close, which on a dead network left OkHttp's open for over 25 s, the silence limit with it.
 
 ## 6a. Computer players
 

@@ -14,11 +14,14 @@ public interface PlayConnection {
 
     /**
      * Waits for the socket to be gone, and says how the server closed it: its close code, or null for a
-     * connection lost with none.
+     * connection lost with none, or closed from this side.
      */
     public suspend fun closed(): Short?
 
-    /** Closes the socket from this side. */
+    /**
+     * Closes the socket from this side: [incoming] ends at once, without waiting for the server's close, which
+     * on a network that has gone never comes.
+     */
     public fun close()
 }
 

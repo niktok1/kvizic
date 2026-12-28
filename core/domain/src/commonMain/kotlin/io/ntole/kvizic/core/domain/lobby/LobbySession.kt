@@ -127,7 +127,8 @@ public enum class RefusalReason {
 /**
  * The lobby this device is in, for the app's whole life: one at a time, kept through lost connections,
  * and given up only when the player leaves or the lobby lets them go. Taking a seat throws a
- * `KvizicException` naming why it could not; commands never throw, and a refusal comes as an event.
+ * `KvizicException` naming why it could not; commands never throw, and a refusal comes as an event. One the
+ * lobby never had, for want of a connection, is sent once it is back, if it is recent and the room as it was.
  */
 public interface LobbySession {
     public val state: StateFlow<LobbySessionState>
@@ -178,7 +179,10 @@ public interface LobbySession {
     /** Leaves the lobby for good, gives up joining one, or clears how the last one ended. */
     public fun leave()
 
-    /** The network came back, or the app to the foreground: a connection being made again is tried now. */
+    /**
+     * The network came back, or the app to the foreground: a connection being made again is tried now, and one
+     * that looks open is asked, and made again at once if it does not answer.
+     */
     public fun wake()
 
     /**

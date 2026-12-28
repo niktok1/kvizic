@@ -96,6 +96,7 @@ internal class KtorPlayConnection(
 ) : PlayConnection {
     private val decoded = Channel<ServerMessage>(Channel.UNLIMITED)
     override val incoming: ReceiveChannel<ServerMessage> = decoded
+    private var closedHere = false
 
     private val reader =
         session.launch {
@@ -130,6 +131,7 @@ internal class KtorPlayConnection(
 
     override suspend fun closed(): Short? {
         reader.join()
+        if (closedHere) return null
         return try {
             withTimeoutOrNull(CLOSE_REASON_WAIT) { session.closeReason.await() }?.code
         } catch (cancelled: CancellationException) {
@@ -142,6 +144,8 @@ internal class KtorPlayConnection(
     }
 
     override fun close() {
+        closedHere = true
+        reader.cancel()
         session.launch {
             withContext(NonCancellable) {
                 runCatching { session.close(CloseReason(CloseReason.Codes.NORMAL, "")) }

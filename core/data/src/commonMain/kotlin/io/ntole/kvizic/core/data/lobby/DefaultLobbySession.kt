@@ -45,6 +45,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.random.Random
+import kotlin.time.ComparableTimeMark
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
@@ -60,6 +61,10 @@ public data class ReconnectPolicy(
     val attempts: Int = 15,
     /** A socket that has heard nothing this many pings long is dead, and made again. */
     val silentPings: Int = 3,
+    /** How long a socket may take to answer once the app is back in the foreground, before it is made again. */
+    val wakeWait: Duration = 2.seconds,
+    /** How old a tap the lobby never had may be and still be sent once the connection is back. */
+    val tapKept: Duration = 10.seconds,
 ) {
     public companion object {
         public val DEFAULT: ReconnectPolicy = ReconnectPolicy()
@@ -73,7 +78,9 @@ public data class ReconnectPolicy(
  * the same code and connects again, backing off with jitter, until the lobby lets the player go.
  *
  * An answer shows at once. Should the connection drop before the server has it, it is sent again once
- * the snapshot shows the same question still open and no answer of this player's in it.
+ * the snapshot shows the same question still open and no answer of this player's in it. So is any other
+ * command the lobby never had, the last of each kind, while it is recent and the room as it was; a reaction
+ * or a [stay] is not.
  *
  * Everything it keeps is touched on [confined] alone, one thread at a time: the socket's loop runs
  * there, and every call from the UI is posted there, in the order it was made.
@@ -108,6 +115,7 @@ public class DefaultLobbySession(
         var live: Live? = null
         var model: LobbyModel? = null
         var pending: PendingAnswer? = null
+        val unsent = mutableMapOf<LobbyCommandKind, Tap>()
         var leaving = false
         val wake = Channel<Unit>(Channel.CONFLATED)
     }
@@ -117,11 +125,19 @@ public class DefaultLobbySession(
         val connection: PlayConnection,
     ) {
         private var ids = 0
-        val sent = mutableMapOf<Int, LobbyCommandKind>()
+        val sent = mutableMapOf<Int, Tap>()
+        var snapshotAt: ComparableTimeMark? = null
         val outbox = Channel<ClientMessage>(Channel.UNLIMITED)
 
         fun nextId(): Int = ++ids
     }
+
+    private class Tap(
+        val kind: LobbyCommandKind,
+        val at: ComparableTimeMark,
+        val room: LobbyModel?,
+        val build: (Int) -> ClientMessage,
+    )
 
     private data class PendingAnswer(
         val index: Int,
@@ -192,11 +208,10 @@ public class DefaultLobbySession(
             val answering = shown.phase as? GamePhase.Answering ?: return@onConfined
             if (answering.myPick != null || answering.passed) return@onConfined
             if (option != ClientMessage.Answer.PASS && option !in answering.options.indices) return@onConfined
-            stay.pending = PendingAnswer(answering.question.index, option)
+            val answer = PendingAnswer(answering.question.index, option)
+            stay.pending = answer
             publish(stay)
-            stay.live?.let { live ->
-                send(live, LobbyCommandKind.ANSWER) { id -> ClientMessage.Answer(id, answering.question.index, option) }
-            }
+            stay.live?.let { live -> send(live, answer, stay) }
         }
 
     override fun start(): Unit = command(LobbyCommandKind.START) { ClientMessage.Start(it) }
@@ -244,7 +259,13 @@ public class DefaultLobbySession(
     override fun wake(): Unit =
         onConfined {
             away = false
-            membership?.wake?.trySend(Unit)
+            val stay = membership ?: return@onConfined
+            stay.wake.trySend(Unit)
+            val live = stay.live ?: return@onConfined
+            val last = live.snapshotAt
+            live.outbox.trySend(ClientMessage.Resync)
+            delay(policy.wakeWait)
+            if (live.snapshotAt == last) live.connection.close()
         }
 
     override fun sleep(): Unit = onConfined { away = true }
@@ -252,7 +273,19 @@ public class DefaultLobbySession(
     private fun command(
         kind: LobbyCommandKind,
         build: (Int) -> ClientMessage,
-    ): Unit = onConfined { membership?.live?.let { live -> send(live, kind, build) } }
+    ): Unit =
+        onConfined {
+            val stay = membership ?: return@onConfined
+            val tap = tap(stay, kind, build)
+            val live = stay.live?.takeIf { it.snapshotAt != null }
+            if (live == null) stay.unsent[kind] = tap else send(live, tap)
+        }
+
+    private fun tap(
+        stay: Membership,
+        kind: LobbyCommandKind,
+        build: (Int) -> ClientMessage,
+    ) = Tap(kind, timeSource.markNow(), stay.model, build)
 
     /** Runs [block] on [confined], after whatever was posted there before it. */
     private fun onConfined(block: suspend () -> Unit) {
@@ -261,13 +294,18 @@ public class DefaultLobbySession(
 
     private fun send(
         live: Live,
-        kind: LobbyCommandKind,
-        build: (Int) -> ClientMessage,
+        tap: Tap,
     ) {
         val id = live.nextId()
-        live.sent[id] = kind
-        live.outbox.trySend(build(id))
+        live.sent[id] = tap
+        live.outbox.trySend(tap.build(id))
     }
+
+    private fun send(
+        live: Live,
+        answer: PendingAnswer,
+        stay: Membership,
+    ) = send(live, tap(stay, LobbyCommandKind.ANSWER) { ClientMessage.Answer(it, answer.index, answer.option) })
 
     // --- The membership's coroutine ---
 
@@ -426,6 +464,8 @@ public class DefaultLobbySession(
                         is ServerMessage.Snapshot -> {
                             stay.model = LobbyReducer.snapshot(message, at)
                             settlePending(stay, live)
+                            sendUnsent(stay, live)
+                            live.snapshotAt = at
                             publish(stay)
                         }
 
@@ -461,7 +501,7 @@ public class DefaultLobbySession(
                         }
 
                         is ServerMessage.Rejected -> {
-                            val kind = message.id?.let { live.sent.remove(it) }
+                            val kind = message.id?.let { live.sent.remove(it) }?.kind
                             if (kind == LobbyCommandKind.ANSWER) {
                                 stay.pending = null
                                 publish(stay)
@@ -498,6 +538,9 @@ public class DefaultLobbySession(
             return Outcome(exit, welcomed)
         } finally {
             stay.live = null
+            live.sent.values
+                .filter { it.kind != LobbyCommandKind.ANSWER }
+                .associateByTo(stay.unsent) { it.kind }
             live.outbox.close()
             withContext(NonCancellable) { connection.close() }
         }
@@ -523,10 +566,30 @@ public class DefaultLobbySession(
             }
 
             live != null -> {
-                send(live, LobbyCommandKind.ANSWER) { id -> ClientMessage.Answer(id, pending.index, pending.option) }
+                send(live, pending, stay)
             }
         }
     }
+
+    private fun sendUnsent(
+        stay: Membership,
+        live: Live,
+    ) {
+        val room = stay.model ?: return
+        stay.unsent.values
+            .filter { it.holdsIn(room) }
+            .sortedBy { it.at }
+            .forEach { send(live, it) }
+        stay.unsent.clear()
+    }
+
+    private fun Tap.holdsIn(now: LobbyModel): Boolean {
+        val then = room ?: return false
+        if (at.elapsedNow() >= policy.tapKept || now.phase::class != then.phase::class) return false
+        return kind !in ABOUT_A_MEMBER || people(now) == people(then)
+    }
+
+    private fun people(room: LobbyModel) = room.lobby.run { host to members.mapTo(mutableSetOf()) { it.playerId } }
 
     private fun publish(
         stay: Membership,
@@ -577,5 +640,7 @@ public class DefaultLobbySession(
         val DEFAULT_PING_EVERY = 5.seconds
         val MIN_PING_EVERY = 100.milliseconds
         val LEAVE_WAIT = 3.seconds
+        val ABOUT_A_MEMBER =
+            setOf(LobbyCommandKind.KICK, LobbyCommandKind.VOTE_KICK, LobbyCommandKind.TRANSFER_HOST)
     }
 }

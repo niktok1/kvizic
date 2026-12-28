@@ -11,13 +11,15 @@ import kotlin.time.Duration
 /**
  * A TCP proxy in front of the server's port, for one player's connections, that the test can make slow
  * or cut: [latency] is added to every chunk each way, and [cutAll] drops every connection at once, as a
- * phone losing its network does. While [refusing], new connections are shut at once.
+ * phone losing its network does; [silenceAll] leaves them open and carries nothing more on them, not even
+ * one side's close, as a network gone while the phone slept. While [refusing], new connections are shut at once.
  */
 internal class FaultProxy(
     private val targetPort: Int,
 ) : AutoCloseable {
     private val listener = ServerSocket(0, BACKLOG, InetAddress.getLoopbackAddress())
     private val open = CopyOnWriteArrayList<Socket>()
+    private val silent = CopyOnWriteArrayList<Socket>()
 
     val port: Int get() = listener.localPort
     val baseUrl: String get() = "http://127.0.0.1:$port"
@@ -62,6 +64,7 @@ internal class FaultProxy(
             while (true) {
                 val read = input.read(buffer)
                 if (read < 0) break
+                if (from in silent) continue
                 val delay = latency
                 if (delay.isPositive()) Thread.sleep(delay.inWholeMilliseconds)
                 output.write(buffer, 0, read)
@@ -70,16 +73,20 @@ internal class FaultProxy(
         } catch (lost: IOException) {
             // Cut, or closed on the other side.
         } finally {
-            runCatching { to.close() }
+            if (from !in silent) runCatching { to.close() }
             runCatching { from.close() }
             open.remove(from)
             open.remove(to)
         }
     }
 
+    fun silenceAll() {
+        silent += open
+    }
+
     /** Drops every connection through the proxy now. */
     fun cutAll() {
-        open.forEach { socket -> runCatching { socket.close() } }
+        (open + silent).forEach { socket -> runCatching { socket.close() } }
         open.clear()
     }
 

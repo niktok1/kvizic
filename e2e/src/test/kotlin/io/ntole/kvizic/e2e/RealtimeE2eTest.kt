@@ -9,6 +9,8 @@ import io.ntole.kvizic.core.domain.lobby.LobbySessionState
 import io.ntole.kvizic.core.domain.lobby.LobbySettings
 import io.ntole.kvizic.core.region.ContentLanguages
 import io.ntole.kvizic.core.region.Country
+import io.ntole.kvizic.server.config.GameConfig
+import io.ntole.kvizic.server.lobby.GameTimings
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlin.concurrent.thread
@@ -250,6 +252,23 @@ class RealtimeE2eTest {
             }
             boris.awaitState(what = "boris seated again") { state ->
                 state is LobbySessionState.InLobby && !state.reconnecting
+            }
+        }
+
+    @Test
+    fun `a start tapped on a connection gone silent begins the game soon after the app is back`(): Unit =
+        runBlocking {
+            listOf({ CIO.create() }, { OkHttp.create() }).forEach { engine ->
+                val timings = GameTimings.FAST.copy(pingEvery = 5.seconds)
+                val server = E2eServer(configure = { it.copy(game = GameConfig(timings = timings)) }).closedAfter()
+                val ana = player("ana", server, engine)
+                lobbyOf(ana)
+
+                ana.proxy.silenceAll()
+                ana.lobby.wake()
+                ana.lobby.start()
+
+                ana.awaitPhase(5.seconds, "the first question") { it !is GamePhase.Waiting }
             }
         }
 
