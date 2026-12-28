@@ -5,7 +5,9 @@ package io.ntole.kvizic.core.domain.analytics
  * changes once it is sent: a dashboard built on it would lose it. The properties each carries are
  * [AnalyticsProperty]'s.
  *
- * The game's own: a room entered and left, and a game played to its end.
+ * The game's own: a room entered and left, and a game started, then played to its end or left before it. Each
+ * game a player is in is one [GAME_STARTED], then one [GAME_FINISHED] or one [GAME_LEFT], unless the app was
+ * killed in the middle of it and never came back to it.
  */
 public object AnalyticsEvent {
     /**
@@ -65,6 +67,21 @@ public object AnalyticsEvent {
 
     /** The player is out of the room they were in, for [AnalyticsProperty.EXIT], a `LobbyExit`'s name. */
     public const val ROOM_EXITED: String = "room_exited"
+
+    /**
+     * A game the player is in began, at its first question or when they were first back in it:
+     * [AnalyticsProperty.QUESTIONS] long, for [AnalyticsProperty.PLAYERS], at [AnalyticsProperty.DIFFICULTY], and
+     * [AnalyticsProperty.SOLO] whether alone. Once for each game, a launch that takes the seat back included.
+     */
+    public const val GAME_STARTED: String = "game_started"
+
+    /**
+     * The player was out of a game before its end, at [AnalyticsProperty.QUESTION] of
+     * [AnalyticsProperty.QUESTIONS], one of [AnalyticsProperty.PLAYERS], for [AnalyticsProperty.EXIT], a
+     * `LobbyExit`'s name: `CONNECTION_LOST` too for a game that ended while they were away. Coming back to it
+     * reports nothing more.
+     */
+    public const val GAME_LEFT: String = "game_left"
 
     /**
      * A game the player played was over: their [AnalyticsProperty.RANK] among [AnalyticsProperty.PLAYERS],

@@ -41,17 +41,23 @@ public object AnalyticsProperty {
     /** How a seat was taken: `quick_play`, `solo`, `create` or `join`. */
     public const val WAY: String = "way"
 
-    /** Why a room let the player go: a `LobbyExit`'s name. */
+    /** Why the player is out of a room, or of a game: a `LobbyExit`'s name. */
     public const val EXIT: String = "exit"
 
     /** A player's place at a game's end, 1 for the winner. */
     public const val RANK: String = "rank"
 
-    /** How many played a game to its end. */
+    /** How many a game was played by, those who left it included. */
     public const val PLAYERS: String = "players"
 
     /** How many questions a game had. */
     public const val QUESTIONS: String = "questions"
+
+    /** The question a game was at, 1 for its first. */
+    public const val QUESTION: String = "question"
+
+    /** How hard a game was set to be: `very_easy`, `easy`, `medium` or `hard`. */
+    public const val DIFFICULTY: String = "difficulty"
 
     /** Whether a game was a solo run. */
     public const val SOLO: String = "solo"

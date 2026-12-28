@@ -9,7 +9,10 @@ import io.ntole.kvizic.core.domain.error.DomainError
 import io.ntole.kvizic.core.domain.error.KvizicException
 import io.ntole.kvizic.core.domain.lobby.GamePhase
 import io.ntole.kvizic.core.domain.lobby.GameResults
+import io.ntole.kvizic.core.domain.lobby.Lobby
 import io.ntole.kvizic.core.domain.lobby.LobbyEvent
+import io.ntole.kvizic.core.domain.lobby.LobbyExit
+import io.ntole.kvizic.core.domain.lobby.LobbyKind
 import io.ntole.kvizic.core.domain.lobby.LobbySession
 import io.ntole.kvizic.core.domain.lobby.LobbySessionState
 import io.ntole.kvizic.core.domain.lobby.LobbySettings
@@ -17,6 +20,8 @@ import io.ntole.kvizic.core.domain.lobby.NoticeKind
 import io.ntole.kvizic.core.domain.lobby.RefusalReason
 import io.ntole.kvizic.core.domain.report.QuestionReportReason
 import io.ntole.kvizic.core.domain.report.ReportQuestion
+import io.ntole.kvizic.core.network.TokenStorage
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -121,12 +126,15 @@ data class Burst(
  * session's own. A notice or a refusal shows a moment as [note]; each member's last reaction is in
  * [bursts].
  *
- * Reports to [analytics] each room entered and left and each game played to its end, by none of its words.
+ * Reports to [analytics] each room entered and left, and each game started and then finished or left, once each
+ * and by none of its words: [storage] keeps the last game reported, since a game outlives this model, and the
+ * app when its seat is taken back.
  */
 class RoomViewModel(
     private val session: LobbySession,
     private val reportQuestion: ReportQuestion,
     private val analytics: Analytics,
+    private val storage: TokenStorage,
 ) : ViewModel() {
     val state: StateFlow<LobbySessionState> = session.state
 
@@ -143,8 +151,11 @@ class RoomViewModel(
     private var noteShown: Job? = null
     private var burstKey = 0
 
+    private var gameNow: GameNow? = null
+    private var startedGame: String? = storage.read(STARTED_KEY)
+
     /** The last game whose end is reported, so a lobby's results seen again report nothing. */
-    private var reportedGame: String? = null
+    private var endedGame: String? = storage.read(ENDED_KEY)
 
     init {
         viewModelScope.launch { session.events.collect(::heard) }
@@ -155,12 +166,13 @@ class RoomViewModel(
                 when (state) {
                     is LobbySessionState.InLobby -> {
                         inRoom = true
-                        reportFinished(state)
+                        reportGame(state)
                         announce(before, state)
                         before = state
                     }
 
                     is LobbySessionState.Ended -> {
+                        reportLeft(state.exit)
                         if (inRoom) {
                             analytics.track(
                                 AnalyticsEvent.ROOM_EXITED,
@@ -173,12 +185,14 @@ class RoomViewModel(
                     }
 
                     LobbySessionState.Idle -> {
+                        reportLeft(LobbyExit.LEFT)
                         inRoom = false
                         before = null
                         mutableBursts.value = emptyMap()
                     }
 
                     is LobbySessionState.Joining -> {
+                        reportLeft(LobbyExit.LEFT)
                         before = null
                     }
                 }
@@ -382,12 +396,85 @@ class RoomViewModel(
         }
     }
 
+    private fun reportGame(state: LobbySessionState.InLobby) {
+        reportFinished(state)
+        val game = gameOf(state)
+        if (game?.id != gameNow?.id) reportLeft(LobbyExit.CONNECTION_LOST)
+        if (game == null || game.id == endedGame) return
+        gameNow = game
+        reportStarted(game.id, game.questions, game.players.size, state.lobby)
+    }
+
+    private fun reportStarted(
+        gameId: String,
+        questions: Int,
+        players: Int,
+        lobby: Lobby,
+    ) {
+        if (gameId == startedGame) return
+        val difficulty = lobby.settings.difficulty
+        startedGame = gameId
+        keep(STARTED_KEY, gameId)
+        analytics.track(
+            AnalyticsEvent.GAME_STARTED,
+            mapOf(
+                AnalyticsProperty.QUESTIONS to questions,
+                AnalyticsProperty.PLAYERS to players,
+                AnalyticsProperty.DIFFICULTY to difficulty.name.lowercase(),
+                AnalyticsProperty.SOLO to (lobby.kind == LobbyKind.SOLO),
+            ),
+        )
+    }
+
+    private fun reportLeft(exit: LobbyExit) {
+        val game = gameNow ?: return
+        endGame(game.id)
+        analytics.track(
+            AnalyticsEvent.GAME_LEFT,
+            mapOf(
+                AnalyticsProperty.QUESTION to game.index + 1,
+                AnalyticsProperty.QUESTIONS to game.questions,
+                AnalyticsProperty.PLAYERS to game.players.size,
+                AnalyticsProperty.EXIT to exit.name,
+            ),
+        )
+    }
+
+    private fun endGame(gameId: String) {
+        gameNow = null
+        endedGame = gameId
+        keep(ENDED_KEY, gameId)
+    }
+
+    private fun keep(
+        key: String,
+        gameId: String,
+    ) {
+        viewModelScope.launch {
+            try {
+                storage.write(key, gameId)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (ignored: Exception) {
+            }
+        }
+    }
+
+    private fun gameOf(state: LobbySessionState.InLobby): GameNow? =
+        when (val phase = state.phase) {
+            is GamePhase.Reading -> GameNow(phase.gameId, phase.players, phase.question.index, phase.question.count)
+            is GamePhase.Answering -> GameNow(phase.gameId, phase.players, phase.question.index, phase.question.count)
+            is GamePhase.Revealing -> GameNow(phase.gameId, phase.players, phase.reveal.index, phase.reveal.count)
+            is GamePhase.Waiting, is GamePhase.Countdown -> null
+        }?.takeIf { state.you in it.players }
+
     /** Reports the end of a game this player played, once, as its results come. */
     private fun reportFinished(state: LobbySessionState.InLobby) {
         val results = resultsOf(state.phase) ?: return
-        if (results.gameId == reportedGame) return
-        reportedGame = results.gameId
+        if (results.gameId == endedGame) return
         val own = results.standings.firstOrNull { it.playerId == state.you } ?: return
+        reportStarted(results.gameId, results.questionCount, results.standings.size, state.lobby)
+        endGame(results.gameId)
         analytics.track(
             AnalyticsEvent.GAME_FINISHED,
             mapOf(
@@ -406,7 +493,17 @@ class RoomViewModel(
             else -> null
         }
 
+    private class GameNow(
+        val id: String,
+        val players: List<String>,
+        val index: Int,
+        val questions: Int,
+    )
+
     private companion object {
+        const val STARTED_KEY = "kvizic.game_started"
+        const val ENDED_KEY = "kvizic.game_ended"
+
         /** How long a note shows. */
         val NOTE_SHOWN = 4.seconds
 

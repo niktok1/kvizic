@@ -9,6 +9,7 @@ import io.ntole.kvizic.core.domain.lobby.GamePhase
 import io.ntole.kvizic.core.domain.lobby.LobbyCommandKind
 import io.ntole.kvizic.core.domain.lobby.LobbyEvent
 import io.ntole.kvizic.core.domain.lobby.LobbyExit
+import io.ntole.kvizic.core.domain.lobby.LobbyKind
 import io.ntole.kvizic.core.domain.lobby.LobbySessionState
 import io.ntole.kvizic.core.domain.lobby.LobbySettings
 import io.ntole.kvizic.core.domain.lobby.NoticeKind
@@ -17,10 +18,13 @@ import io.ntole.kvizic.core.domain.report.QuestionReportReason
 import io.ntole.kvizic.core.domain.report.ReportQuestion
 import io.ntole.kvizic.core.domain.report.ReportRepository
 import io.ntole.kvizic.core.domain.session.SessionRepository
+import io.ntole.kvizic.core.network.InMemoryTokenStorage
+import io.ntole.kvizic.core.network.TokenStorage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestDispatcher
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -269,6 +273,59 @@ class RoomViewModelTest {
         }
 
     @Test
+    fun `each game is reported started once and then finished or left`() =
+        runTest(main) {
+            val on = inLobby(answering())
+            val over = inLobby(GamePhase.Waiting(RESULTS))
+            val inNext = inLobby(reading().copy(gameId = "game-2"))
+            val cases =
+                listOf(
+                    listOf(inLobby(reading()), on, on.copy(reconnecting = true), inLobby(revealing()), over, over) to
+                        listOf("started", "finished"),
+                    listOf(on, LobbySessionState.Idle) to listOf("started", "left LEFT"),
+                    listOf(on, LobbySessionState.Joining(null)) to listOf("started", "left LEFT"),
+                    listOf(on, LobbySessionState.Ended(LobbyExit.KICKED, "482915"), LobbySessionState.Idle) to
+                        listOf("started", "left KICKED"),
+                    listOf(on, inLobby(GamePhase.Waiting(null))) to listOf("started", "left CONNECTION_LOST"),
+                    listOf(on, inNext) to listOf("started", "left CONNECTION_LOST", "started"),
+                    listOf(on, LobbySessionState.Idle, on, over) to listOf("started", "left LEFT"),
+                    listOf(over, LobbySessionState.Idle) to listOf("started", "finished"),
+                    listOf(inLobby(answering(players = PLAYERS - YOU)), LobbySessionState.Idle) to emptyList(),
+                )
+            cases.forEach { (states, reported) -> assertEquals(reported, gamesReported(states), "$states") }
+        }
+
+    @Test
+    fun `a game gone back to after the app was killed is reported started and finished once`() =
+        runTest(main) {
+            val storage = InMemoryTokenStorage()
+            val on = inLobby(answering())
+            val over = inLobby(GamePhase.Waiting(RESULTS))
+            assertEquals(listOf("started"), gamesReported(listOf(on), storage))
+            assertEquals(listOf("finished"), gamesReported(listOf(on, over), storage))
+            assertEquals(emptyList(), gamesReported(listOf(over), storage))
+        }
+
+    @Test
+    fun `a game started or left says its size and where it was and nothing of who or what`() =
+        runTest(main) {
+            room()
+            session.state.value = inLobby(answering(), lobby(kind = LobbyKind.SOLO))
+            testScheduler.advanceUntilIdle()
+            session.state.value = LobbySessionState.Idle
+            testScheduler.advanceUntilIdle()
+
+            val size = mapOf(AnalyticsProperty.QUESTIONS to 10, AnalyticsProperty.PLAYERS to 5)
+            assertEquals(
+                listOf(
+                    size + mapOf(AnalyticsProperty.DIFFICULTY to "medium", AnalyticsProperty.SOLO to true),
+                    size + mapOf(AnalyticsProperty.QUESTION to 3, AnalyticsProperty.EXIT to "LEFT"),
+                ),
+                analytics.events.map { it.properties },
+            )
+        }
+
+    @Test
     fun `a room that lets the player go is reported by why`() =
         runTest(main) {
             val room = room()
@@ -368,7 +425,23 @@ class RoomViewModelTest {
             assertEquals(Entry.Failed(EntryWay.LINK, GameError.LOBBY_NOT_FOUND), room.entry.value)
         }
 
-    private fun room() = RoomViewModel(session, ReportQuestion(reports, NoSession), analytics)
+    private fun room() = RoomViewModel(session, ReportQuestion(reports, NoSession), analytics, InMemoryTokenStorage())
+
+    private fun TestScope.gamesReported(
+        states: List<LobbySessionState>,
+        storage: TokenStorage = InMemoryTokenStorage(),
+    ): List<String> {
+        val session = ScriptedLobbySession()
+        val analytics = RecordingAnalytics()
+        RoomViewModel(session, ReportQuestion(reports, NoSession), analytics, storage)
+        states.forEach {
+            session.state.value = it
+            testScheduler.advanceUntilIdle()
+        }
+        return analytics.events.filter { it.name.startsWith("game_") }.map {
+            listOfNotNull(it.name.removePrefix("game_"), it.properties[AnalyticsProperty.EXIT]).joinToString(" ")
+        }
+    }
 
     private class RecordingReports : ReportRepository {
         val sent = mutableListOf<Pair<String, QuestionReportReason>>()

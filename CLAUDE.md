@@ -537,8 +537,13 @@ domain a pinned copy of `Country`.
   `shown()`/`topicName()`. The noun кôд keeps its length mark (о and a combining U+0302; every bundled face
   places it), which tells it from код (at).
 - Analytics: PostHog over HTTP, never a name, a code or a question's text; every tap through `tapped`
-  (`TapsTest` taps every screen). Game events: `room_entered`, `room_exited`, `game_finished`; settings: `language_changed`,
-  `sound_changed`. A name once sent never changes.
+  (`TapsTest` taps every screen). Game events: `room_entered`, `room_exited`, `game_started`, `game_left`,
+  `game_finished`; settings: `language_changed`, `sound_changed`. A name once sent never changes. **Started is
+  finished plus left** (the owner, 2026-12-28), by game id, kept on the device (`kvizic.game_started`,
+  `kvizic.game_ended`), so a reconnect or a launch that takes the seat back starts nothing twice. `game_left` says
+  the question, 1 for the first, and why, a `LobbyExit`'s name (`exit`), `CONNECTION_LOST` too for a game that ended
+  while the player was away; one gone back to after that reports nothing more. An app killed mid-game that never
+  comes back to it leaves a start alone.
 - **Play Games** (signed in on a phone against dev, 2026-10-01): a launch signs in by itself, with no button
   yet (`LinkPlayGames`), and so does coming back to the foreground, for a session replaced in the background,
   where Play Games cannot be asked; a sign-in that links the guest playing keeps their id and gives them
