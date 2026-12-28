@@ -156,7 +156,7 @@ class LobbyRegistry(
      * Quick play: the player's own public lobby if they wait in one; otherwise a public lobby with room, one
      * whose connected members all play from the player's country first, so its games can ask that country's
      * questions; then the fullest waiting one, the oldest first among equals, then one mid-game, whose next
-     * game they play; otherwise a new public lobby of the default settings with them as its host. A lobby
+     * game they play; otherwise a new public lobby of [LobbySettingsDto.QUICK_PLAY] with them as its host. A lobby
      * with nobody connected (a host whose socket is still coming, members all away) is of no other country,
      * so it keeps its place in that order: while every seat is Serbian, the order is as it always was.
      */
@@ -185,7 +185,7 @@ class LobbyRegistry(
                 if (joined != null) return@withLock joined
             }
             if (lobbies.size >= limits.maxLobbies) throw ApiFailure.tooManyLobbies()
-            seatIn(open(LobbySettingsDto.QUICK_PLAY, LobbyKind.PUBLIC), seat)
+            seatIn(open(LobbySettingsDto.QUICK_PLAY, LobbyKind.PUBLIC, quickPlay = true), seat)
         }
 
     /** A solo run: a one-seat lobby of the fixed format, never listed. */
@@ -291,6 +291,7 @@ class LobbyRegistry(
     private fun open(
         settings: LobbySettingsDto,
         kind: LobbyKind,
+        quickPlay: Boolean = false,
     ): Lobby {
         val now = timeSource.markNow()
         val code =
@@ -317,6 +318,7 @@ class LobbyRegistry(
                         events = events,
                         coins = coins,
                     ),
+                quickPlay = quickPlay,
             )
         lobbies[lobby.id] = lobby
         byCode[code] = lobby.id

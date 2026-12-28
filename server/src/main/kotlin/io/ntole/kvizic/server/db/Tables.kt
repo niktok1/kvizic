@@ -358,6 +358,9 @@ object Matches : Table("matches") {
     val participants = integer("participants")
     val endedEarly = bool("ended_early")
 
+    /** How many computer players played, who are not among the [participants]: null for a game from before V23. */
+    val bots = integer("bots").nullable()
+
     override val primaryKey = PrimaryKey(id)
 
     init {

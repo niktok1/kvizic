@@ -8,7 +8,8 @@ here in the same commit. It is lean on purpose: the code's KDoc holds the detail
 A realtime multiplayer trivia game with Among Us-style rooms: a host sets a room up (questions, time,
 topics, seats, private or public, the wrong-answer minus) and starts; everyone answers the same question
 against the clock, sees the others' picks once locked in, then the reveal, then the next. Results at the
-end; each player goes back to the room by hand. Solo is a side mode. For the region's six countries in five
+end; each player goes back to the room by hand, or with the next game's start. Solo is a side mode. For the
+region's six countries in five
 languages (§8a), Serbian first, Android first; the KMP targets (iOS, desktop, web) keep compiling. Built on
 WYR's platform, copied and renamed.
 
@@ -124,11 +125,16 @@ client release, no change to what players' clients read.
   room only while no person waits in one, mostly by day (Europe/Belgrade), then stays away 8 to 35 min; a second bot joins
   a room one time in three. Rooms stay 15 to 25 min without company.
 - **Company for a person alone** (the owner, 2026-12-04): a bot also sits down as a guest in a public room where one person
-  waits alone (Quick play's rooms too, never a private one), 8 to 12 s after they sit down and never sooner, looked
+  waits alone (Quick play's rooms too, never a private one, nor since 2026-12-28 one of 2 seats, made for a
+  friend), 8 to 12 s after they sit down and never sooner, looked
   for every 2 s (a minute or two before 2026-12-07, when people alone started a game by themselves in seconds), in two
   rooms of three by day and few at night, never with the same person twice in 20 min. It takes the person's country, since every member's country picks
   the questions. A guest leaves the hosting to the person, plays 1 to 3 games and goes a few seconds after the last
-  person; hosting that passes to it with people there it uses as a host would. Both kinds share `BOTS`.
+  person; hosting that passes to it with people there it uses as a host would. All kinds share `BOTS`.
+- **Company for a person who starts alone** (the owner, 2026-12-28: people press Start some 3 s after Quick play seats
+  them, so 14 of 14 such games had no company): one person alone in a room Quick play opened (`LobbySummary.quickPlay`)
+  who presses Start gets a bot 1 to 3 s into the 5 s countdown (`startsAt`), every time: neither the two in three nor
+  the 20 min holds here. No kind of company is ever a persona the person sat with in the last 20 min (`met`).
 - **Human on purpose** (the owner: as human as possible): 40 fixed personas (`BotPersonas`) named as real players are
   (the owner, 2026-12-04, from prod's names: most players are on Play Games, and most of those keep the name Google
   makes): about half Google's kind, two English words and a number („WittyBadger504“), some a tag of their own
@@ -136,10 +142,17 @@ client release, no change to what players' clients read.
   2026-12-04, so a regular meets the same player again. A bot plays a little under the average player (the difficulty's
   typical share times 0.78 to 0.95, better or worse by topic), answers after a spread of think times, sometimes lets a
   question run out or passes, reacts to a reveal now and then (never twice in three questions), changes a setting while it
-  waits, starts the game, hands the room over one time in five or nudges, goes back to the room after a game, and leaves after 2 to 4
-  games or when 3 people are in.
+  waits alone, starts the game or nudges, goes back to the room after a game, and leaves after 2 to 4
+  games or when 3 people are in. Its own rooms are on Лако 65 times in 100, Средње 30, Тешко 5 (2026-12-28).
+- **A bot host starts when asked** (the owner, 2026-12-28: it waited 10 to 40 s and ignored the bell, and 6 of 15 left
+  their first such room with no game): 2 to 4 s after a person rings, else 3 to 8 s after one comes or comes back. It
+  changes no setting and never hands the room over while a person waits. After a game it waits for someone to be back
+  in the lobby, or to ring, and only then uses those times; with nobody back it starts after 90 to 240 s. One that
+  has played its games goes 6 to 20 s after the last, unless a game starts or a person rings before that.
 - **A bot is in no record kept.** It has no `players` row, and `Lobby` leaves it out of the `GameRecord` (its line, its
-  answers, the silences and passes it made, the spectators), so it adds nothing to question stats, `match_players`,
+  answers, the silences and passes it made, the spectators) but for how many played (`matches.bots`, V23, 2026-12-28,
+  null before; the overview's `gamesWithBots` is the last 30 days' games that had one, no screen), so it adds
+  nothing to question stats, `match_players`,
   Друштво or any achievement; a game only bots played is never recorded. The people it played with keep the game's
   experience, coins and win (the standings hold the bot), but a room with one person is no podium and no hosted game.
   A bot's cheer does not count for „Фер-плеј“.
@@ -154,11 +167,14 @@ client release, no change to what players' clients read.
 ## 7. Game rules (defaults; server config, `GameTimings`, `ScoringRules`)
 
 - Flow: lobby → countdown 5 s (7 s when someone is still on results) → **read** → **answer** → reveal 5 s
-  (7 with an explanation) → … → results → back to the lobby by hand.
-- **Not back, not in** (the owner, 2026-10-01): whoever is still on the last game's results when the next
-  game's first question comes leaves the room (`NOT_BACK`, a normal close; not banned, they may join again),
-  so nobody away holds a seat: an AFK player is out after at most one game. The countdown shows in the lobby
-  alone; the results give no last call (the owner, 2026-11-27).
+  (7 with an explanation) → … → results → back to the lobby by hand, or with the next start.
+- **A start takes the results along** (the owner, 2026-12-28; before, whoever was still there left the room): as the
+  countdown begins, every connected member still on the last game's results is back in the lobby (`onResults` false,
+  which moves any client from 1.0 on) and in the game, and so is one who reconnects during the countdown. Still away
+  at the first question, they leave (`NOT_BACK`, a normal close; not banned, they may join again).
+  **Nobody absent holds a seat for long**: one taken along who then neither answers nor passes in that game is not
+  taken along again (`broughtBack`), and leaves with `NOT_BACK` unless they go back by hand, so an AFK player is out
+  after at most two games. The countdown shows in the lobby alone; the results give no last call (2026-11-27).
 - **Host and vote-kick** (the owner, 2026-10-01; no ready state, no vote to start): the host starts, kicks and
   hands over as before, and a public room's idle host still hands over after 3 min. A public host who never came to their seat (no socket) hands over at once to the first to arrive, and the public list shows only rooms with someone connected (2026-10-05). The rest may **vote a
   member out**, the host included, from the member's seat, while the room waits (never mid-game or in the
@@ -201,6 +217,8 @@ client release, no change to what players' clients read.
   seats 2–8, private or public, minus on/off. Codes are 6 digits, not reused for 30 min; a per-address guard
   stops guessing. The host changes them in the lobby alone, from its chips: never during a game, nor from
   the results (the owner, 2026-10-01).
+- **Quick play opens on Лако** (the owner, 2026-12-28: on Средње players get 43 in 100 right), `QUICK_PLAY`, on the
+  server alone; a room made by hand still starts on Средње.
 - **A new room starts public** (the owner, 2026-11-27): the New room screen starts from `LobbyVisibility.PUBLIC`,
   so a room made by someone with nobody to invite shows on the public list; the host can still make it private.
   The client alone: `LobbySettings`' and the wire's defaults stay PRIVATE, since `KvizicJson` leaves defaults out
@@ -287,8 +305,9 @@ the shop, **Дућан** (Dućan; Trgovina in Slovenian, Дуќан in Macedonia
   those bought. Words are `EconomyStrings`, in all six languages, as a friend would say them (the owner,
   2026-12-02): short, to the player, everyday words, a room's games „игре са пријатељима“. Analytics: `item_bought` (`item`, `price`) and `item_equipped`
   (`item`), a buy put on at once sending both.
-- **Guests can lose coins**: a reinstall, cleared data or 90 days away loses a guest's account; the web has no
-  sign-in. „Сачувај напредак“ is the nudge. The terms and the privacy page say nothing of coins yet: the
+- **Guests can lose coins**: a reinstall, cleared data or 90 days away loses a guest's account (the refresh token's life,
+  30 days until 2026-12-28; V23 gave the sessions open then the other 60); the web has no sign-in. „Сачувај
+  напредак“ is the nudge. The terms and the privacy page say nothing of coins yet: the
   production session writes them before this ships to production.
 - **Later** (the owner's list): a win celebration on the results, the Notebook skin once there is a skin picker,
   extra reactions (with the chat work); never jokers or anything that buys a win.

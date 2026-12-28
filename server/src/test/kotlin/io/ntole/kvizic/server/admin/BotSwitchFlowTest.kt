@@ -11,24 +11,30 @@ import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import io.ntole.kvizic.core.api.KvizicApi
+import io.ntole.kvizic.core.lobby.LobbyKind
 import io.ntole.kvizic.core.question.AdminBotsDto
 import io.ntole.kvizic.core.question.AdminOverviewDto
 import io.ntole.kvizic.server.FLOW_ADMIN_TOKEN
 import io.ntole.kvizic.server.config.BotConfig
+import io.ntole.kvizic.server.db.Matches
 import io.ntole.kvizic.server.db.ServerFlags
 import io.ntole.kvizic.server.db.inTransaction
 import io.ntole.kvizic.server.db.serverPool
 import io.ntole.kvizic.server.runTestServer
+import org.jetbrains.exposed.v1.jdbc.insert
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.time.Duration.Companion.days
 
 /** The moderator turning the computer players on and off, and the switch staying where it was put. */
 class BotSwitchFlowTest {
-    private suspend fun HttpClient.bots(): AdminBotsDto =
+    private suspend fun HttpClient.overview(): AdminOverviewDto =
         get(KvizicApi.Paths.ADMIN_OVERVIEW) {
             header(KvizicApi.Headers.ADMIN_TOKEN, FLOW_ADMIN_TOKEN)
-        }.body<AdminOverviewDto>().bots
+        }.body()
+
+    private suspend fun HttpClient.bots(): AdminBotsDto = overview().bots
 
     private suspend fun HttpClient.turn(
         enabled: Boolean,
@@ -72,5 +78,31 @@ class BotSwitchFlowTest {
         runTestServer("admin-bot-switch-none") { client, _ ->
             assertEquals(AdminBotsDto(enabled = false, available = false), client.bots())
             assertEquals(HttpStatusCode.NotFound, client.turn(true).status)
+        }
+
+    @Test
+    fun `the overview counts the games of the last 30 days that had a computer player`() =
+        runTestServer("admin-bot-games") { client, database ->
+            assertEquals(0, client.overview().gamesWithBots)
+            val now = System.currentTimeMillis()
+            database.serverPool().use { pool ->
+                pool.inTransaction {
+                    listOf(null to 1, 0 to 1, 1 to 1, 2 to 29, 1 to 31).forEach { (count, daysAgo) ->
+                        Matches.insert {
+                            it[id] = "$count-$daysAgo"
+                            it[kind] = LobbyKind.PUBLIC
+                            it[startedAt] = now - daysAgo.days.inWholeMilliseconds
+                            it[endedAt] = now - daysAgo.days.inWholeMilliseconds
+                            it[questionCount] = 10
+                            it[secondsPerQuestion] = 15
+                            it[topics] = ""
+                            it[participants] = 1
+                            it[endedEarly] = false
+                            it[bots] = count
+                        }
+                    }
+                }
+            }
+            assertEquals(2, client.overview().gamesWithBots)
         }
 }

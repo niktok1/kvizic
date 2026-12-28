@@ -40,10 +40,12 @@ import kotlin.time.TimeSource
  * Keeps a public room open now and then while the game is young, so a player who looks for company finds
  * someone: at most [BotConfig.rooms] rooms at once, never while a person already waits in a public room, at the
  * hours people play and with long gaps, so the same name is not always there. Now and then a second computer
- * player joins a room, and one sits down beside a person alone in a public room within seconds, before they
- * start a game by themselves, from the person's country, never the same person twice in 20 minutes. Both kinds share the
- * [BotConfig.rooms]. All of it stops when the moderator turns the [switch] off or once [BotConfig.offAtOnline]
- * people are online: no new room opens and the computer players leave a room as soon as nobody is in it.
+ * player joins a room, and one sits down beside a person alone in a public room within seconds, from the person's
+ * country, never the same person twice in 20 minutes. One who starts a game alone in a room Quick play opened gets
+ * one every time, during the countdown. Nobody is kept company by the computer player they met in the last 20
+ * minutes, nor in a room of two seats, which is made for a friend. All share the [BotConfig.rooms]. All of it
+ * stops when the moderator turns the [switch] off or once [BotConfig.offAtOnline] people are online: no new room
+ * opens and the computer players leave a room as soon as nobody is in it.
  */
 class BotDirector(
     private val config: BotConfig,
@@ -60,6 +62,7 @@ class BotDirector(
     private val busy = ConcurrentHashMap.newKeySet<String>()
     private val lone = HashMap<String, ComparableTimeMark>()
     private val keptCompany = HashMap<String, ComparableTimeMark>()
+    private val met = HashMap<Pair<String, String>, ComparableTimeMark>()
     private val seating = Mutex()
 
     @Volatile
@@ -72,7 +75,7 @@ class BotDirector(
                 while (isActive) {
                     delay(COMPANY_TICK)
                     try {
-                        if (!registry.draining && !isRetired()) seating.withLock { keepCompany(waitingRooms()) }
+                        if (!registry.draining && !isRetired()) seating.withLock { keepCompany() }
                     } catch (cancelled: CancellationException) {
                         throw cancelled
                     } catch (failed: Exception) {
@@ -96,7 +99,7 @@ class BotDirector(
 
     private suspend fun tick() {
         if (registry.draining || isRetired()) return
-        val waiting = waitingRooms()
+        val waiting = registry.publicRooms().filter { !it.inGame && it.hasRoom }
         if (rooms.size >= config.rooms || timeSource.markNow() < quietUntil) return
         if (random.nextInt(100) >= openChance(hour()) || waiting.any { it.humansConnected.isNotEmpty() }) return
         val persona = pick { true } ?: return
@@ -110,22 +113,20 @@ class BotDirector(
         }
     }
 
-    private fun waitingRooms(): List<LobbySummary> = registry.publicRooms().filter { !it.inGame && it.hasRoom }
-
-    private suspend fun keepCompany(waiting: List<LobbySummary>) {
-        val alone = waiting.filter { it.bots.isEmpty() && it.seatsTaken == 1 && it.humansConnected.size == 1 }
-        lone.keys.retainAll(alone.map { it.code }.toSet())
+    private suspend fun keepCompany() {
         val now = timeSource.markNow()
-        keptCompany.values.removeAll { now - it >= SAME_PERSON_GAP }
+        val open = registry.publicRooms()
+        open.forEach { room ->
+            room.humansConnected.forEach { person -> room.bots.forEach { met[person to it] = now } }
+        }
+        listOf(met, keptCompany).forEach { marks -> marks.values.removeAll { now - it >= SAME_PERSON_GAP } }
+        val alone =
+            open.filter { it.settings.maxPlayers > 2 && it.seatsTaken == 1 && it.humansConnected.size == 1 }
+        lone.keys.retainAll(alone.filter { !it.inGame }.map { it.code }.toSet())
         for (room in alone) {
             val person = room.humansConnected.single()
-            val due =
-                lone.getOrPut(room.code) {
-                    val wanted = person !in keptCompany && random.nextInt(100) < joinChance(hour())
-                    now + if (wanted) between(MIN_JOIN_WAIT, MAX_JOIN_WAIT) else NEVER
-                }
-            if (due > now || rooms.size >= config.rooms || person in keptCompany) continue
-            val persona = pick { it.country in room.connectedCountries } ?: continue
+            if (!isDue(room, person, now) || rooms.size >= config.rooms) continue
+            val persona = pick { it.country in room.connectedCountries && person to it.id !in met } ?: continue
             try {
                 seat(persona, guest = true) { registry.join(persona.seat(clock()), room.code) }
                 keptCompany[person] = now
@@ -135,6 +136,20 @@ class BotDirector(
                 log.info("bots: no company for room ${room.code}: ${failed::class.simpleName}")
             }
         }
+    }
+
+    private fun isDue(
+        room: LobbySummary,
+        person: String,
+        now: ComparableTimeMark,
+    ): Boolean {
+        if (room.inGame) return room.quickPlay && room.startsAt?.let { it - now <= SEATED_BEFORE_START } == true
+        val due =
+            lone.getOrPut(room.code) {
+                val wanted = person !in keptCompany && random.nextInt(100) < joinChance(hour())
+                now + if (wanted) between(MIN_JOIN_WAIT, MAX_JOIN_WAIT) else NEVER
+            }
+        return due <= now && person !in keptCompany
     }
 
     private suspend fun addSecond(
@@ -210,8 +225,8 @@ class BotDirector(
             wrongAnswerPenalty = random.nextInt(100) >= NO_MINUS_CHANCE,
             difficulty =
                 when (random.nextInt(100)) {
-                    in 0..64 -> Difficulty.MEDIUM
-                    in 65..89 -> Difficulty.EASY
+                    in 0..64 -> Difficulty.EASY
+                    in 65..94 -> Difficulty.MEDIUM
                     else -> Difficulty.HARD
                 },
             name = ROOM_NAMES.getValue(persona.language).random(random).takeIf { random.nextInt(100) < NAMED_CHANCE },
@@ -242,6 +257,7 @@ class BotDirector(
         val COMPANY_TICK = 2.seconds
         val MIN_JOIN_WAIT = 8.seconds
         val MAX_JOIN_WAIT = 12.seconds
+        val SEATED_BEFORE_START = 4.seconds
         val SAME_PERSON_GAP = 20.minutes
         val NEVER = 365.days
         const val SECOND_BOT = 35

@@ -32,8 +32,9 @@ public data class LobbySettingsDto(
         /** A solo run's fixed format, so personal bests compare. */
         public val SOLO: LobbySettingsDto = LobbySettingsDto(maxPlayers = 1, visibility = Visibility.PRIVATE)
 
-        /** What Quick play opens when it finds no lobby to join. */
-        public val QUICK_PLAY: LobbySettingsDto = LobbySettingsDto(visibility = Visibility.PUBLIC)
+        /** What Quick play opens when it finds no lobby to join: an easy game. */
+        public val QUICK_PLAY: LobbySettingsDto =
+            LobbySettingsDto(visibility = Visibility.PUBLIC, difficulty = Difficulty.EASY)
     }
 }
 

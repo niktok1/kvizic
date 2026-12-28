@@ -15,7 +15,10 @@ import io.ntole.kvizic.server.db.Matches
 import io.ntole.kvizic.server.db.Questions
 import io.ntole.kvizic.server.plugins.receiveOrReject
 import io.ntole.kvizic.server.topic.TopicStore
+import org.jetbrains.exposed.v1.core.Op
+import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.count
+import org.jetbrains.exposed.v1.core.greater
 import org.jetbrains.exposed.v1.core.greaterEq
 import org.jetbrains.exposed.v1.jdbc.select
 import kotlin.time.Duration.Companion.days
@@ -46,28 +49,34 @@ fun Route.overviewRoutes(
                         .groupBy(Questions.status)
                         .map { row -> StatusCountDto(row[Questions.status], row[count].toInt()) }
                         .sortedBy { it.status.ordinal }
-                val gamesToday =
-                    Matches
-                        .select(Matches.id)
-                        .where { Matches.endedAt greaterEq now - 1.days.inWholeMilliseconds }
-                        .count()
-                        .toInt()
-                Triple(byStatus, TopicStore.all().map { TopicCountDto(it.id, it.questionCount) }, gamesToday)
+                AdminOverviewDto(
+                    byStatus = byStatus,
+                    approvedByTopic = TopicStore.all().map { TopicCountDto(it.id, it.questionCount) },
+                    gamesToday = games(Matches.endedAt greaterEq now - 1.days.inWholeMilliseconds),
+                    gamesWithBots =
+                        games(
+                            (Matches.endedAt greaterEq now - 30.days.inWholeMilliseconds) and (Matches.bots greater 0),
+                        ),
+                )
             }
         val counts = live()
         call.respond(
-            AdminOverviewDto(
-                byStatus = overview.first,
-                approvedByTopic = overview.second,
+            overview.copy(
                 liveLobbies = counts.lobbies,
                 liveGames = counts.games,
                 connectedPlayers = counts.connectedPlayers,
-                gamesToday = overview.third,
                 bots = AdminBotsDto(enabled = bots?.on == true, available = bots != null),
             ),
         )
     }
 }
+
+private fun games(which: Op<Boolean>): Int =
+    Matches
+        .select(Matches.id)
+        .where { which }
+        .count()
+        .toInt()
 
 /** The moderator turning the computer players on or off. Inside `adminRoutes`, and only where the server has any. */
 fun Route.botRoutes(

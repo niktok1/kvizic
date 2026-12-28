@@ -110,7 +110,7 @@ public sealed interface ClientMessage {
         public val player: String? = null,
     ) : ClientMessage
 
-    /** Leaves the results screen for the lobby, by hand: nothing moves a player back by itself. */
+    /** Leaves the results screen for the lobby, by hand: only the next game's start moves a player by itself. */
     @Serializable
     @SerialName("back")
     public data class BackToLobby(

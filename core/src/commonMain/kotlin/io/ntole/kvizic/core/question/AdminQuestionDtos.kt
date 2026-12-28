@@ -157,7 +157,7 @@ public data class QuestionDecisionRequest(
     public val reason: String? = null,
 )
 
-/** The bank and the server at a glance. */
+/** The bank and the server at a glance: [gamesWithBots] is the last 30 days' games a computer player was in. */
 @Serializable
 public data class AdminOverviewDto(
     public val byStatus: List<StatusCountDto> = emptyList(),
@@ -166,6 +166,7 @@ public data class AdminOverviewDto(
     public val liveGames: Int = 0,
     public val connectedPlayers: Int = 0,
     public val gamesToday: Int = 0,
+    public val gamesWithBots: Int = 0,
     public val bots: AdminBotsDto = AdminBotsDto(),
 )
 

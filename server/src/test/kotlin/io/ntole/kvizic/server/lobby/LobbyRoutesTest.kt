@@ -126,6 +126,7 @@ class LobbyRoutesTest {
             val snapshot = server.connect(ticket).await<ServerMessage.Snapshot>()
             assertEquals(Visibility.PUBLIC, snapshot.lobby.settings.visibility)
             assertEquals(LobbySettingsDto.QUICK_PLAY, snapshot.lobby.settings)
+            assertEquals(Difficulty.EASY, snapshot.lobby.settings.difficulty)
         }
 
     @Test

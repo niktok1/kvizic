@@ -68,7 +68,7 @@
       <h2>2. What we process and why</h2>
 
       <h3>Playing as a guest</h3>
-      <p>The first time you open the game, the server creates a player with a random identifier, a nickname (an adjective and an animal, such as "Брзи јеж", the quick hedgehog) and an animal for a picture. The device gets two session tokens: an access token valid for 15 minutes and a refresh token valid for 30 days, replaced every time it is used. The tokens are kept in the app's storage on the device (in a browser, its <code>localStorage</code>).</p>
+      <p>The first time you open the game, the server creates a player with a random identifier, a nickname (an adjective and an animal, such as "Брзи јеж", the quick hedgehog) and an animal for a picture. The device gets two session tokens: an access token valid for 15 minutes and a refresh token valid for 90 days, replaced every time it is used. The tokens are kept in the app's storage on the device (in a browser, its <code>localStorage</code>).</p>
       <p>For each session the server keeps a hash of the current and the previous refresh token (never the tokens themselves), when the session was opened and when the tokens expire. It keeps nothing else about the device, neither its model nor its operating system.</p>
       <p>Only on the device, never on the server, we keep the game's language, whether sound is on and your analytics choice.</p>
       <p>With every request the app sends its platform (Android, iOS, web or desktop) and its version number, so the server can ask an outdated version to update. The server does not keep them.</p>
@@ -156,7 +156,7 @@
       <ul>
         <li><strong>A player linked to Google Play Games:</strong> until you delete it.</li>
         <li><strong>A guest:</strong> until you delete it. A guest no device has used for 90 days (the app was removed, has not been opened for long, or you signed in to another player on that device) is deleted by itself, with all its data.</li>
-        <li><strong>Sessions:</strong> while the player exists. A refresh token stops working after 30 days unused.</li>
+        <li><strong>Sessions:</strong> while the player exists. A refresh token stops working after 90 days unused.</li>
         <li><strong>Results, statistics and questions seen:</strong> while the player exists.</li>
         <li><strong>Games:</strong> for good, but no player is in them; once you delete your account, no record links a game to you.</li>
         <li><strong>Question reports:</strong> for good, as a question's history; once you delete your account, a report stays without its reporter.</li>

@@ -101,6 +101,10 @@ interface LobbyEvents {
  * answered, and each reads a question's words in their own language, its answers in the one order the
  * game shuffled for everyone. A reconnecting member gets a full snapshot. Nothing on the wire says which
  * answer is right, nor what anyone scored, until the reveal.
+ *
+ * A start takes the members still on the last game's results into the next one, and so does coming back during
+ * the countdown. One taken so who then neither answers nor passes in that game is not taken again: like anyone
+ * away when the first question comes they leave ([LeaveReason.NOT_BACK]), unless they go back by hand.
  */
 class Lobby(
     val id: String,
@@ -110,6 +114,7 @@ class Lobby(
     /** The order lobbies opened in, for the public list and Quick play: less is older. */
     val openedOrder: Long,
     private val env: LobbyEnvironment,
+    private val quickPlay: Boolean = false,
 ) {
     private val timings = env.timings
     private val inbox = Channel<LobbyCommand>(INBOX_CAPACITY)
@@ -364,6 +369,7 @@ class Lobby(
         member.holdUntil = null
         member.goneSince = null
         member.activeAt = now()
+        if (phase is Phase.Countdown) bringBack(member)
 
         connection.send(ServerMessage.Welcome(Protocol.VERSION, member.playerId, timings.pingEvery.inWholeMilliseconds))
         if (!member.announced) {
@@ -533,11 +539,19 @@ class Lobby(
         member: Member,
         id: Int,
     ) {
+        member.broughtBack = false
         if (member.onResults) {
             member.onResults = false
             changed { v, reader -> ServerMessage.MemberUpdated(v, viewOf(member, reader)) }
         }
         ack(member, id)
+    }
+
+    private fun bringBack(member: Member): Boolean {
+        if (!member.onResults || member.broughtBack) return false
+        member.onResults = false
+        member.broughtBack = true
+        return true
     }
 
     private fun react(
@@ -697,8 +711,11 @@ class Lobby(
     private fun beginCountdown() {
         // A game wipes the slate: the votes to put someone out are for a room that waits.
         members.values.forEach { it.kickVote = null }
-        val stragglers = members.values.any { it.announced && it.connection != null && it.onResults }
-        val length = if (stragglers) timings.countdownWithStragglers else timings.countdown
+        val stragglers = members.values.filter { it.announced && it.connection != null && it.onResults }
+        val length = if (stragglers.isEmpty()) timings.countdown else timings.countdownWithStragglers
+        stragglers.filter(::bringBack).forEach { member ->
+            changed { v, reader -> ServerMessage.MemberUpdated(v, viewOf(member, reader)) }
+        }
         val loadEpoch = ++loads
         val lastResults = (phase as? Phase.Waiting)?.lastResults
         phase = Phase.Countdown(endsAt = now() + length, loadEpoch = loadEpoch, lastResults = lastResults)
@@ -930,6 +947,7 @@ class Lobby(
             val taken = answerTime(receivedAt - opened, rtt, timings.rttCap, duration)
             game.answers[member.playerId] = Answer(message.option, taken, order = game.answers.size)
         }
+        member.broughtBack = false
         ack(member, message.id)
 
         val picks = game.picks()
@@ -1201,6 +1219,7 @@ class Lobby(
                 hostId = game.host,
                 laughedOff = game.laughedOff.toSet(),
                 cheered = game.cheered.toSet(),
+                bots = game.bots.size,
             )
         // The players' results come first: a record that cannot be kept is logged, and the game ends all the same.
         try {
@@ -1582,6 +1601,8 @@ class Lobby(
                     .filter { it.bot }
                     .map { it.playerId }
                     .toSet(),
+            quickPlay = quickPlay,
+            startsAt = (phase as? Phase.Countdown)?.endsAt,
         )
     }
 
@@ -1670,6 +1691,7 @@ class Lobby(
         /** False while only a seat is held for them: nobody else sees them yet. */
         var announced = false
         var onResults = false
+        var broughtBack = false
 
         /** The member they vote out of the room, while it waits: one at a time. */
         var kickVote: String? = null
@@ -1787,7 +1809,7 @@ class Lobby(
         val soloBestBefore: Int?,
         /** Who hosted the room as it began. */
         val host: String?,
-        /** The computer players among [players]: in no record kept of the game. */
+        /** The computer players among [players]: only their number is in the record kept of the game. */
         val bots: Set<String> = emptySet(),
     ) {
         val tallies = LinkedHashMap<String, Tally>()

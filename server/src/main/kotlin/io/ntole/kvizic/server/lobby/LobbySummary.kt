@@ -3,6 +3,7 @@ package io.ntole.kvizic.server.lobby
 import io.ntole.kvizic.core.lobby.LobbyKind
 import io.ntole.kvizic.core.lobby.LobbySettingsDto
 import io.ntole.kvizic.core.region.Country
+import kotlin.time.ComparableTimeMark
 
 /**
  * What a lobby shows outside itself, published after every command it handles: the public list, Quick
@@ -31,6 +32,10 @@ data class LobbySummary(
     val connectedCountries: Set<Country> = emptySet(),
     /** The computer players among its members, who count for the players online but for no statistics. */
     val bots: Set<String> = emptySet(),
+    /** Whether Quick play opened it, for a player it found no room for. */
+    val quickPlay: Boolean = false,
+    /** When the game's first question comes, while the countdown to it runs. */
+    val startsAt: ComparableTimeMark? = null,
 ) {
     val hasRoom: Boolean get() = seatsTaken < settings.maxPlayers
 

@@ -96,6 +96,7 @@ class ResultWriter(
             row[topics] = record.settings.topics.joinToString(",")
             row[participants] = record.players.size
             row[endedEarly] = record.endedEarly
+            row[bots] = record.bots
         }
         MatchPlayers.batchInsert(players, shouldReturnGeneratedValues = false) { player ->
             this[MatchPlayers.matchId] = record.gameId

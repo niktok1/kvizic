@@ -26,6 +26,7 @@ import kotlin.math.exp
 import kotlin.math.ln
 import kotlin.math.sqrt
 import kotlin.random.Random
+import kotlin.time.ComparableTimeMark
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
@@ -34,12 +35,12 @@ import kotlin.time.TimeSource
 /**
  * A computer player in one room, as a person would be: it hears what a socket would, decides after the pauses
  * a person takes, and acts through the commands a client sends, so the lobby treats it as any member. It hosts
- * and waits for company, hands the room over or starts the game once someone comes, plays a little under an
- * average player, now and then reacts, goes back to the room after a game, and leaves after a few games or once
- * the room has people enough. As a [guest] it sits down beside a person who waits alone in a public room instead:
- * it leaves the hosting to them, plays fewer games and goes as soon as no person is left. Everything it learns it
- * learns as a client does, but the right answer of a question, which the lobby tells it ([InsiderConnection]) and
- * it gets wrong as often as a person would.
+ * and waits for company, starts the game seconds after someone comes or rings for it, plays a little under an
+ * average player, now and then reacts, goes back to the room after a game, lets people read its results before
+ * it starts the next, and leaves after a few games or once the room has people enough. As a [guest] it sits down
+ * beside a person who waits alone in a public room instead: it leaves the hosting to them, plays fewer games and
+ * goes as soon as no person is left. Everything it learns it learns as a client does, but the right answer of a
+ * question, which the lobby tells it ([InsiderConnection]) and it gets wrong as often as a person would.
  */
 class BotPlayer(
     private val persona: BotPersona,
@@ -84,16 +85,15 @@ class BotPlayer(
     private var insight: QuestionInsight? = null
     private var commands = 0
     private var games = 0
-    private var waits = 0
-    private var tweaks = 0
     private var nudges = 0
     private var sinceReaction = 0
-    private var planned = false
     private var nudgePlanned = false
-    private var handedOver = false
+    private var going = false
     private var leaving = false
     private var done = false
     private val joinedAt = timeSource.markNow()
+    private var startAt: ComparableTimeMark? = null
+    private var resultsUntil = joinedAt + pause(90, 240)
     private val stays = random.nextInt(MIN_STAY_MINUTES, MAX_STAY_MINUTES).minutes
     private val maxGames = if (guest) random.nextInt(1, GUEST_GAMES + 1) else random.nextInt(MIN_GAMES, MAX_GAMES + 1)
 
@@ -142,10 +142,12 @@ class BotPlayer(
 
             is ServerMessage.MemberUpdated -> {
                 members[message.member.player] = message.member
+                if (host == persona.id) reconsider()
             }
 
             is ServerMessage.MemberLeft -> {
                 members.remove(message.player)
+                if (humans().isEmpty()) startAt = null
                 if (humans().isEmpty() && (guest || phase != Phase.WAITING)) {
                     later(pause(2, 8)) { if (humans().isEmpty()) leave() }
                 }
@@ -162,6 +164,7 @@ class BotPlayer(
 
             is ServerMessage.CountdownStarted -> {
                 phase = Phase.COUNTDOWN
+                startAt = null
             }
 
             is ServerMessage.GameStarted -> {
@@ -184,6 +187,10 @@ class BotPlayer(
             is ServerMessage.GameAborted -> {
                 phase = Phase.WAITING
                 reconsider()
+            }
+
+            is ServerMessage.Reacted -> {
+                if (message.reaction == Reactions.NUDGE && message.player !in BotPersonas.IDS) rung()
             }
 
             is ServerMessage.Notice -> {
@@ -214,14 +221,11 @@ class BotPlayer(
     private fun humans(): List<MemberView> = members.values.filter { it.player !in BotPersonas.IDS }
 
     private fun reconsider() {
-        if (phase != Phase.WAITING || humans().none { it.connected }) return
+        val here = humans().filter { it.connected }
+        if (phase != Phase.WAITING || going || here.isEmpty()) return
         if (host == persona.id) {
-            if (planned) return
-            planned = true
-            later(pause(10, 40)) {
-                planned = false
-                decide()
-            }
+            val soon = pause(3, 8)
+            startIn(if (here.all { it.onResults }) maxOf(soon, -resultsUntil.elapsedNow()) else soon)
         } else if (host in members && host !in BotPersonas.IDS && nudges < MAX_NUDGES && !nudgePlanned) {
             nudgePlanned = true
             later(pause(35, 70)) {
@@ -235,32 +239,36 @@ class BotPlayer(
         }
     }
 
-    private fun decide() {
-        if (phase != Phase.WAITING || host != persona.id || members[persona.id]?.onResults == true) return
-        val here = humans().filter { it.connected }
-        if (here.isEmpty()) return
-        if (here.any { it.onResults } && waits++ < MAX_WAITS) return reconsider()
-        val roll = random.nextInt(100)
-        when {
-            roll < TWEAK_FIRST && tweaks == 0 -> {
-                tweak()
-                reconsider()
-            }
+    private fun rung() {
+        if (phase != Phase.WAITING || host != persona.id) return
+        going = false
+        val wait = pause(2, 4)
+        resultsUntil = timeSource.markNow() + wait
+        startIn(wait)
+    }
 
-            roll >= 100 - HAND_OVER && !handedOver -> {
-                handedOver = true
-                say(ClientMessage.TransferHost(next(), here.first().player))
-            }
-
-            else -> {
-                say(ClientMessage.Start(next()))
+    private fun startIn(wait: Duration) {
+        val due = timeSource.markNow() + wait
+        if (startAt?.let { it <= due } == true) return
+        startAt = due
+        later(wait) {
+            if (startAt == due) {
+                startAt = null
+                startGame()
             }
         }
     }
 
+    private fun startGame() {
+        val here = humans().filter { it.connected }
+        if (phase != Phase.WAITING || host != persona.id || here.isEmpty()) return
+        if (here.all { it.onResults } && resultsUntil.hasNotPassedNow()) return reconsider()
+        if (members[persona.id]?.onResults == true) say(ClientMessage.BackToLobby(next()))
+        say(ClientMessage.Start(next()))
+    }
+
     private fun tweak() {
         if (host != persona.id || phase != Phase.WAITING) return
-        tweaks++
         val counts = KvizicApi.Limits.QUESTION_COUNTS - settings.questionCount
         val seconds = KvizicApi.Limits.ANSWER_SECONDS - settings.secondsPerQuestion
         val changed =
@@ -338,13 +346,17 @@ class BotPlayer(
         games++
         phase = Phase.WAITING
         inGame = false
-        waits = 0
-        val winner = over.results.standings.minByOrNull { it.rank }
+        val standings = over.results.standings
+        val played = standings.map { it.player }
+        members.replaceAll { player, member -> if (player in played) member.copy(onResults = true) else member }
+        resultsUntil = timeSource.markNow() + pause(90, 240)
+        val winner = standings.minByOrNull { it.rank }
         if (winner != null && winner.player !in BotPersonas.IDS && chance(0.5)) {
             later(pause(2, 7)) { say(ClientMessage.React(listOf("bravo", "clap").random(random))) }
         }
-        if (games >= maxGames || humans().size >= LEAVE_AT_HUMANS) {
-            later(pause(6, 20)) { leave() }
+        going = games >= maxGames || humans().size >= LEAVE_AT_HUMANS
+        if (going) {
+            later(pause(6, 20)) { if (going && phase == Phase.WAITING) leave() }
         } else if (host == persona.id || random.nextInt(100) < COMES_BACK) {
             later(pause(3, 10)) {
                 say(ClientMessage.BackToLobby(next()))
@@ -416,10 +428,7 @@ class BotPlayer(
         const val GUEST_GAMES = 3
         const val LEAVE_AT_HUMANS = 3
         const val MAX_NUDGES = 2
-        const val MAX_WAITS = 8
         const val TWEAK_WHILE_ALONE = 40
-        const val TWEAK_FIRST = 20
-        const val HAND_OVER = 20
         const val COMES_BACK = 85
         const val REACTION_GAP = 3
         const val MOST_SURE = 0.97

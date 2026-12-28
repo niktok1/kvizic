@@ -152,7 +152,7 @@ data class ServerConfig(
 
         private const val DEFAULT_PORT = 8080
         private const val ACCESS_TTL_SECONDS = 15L * 60L
-        private const val REFRESH_TTL_SECONDS = 30L * 24L * 60L * 60L
+        private const val REFRESH_TTL_SECONDS = 90L * 24L * 60L * 60L
 
         private val WEB_SCHEMES = setOf("http", "https")
         private const val MAX_PORT = 65_535

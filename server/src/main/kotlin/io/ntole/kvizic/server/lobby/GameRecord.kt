@@ -24,6 +24,8 @@ data class GameRecord(
     val laughedOff: Set<String> = emptySet(),
     /** The players who cheered on the reveal of a question another got right and they did not (`Moments`). */
     val cheered: Set<String> = emptySet(),
+    /** How many computer players played: they are in nothing else here. */
+    val bots: Int = 0,
 )
 
 data class PlayerRecord(

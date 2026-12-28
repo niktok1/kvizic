@@ -96,6 +96,7 @@ class ResultWriterTest {
                 QuestionRecord("q2", listOf("SPORT", "GEOGRAPHY"), mapOf("ana" to AnswerRecord(true, 3_000))),
             ),
         spectators = spectators,
+        bots = 1,
     )
 
     private fun write(record: GameRecord) = runBlocking { db.query { writer.write(record) } }
@@ -109,7 +110,7 @@ class ResultWriterTest {
         read {
             val match = Matches.selectAll().single()
             assertEquals("SPORT,GEOGRAPHY", match[Matches.topics])
-            assertEquals(2, match[Matches.participants])
+            assertEquals(2 to 1, match[Matches.participants] to match[Matches.bots])
             assertEquals(
                 listOf("ana" to 1, "boris" to 2),
                 MatchPlayers

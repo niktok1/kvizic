@@ -681,12 +681,13 @@ class LobbyGameTest {
         }
 
     @Test
-    fun `players go back to the lobby by hand, a start waits a little for them, and whoever is not back leaves`() =
+    fun `players go back to the lobby by hand or with the next start, and whoever is away for it leaves`() =
         runTest {
             val lobby = LobbyScenario(this, LobbySettingsDto(questionCount = 3))
             val ana = lobby.player("ana").join()
             val boris = lobby.player("boris").join()
             val ceca = lobby.player("ceca").join()
+            val dana = lobby.player("dana").join()
             lobby.startGame(ana)
             playOut(lobby, ana, from = 0, count = 3)
             val waiting = assertNotNull(ceca.lastSnapshotAfterResync(lobby).phase as? PhaseView.Waiting)
@@ -696,27 +697,63 @@ class LobbyGameTest {
             assertEquals(RejectCode.WRONG_PHASE, ana.answerTo(ana.start()), "the host starts from the lobby")
             ana.back()
             assertEquals(false, boris.last<ServerMessage.MemberUpdated>().member.onResults)
+            ceca.drop()
+            dana.drop()
+            boris.clear()
 
             ana.start()
+            val moved = boris.all<ServerMessage.MemberUpdated>().map { it.member.player to it.member.onResults }
+            assertEquals(listOf("boris" to false), moved, "the start took boris along")
             assertEquals(
                 lobby.timings.countdownWithStragglers.inWholeMilliseconds,
                 boris.last<ServerMessage.CountdownStarted>().remainingMs,
             )
-            boris.back()
+            ceca.attach()
+            assertEquals(
+                listOf("dana"),
+                checkNotNull(ceca.lastSnapshot())
+                    .lobby.members
+                    .filter { it.onResults }
+                    .map { it.player },
+                "ceca came back in the countdown, and is in",
+            )
             lobby.wait(lobby.timings.countdownWithStragglers)
 
-            assertEquals(
-                listOf("ana", "boris"),
-                ana.last<ServerMessage.GameStarted>().players,
-                "ceca stayed on the results",
-            )
-            // And so left the room as the game started, her seat with her: she may come back like anyone.
+            assertEquals(listOf("ana", "boris", "ceca"), ana.last<ServerMessage.GameStarted>().players)
             val left = ana.last<ServerMessage.MemberLeft>()
-            assertEquals("ceca" to LeaveReason.NOT_BACK, left.player to left.reason)
+            assertEquals("dana" to LeaveReason.NOT_BACK, left.player to left.reason)
+            assertEquals(3, lobby.summary().seatsTaken)
+            assertEquals(ReserveResult.Reserved, dana.reserve(), "she may come back like anyone")
+            lobby.assertInvariants()
+        }
+
+    @Test
+    fun `whoever a start took along and gave no sign in that game is not taken again, but by hand they are in`() =
+        runTest {
+            val lobby = LobbyScenario(this, LobbySettingsDto(questionCount = 3))
+            val ana = lobby.player("ana").join()
+            val boris = lobby.player("boris").join()
+            val ceca = lobby.player("ceca").join()
+            val dana = lobby.player("dana").join()
+            lobby.startGame(ana)
+            playOut(lobby, ana, from = 0, count = 3)
+
+            ana.back()
+            ana.clear()
+            ana.start()
+            lobby.wait(lobby.timings.countdownWithStragglers)
+            assertEquals(4, ana.last<ServerMessage.GameStarted>().players.size, "everyone was taken along")
+            lobby.openAnswers(0)
+            boris.answer(PASS)
+            playOut(lobby, ana, from = 0, count = 3)
+
+            ana.back()
+            dana.back()
+            ana.start()
+            lobby.wait(lobby.timings.countdownWithStragglers)
+            assertEquals(listOf("ana", "boris", "dana"), ana.last<ServerMessage.GameStarted>().players)
             assertEquals(ServerMessage.Closing(CloseReason.NOT_BACK), ceca.history.last())
             assertEquals(CloseCodes.NORMAL, ceca.closedCode())
-            assertEquals(2, lobby.summary().seatsTaken)
-            assertEquals(ReserveResult.Reserved, ceca.reserve())
             lobby.assertInvariants()
         }
 

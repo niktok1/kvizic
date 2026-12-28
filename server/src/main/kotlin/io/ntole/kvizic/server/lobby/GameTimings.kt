@@ -13,7 +13,7 @@ import kotlin.time.Duration.Companion.seconds
 data class GameTimings(
     /** From the host's start to the first question: long enough for the room to settle in. */
     val countdown: Duration = 5.seconds,
-    /** The same, when a member still looks at the last game's results, so they can tap in. */
+    /** The same, when a member still looks at the last game's results as it starts, so they can settle in too. */
     val countdownWithStragglers: Duration = 7.seconds,
     /**
      * How long a question shows alone before its answers: a base, plus a reader's time per character, up to
