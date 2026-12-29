@@ -94,6 +94,7 @@ class BotPlayer(
     private val joinedAt = timeSource.markNow()
     private var startAt: ComparableTimeMark? = null
     private var resultsUntil = joinedAt + pause(90, 240)
+    private var readUntil = joinedAt
     private val stays = random.nextInt(MIN_STAY_MINUTES, MAX_STAY_MINUTES).minutes
     private val maxGames = if (guest) random.nextInt(1, GUEST_GAMES + 1) else random.nextInt(MIN_GAMES, MAX_GAMES + 1)
 
@@ -148,6 +149,7 @@ class BotPlayer(
             is ServerMessage.MemberLeft -> {
                 members.remove(message.player)
                 if (humans().isEmpty()) startAt = null
+                if (host == persona.id) reconsider()
                 if (humans().isEmpty() && (guest || phase != Phase.WAITING)) {
                     later(pause(2, 8)) { if (humans().isEmpty()) leave() }
                 }
@@ -224,8 +226,7 @@ class BotPlayer(
         val here = humans().filter { it.connected }
         if (phase != Phase.WAITING || going || here.isEmpty()) return
         if (host == persona.id) {
-            val soon = pause(3, 8)
-            startIn(if (here.all { it.onResults }) maxOf(soon, -resultsUntil.elapsedNow()) else soon)
+            startIn(maxOf(pause(3, 8), -earliest(here).elapsedNow()))
         } else if (host in members && host !in BotPersonas.IDS && nudges < MAX_NUDGES && !nudgePlanned) {
             nudgePlanned = true
             later(pause(35, 70)) {
@@ -239,11 +240,19 @@ class BotPlayer(
         }
     }
 
+    private fun earliest(here: List<MemberView>): ComparableTimeMark =
+        when {
+            here.all { it.onResults } -> resultsUntil
+            here.any { it.onResults } -> readUntil
+            else -> joinedAt
+        }
+
     private fun rung() {
         if (phase != Phase.WAITING || host != persona.id) return
         going = false
         val wait = pause(2, 4)
         resultsUntil = timeSource.markNow() + wait
+        readUntil = resultsUntil
         startIn(wait)
     }
 
@@ -262,7 +271,7 @@ class BotPlayer(
     private fun startGame() {
         val here = humans().filter { it.connected }
         if (phase != Phase.WAITING || host != persona.id || here.isEmpty()) return
-        if (here.all { it.onResults } && resultsUntil.hasNotPassedNow()) return reconsider()
+        if (earliest(here).hasNotPassedNow()) return reconsider()
         if (members[persona.id]?.onResults == true) say(ClientMessage.BackToLobby(next()))
         say(ClientMessage.Start(next()))
     }
@@ -350,6 +359,7 @@ class BotPlayer(
         val played = standings.map { it.player }
         members.replaceAll { player, member -> if (player in played) member.copy(onResults = true) else member }
         resultsUntil = timeSource.markNow() + pause(90, 240)
+        readUntil = timeSource.markNow() + pause(15, 25)
         val winner = standings.minByOrNull { it.rank }
         if (winner != null && winner.player !in BotPersonas.IDS && chance(0.5)) {
             later(pause(2, 7)) { say(ClientMessage.React(listOf("bravo", "clap").random(random))) }

@@ -157,7 +157,8 @@ client release, no change to what players' clients read.
 - **A bot host starts when asked** (the owner, 2026-12-28: it waited 10 to 40 s and ignored the bell, and 6 of 15 left
   their first such room with no game): 2 to 4 s after a person rings, else 3 to 8 s after one comes or comes back. It
   changes no setting and never hands the room over while a person waits. After a game it waits for someone to be back
-  in the lobby, or to ring, and only then uses those times; with nobody back it starts after 90 to 240 s. One that
+  in the lobby, or to ring, and only then uses those times; with nobody back it starts after 90 to 240 s. While anyone
+  is still on the results it starts no sooner than 15 to 25 s after the game, unless a person rings (2026-12-29). One that
   has played its games goes 6 to 20 s after the last, unless a game starts or a person rings before that.
 - **A bot is in no record kept.** It has no `players` row, and `Lobby` leaves it out of the `GameRecord` (its line, its
   answers, the silences and passes it made, the spectators) but for how many played (`matches.bots`, V23, 2026-12-28,

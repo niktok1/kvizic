@@ -101,6 +101,31 @@ class BotPlayerTest {
         }
 
     @Test
+    fun `someone who came during the game does not cut the others' results short, until the last of them goes`() =
+        runTest {
+            val read = 15.seconds..25.seconds
+            for ((does, window) in listOf("reads" to read, "drops" to read, "leaves" to 14.seconds..19.seconds)) {
+                repeat(10) { seed ->
+                    val scenario = hosted(seed)
+                    val human = scenario.player("human").join()
+                    scenario.waitUntil { human.all<ServerMessage.AnswersOpened>().isNotEmpty() }
+                    val late = scenario.player("late").join()
+                    scenario.waitUntil(5.minutes) { late.all<ServerMessage.GameOver>().isNotEmpty() }
+                    late.clear()
+                    scenario.wait(1.seconds)
+                    if (does == "drops") human.drop()
+                    scenario.wait(1.seconds)
+                    if (does == "drops") human.join()
+                    scenario.wait(9.seconds)
+                    if (does == "leaves") human.leave()
+                    val waited =
+                        11.seconds + scenario.waitUntil { late.all<ServerMessage.CountdownStarted>().isNotEmpty() }
+                    assertTrue(waited in window, "$does, seed $seed: $waited")
+                }
+            }
+        }
+
+    @Test
     fun `every persona is a name a person could have, an id like any player's, and a look the shop sells`() {
         val all = BotPersonas.ALL
         assertEquals(all.size, all.map { it.id }.toSet().size)
