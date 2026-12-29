@@ -174,9 +174,10 @@ private fun Screens(usage: UsageTracker) {
     LaunchedEffect(navigator.current) { usage.show(navigator.current.key) }
     LaunchedEffect(inRoom) { navigator.followRoom(inRoom) }
     FollowInviteLinks(room, navigator, services = koinInject())
+    val configurationChanging = rememberConfigurationChanging()
     LifecycleStartEffect(room) {
         room.wake()
-        onStopOrDispose { room.sleep() }
+        onStopOrDispose { if (!configurationChanging()) room.sleep() }
     }
 
     Column(modifier = Modifier.fillMaxSize()) {

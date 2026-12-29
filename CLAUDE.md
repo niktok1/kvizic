@@ -111,7 +111,9 @@ platform's own API behind `SoundDevice` (SoundPool, AVAudioPlayer, `javax.sound`
   answers with a snapshot) and makes it again if none comes in 2 s (`ReconnectPolicy.wakeWait`), not after three
   silent pings. A command tapped with no connection, or never acknowledged before the socket went, is sent after the
   next connection's first snapshot: the last of each kind, under 10 s old (`tapKept`), and only with the room in the
-  phase it was tapped in; a kick, a vote or a handover also only with the same host and members. A reaction, `stay`
+  phase it was tapped in; a kick, a vote or a handover also only with the same host and members. The app going away
+  lets them go (2026-12-29: a phone's clock stops as it sleeps, so ten seconds could be minutes), a turned screen's
+  new activity does not. A reaction, `stay`
   and `leave` are never sent again. `PlayConnection.close()` ends the socket on this side at once: Ktor waits for the
   server's close, which on a dead network left OkHttp's open for over 25 s, the silence limit with it.
 

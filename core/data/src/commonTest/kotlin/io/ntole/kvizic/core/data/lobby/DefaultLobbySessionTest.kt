@@ -599,6 +599,51 @@ class DefaultLobbySessionTest {
         }
 
     @Test
+    fun `a tap from before the app went away is let go`() =
+        runTest {
+            listOf(true, false).forEach { lostFirst ->
+                val harness = Harness(this)
+                val first = harness.inLobby()
+                if (lostFirst) first.drop()
+                harness.settle()
+                harness.lobby.start()
+                harness.lobby.sleep()
+                harness.lobby.wake()
+                harness.settle()
+                if (!lostFirst) first.drop()
+                assertEquals(emptyList(), harness.back().sent, "lost before the tap: $lostFirst")
+            }
+        }
+
+    @Test
+    fun `a refusal that comes once the app went away is still told`() =
+        runTest {
+            val harness = Harness(this)
+            val socket = harness.inLobby()
+            harness.lobby.start()
+            harness.lobby.sleep()
+            harness.settle()
+            socket.push(ServerMessage.Rejected(socket.sentOf<ClientMessage.Start>().single().id, RejectCode.NOT_HOST))
+            harness.settle()
+            assertEquals(LobbyEvent.Refused(LobbyCommandKind.START, RefusalReason.NOT_HOST), harness.events.last())
+        }
+
+    @Test
+    fun `an answer given before the snapshot asked for on coming back is sent once`() =
+        runTest {
+            val harness = Harness(this)
+            val socket = harness.inLobby(answering(index = 0))
+            harness.lobby.sleep()
+            harness.lobby.wake()
+            harness.lobby.answer(1)
+            harness.settle()
+            socket.push(snapshot(v = 1, phase = answering(index = 0)))
+            harness.settle()
+            assertEquals(1, socket.sentOf<ClientMessage.Answer>().size)
+            assertEquals(1, assertIs<GamePhase.Answering>(harness.inLobbyState().phase).myPick)
+        }
+
+    @Test
     fun `back in the app a socket that does not answer is made again at once and one that does is kept`() =
         runTest {
             listOf(true, false).forEach { answers ->

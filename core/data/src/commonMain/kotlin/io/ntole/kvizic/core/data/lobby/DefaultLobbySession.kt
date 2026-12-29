@@ -79,8 +79,8 @@ public data class ReconnectPolicy(
  *
  * An answer shows at once. Should the connection drop before the server has it, it is sent again once
  * the snapshot shows the same question still open and no answer of this player's in it. So is any other
- * command the lobby never had, the last of each kind, while it is recent and the room as it was; a reaction
- * or a [stay] is not.
+ * command the lobby never had, the last of each kind, while it is recent, the room as it was and the app not
+ * away since; a reaction or a [stay] is not.
  *
  * Everything it keeps is touched on [confined] alone, one thread at a time: the socket's loop runs
  * there, and every call from the UI is posted there, in the order it was made.
@@ -137,6 +137,7 @@ public class DefaultLobbySession(
         val at: ComparableTimeMark,
         val room: LobbyModel?,
         val build: (Int) -> ClientMessage,
+        var letGo: Boolean = false,
     )
 
     private data class PendingAnswer(
@@ -268,7 +269,16 @@ public class DefaultLobbySession(
             if (live.snapshotAt == last) live.connection.close()
         }
 
-    override fun sleep(): Unit = onConfined { away = true }
+    override fun sleep(): Unit =
+        onConfined {
+            away = true
+            val stay = membership ?: return@onConfined
+            stay.unsent.clear()
+            stay.live
+                ?.sent
+                ?.values
+                ?.forEach { it.letGo = true }
+        }
 
     private fun command(
         kind: LobbyCommandKind,
@@ -539,7 +549,7 @@ public class DefaultLobbySession(
         } finally {
             stay.live = null
             live.sent.values
-                .filter { it.kind != LobbyCommandKind.ANSWER }
+                .filter { it.kind != LobbyCommandKind.ANSWER && !it.letGo }
                 .associateByTo(stay.unsent) { it.kind }
             live.outbox.close()
             withContext(NonCancellable) { connection.close() }
@@ -565,7 +575,7 @@ public class DefaultLobbySession(
                 stay.pending = null
             }
 
-            live != null -> {
+            live != null && live.sent.values.none { it.kind == LobbyCommandKind.ANSWER } -> {
                 send(live, pending, stay)
             }
         }
