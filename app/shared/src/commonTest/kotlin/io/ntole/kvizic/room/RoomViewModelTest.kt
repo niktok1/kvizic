@@ -278,6 +278,7 @@ class RoomViewModelTest {
             val on = inLobby(answering())
             val over = inLobby(GamePhase.Waiting(RESULTS))
             val inNext = inLobby(reading().copy(gameId = "game-2"))
+            val nextOver = inLobby(GamePhase.Waiting(RESULTS.copy(gameId = "game-2")))
             val cases =
                 listOf(
                     listOf(inLobby(reading()), on, on.copy(reconnecting = true), inLobby(revealing()), over, over) to
@@ -290,6 +291,8 @@ class RoomViewModelTest {
                     listOf(on, inNext) to listOf("started", "left CONNECTION_LOST", "started"),
                     listOf(on, LobbySessionState.Idle, on, over) to listOf("started", "left LEFT"),
                     listOf(over, LobbySessionState.Idle) to listOf("started", "finished"),
+                    listOf(over, LobbySessionState.Idle, nextOver, LobbySessionState.Idle, over) to
+                        listOf("started", "finished", "started", "finished"),
                     listOf(inLobby(answering(players = PLAYERS - YOU)), LobbySessionState.Idle) to emptyList(),
                 )
             cases.forEach { (states, reported) -> assertEquals(reported, gamesReported(states), "$states") }
@@ -301,7 +304,9 @@ class RoomViewModelTest {
             val storage = InMemoryTokenStorage()
             val on = inLobby(answering())
             val over = inLobby(GamePhase.Waiting(RESULTS))
+            val otherOver = inLobby(GamePhase.Waiting(RESULTS.copy(gameId = "game-2")))
             assertEquals(listOf("started"), gamesReported(listOf(on), storage))
+            assertEquals(listOf("started", "finished"), gamesReported(listOf(otherOver), storage))
             assertEquals(listOf("finished"), gamesReported(listOf(on, over), storage))
             assertEquals(emptyList(), gamesReported(listOf(over), storage))
         }

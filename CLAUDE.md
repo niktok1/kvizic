@@ -543,7 +543,8 @@ domain a pinned copy of `Country`.
   (`TapsTest` taps every screen). Game events: `room_entered`, `room_exited`, `game_started`, `game_left`,
   `game_finished`; settings: `language_changed`, `sound_changed`. A name once sent never changes. **Started is
   finished plus left** (the owner, 2026-12-28), by game id, kept on the device (`kvizic.game_started`,
-  `kvizic.game_ended`), so a reconnect or a launch that takes the seat back starts nothing twice. `game_left` says
+  `kvizic.game_ended`, the last ten each), so a reconnect, a launch that takes the seat back or a room gone back to after
+  another game reports nothing twice. `game_left` says
   the question, 1 for the first, and why, a `LobbyExit`'s name (`exit`), `CONNECTION_LOST` too for a game that ended
   while the player was away; one gone back to after that reports nothing more. An app killed mid-game that never
   comes back to it leaves a start alone.

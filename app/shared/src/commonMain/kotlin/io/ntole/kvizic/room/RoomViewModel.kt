@@ -127,7 +127,7 @@ data class Burst(
  * [bursts].
  *
  * Reports to [analytics] each room entered and left, and each game started and then finished or left, once each
- * and by none of its words: [storage] keeps the last game reported, since a game outlives this model, and the
+ * and by none of its words: [storage] keeps the last games reported, since a game outlives this model, and the
  * app when its seat is taken back.
  */
 class RoomViewModel(
@@ -152,10 +152,10 @@ class RoomViewModel(
     private var burstKey = 0
 
     private var gameNow: GameNow? = null
-    private var startedGame: String? = storage.read(STARTED_KEY)
+    private var startedGames = kept(STARTED_KEY)
 
-    /** The last game whose end is reported, so a lobby's results seen again report nothing. */
-    private var endedGame: String? = storage.read(ENDED_KEY)
+    /** The last games whose end is reported, so a lobby's results seen again report nothing. */
+    private var endedGames = kept(ENDED_KEY)
 
     init {
         viewModelScope.launch { session.events.collect(::heard) }
@@ -400,7 +400,7 @@ class RoomViewModel(
         reportFinished(state)
         val game = gameOf(state)
         if (game?.id != gameNow?.id) reportLeft(LobbyExit.CONNECTION_LOST)
-        if (game == null || game.id == endedGame) return
+        if (game == null || game.id in endedGames) return
         gameNow = game
         reportStarted(game.id, game.questions, game.players.size, state.lobby)
     }
@@ -411,10 +411,9 @@ class RoomViewModel(
         players: Int,
         lobby: Lobby,
     ) {
-        if (gameId == startedGame) return
+        if (gameId in startedGames) return
         val difficulty = lobby.settings.difficulty
-        startedGame = gameId
-        keep(STARTED_KEY, gameId)
+        startedGames = keep(STARTED_KEY, startedGames + gameId)
         analytics.track(
             AnalyticsEvent.GAME_STARTED,
             mapOf(
@@ -442,22 +441,25 @@ class RoomViewModel(
 
     private fun endGame(gameId: String) {
         gameNow = null
-        endedGame = gameId
-        keep(ENDED_KEY, gameId)
+        endedGames = keep(ENDED_KEY, endedGames + gameId)
     }
+
+    private fun kept(key: String): List<String> = storage.read(key)?.split(',').orEmpty()
 
     private fun keep(
         key: String,
-        gameId: String,
-    ) {
+        games: List<String>,
+    ): List<String> {
+        val last = games.takeLast(GAMES_KEPT)
         viewModelScope.launch {
             try {
-                storage.write(key, gameId)
+                storage.write(key, last.joinToString(","))
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (ignored: Exception) {
             }
         }
+        return last
     }
 
     private fun gameOf(state: LobbySessionState.InLobby): GameNow? =
@@ -471,7 +473,7 @@ class RoomViewModel(
     /** Reports the end of a game this player played, once, as its results come. */
     private fun reportFinished(state: LobbySessionState.InLobby) {
         val results = resultsOf(state.phase) ?: return
-        if (results.gameId == endedGame) return
+        if (results.gameId in endedGames) return
         val own = results.standings.firstOrNull { it.playerId == state.you } ?: return
         reportStarted(results.gameId, results.questionCount, results.standings.size, state.lobby)
         endGame(results.gameId)
@@ -503,6 +505,7 @@ class RoomViewModel(
     private companion object {
         const val STARTED_KEY = "kvizic.game_started"
         const val ENDED_KEY = "kvizic.game_ended"
+        const val GAMES_KEPT = 10
 
         /** How long a note shows. */
         val NOTE_SHOWN = 4.seconds
